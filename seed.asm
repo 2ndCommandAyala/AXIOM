@@ -1,5 +1,5 @@
-; AXIOM seed 0: legacy x86 BIOS floppy, 16-bit real mode.
-; Sector one loads sectors 2..9 on the same track; no disk writes.
+; AXIOM seed 1: legacy x86 BIOS floppy, 16-bit real mode.
+; Sector one loads sectors 2..16 on the same track; no disk writes.
 bits 16
 org 0x7c00
     jmp 0:start
@@ -13,7 +13,7 @@ start:
     cld
     sti
     mov bx, 0x7e00
-    mov ax, 0x0208
+    mov ax, 0x020f
     mov cx, 2
     xor dh, dh
     int 0x13
@@ -51,6 +51,7 @@ main:
     call puts
 repl:
     mov sp, 0x7c00
+    call dashboard
     mov si, prompt
     call puts
     mov di, line
@@ -87,12 +88,9 @@ repl:
     jne expression
     inc si
     call spaces
-    mov di, kw_undo
-    call match
-    je undo
-    mov di, kw_def
-    call match
-    je define
+    call find_form
+    jne expression
+    jmp word [bp+2]
 expression:
     mov si, bx
     mov di, scratch
@@ -134,11 +132,7 @@ define:
     mov byte [di], 0
     push si
     mov si, candidate
-    mov di, kw_def
-    call match
-    je error
-    mov di, kw_undo
-    call match
+    call find_form
     je error
     mov di, kw_x
     call match
@@ -174,6 +168,8 @@ define:
     mov si, installed
     jmp report
 error:
+    ; No syntax/transport error may leave an approvable stale proposal.
+    call discard_trial
     mov si, bad
 report:
     call puts
@@ -238,35 +234,49 @@ endline:
 compile:
     call spaces
     cmp al, '('
-    je .list
+    je compile_list
     cmp al, 'x'
     je .arg
-    xor bx, bx
-.digit:
-    sub al, '0'
-    cmp al, 9
-    ja error
-    xor ah, ah
-    imul bx, bx, 10
-    add bx, ax
-    inc si
-    call boundary
-    jne .digit
+    call number
     mov al, '#'
     stosb
     mov ax, bx
     stosw
     ret
 .arg:
-    cmp byte [in_body], 1
-    jne error
+    cmp byte [in_body], 0
+    je error
     inc si
     call boundary
     jne error
     mov al, 'x'
     stosb
     ret
-.list:
+
+; Scratch expressions wrap. Guarded numbers cannot silently truncate.
+number:
+    xor bx, bx
+.digit:
+    sub al, '0'
+    cmp al, 9
+    ja error
+    xor ah, ah
+    cmp byte [in_body], 2
+    jne .accumulate
+    cmp bx, 6553
+    ja error
+    jb .accumulate
+    cmp al, 5
+    ja error
+.accumulate:
+    imul bx, bx, 10
+    add bx, ax
+    inc si
+    call boundary
+    jne .digit
+    ret
+
+compile_list:
     inc si
     call spaces
     cmp al, '+'
@@ -321,13 +331,22 @@ run:
     je .add
     cmp al, '-'
     je .sub
-    imul cx, bx
-    jmp .result
+    push dx
+    mov ax, cx
+    mul bx
+    mov cx, ax
+    pop dx
+    jmp .check
 .add:
     add cx, bx
-    jmp .result
+    jmp .check
 .sub:
     sub cx, bx
+.check:
+    ; MOV, POP and JMP preserve CF from unsigned MUL / ADD / SUB.
+    jnc .result
+    cmp byte [in_body], 2
+    je arithmetic_fault
 .result:
     push cx
     jmp .next
@@ -374,6 +393,8 @@ puts:
 .end:
     ret
 putc:
+    cmp byte [screen], 0
+    jne screen_char
     push ax
     mov dx, 0x3fd
 .wait:
@@ -394,7 +415,10 @@ getc:
     in al, dx
     ret
 
-banner db 'AXIOM seed 0 / x86 serial',0
+%include "guard.inc"
+%include "screen.inc"
+
+banner db 'AXIOM seed 1 / x86 serial',0
 prompt db 13,10,'> ',0
 bad db 'ERR',0
 restored db 'RESTORED',0
@@ -410,5 +434,5 @@ scratch times 400 db 0
 candidate times 416 db 0
 slot_a times 416 db 0
 slot_b times 416 db 0
-times 9*512-($-$$) db 0
+times 16*512-($-$$) db 0
 times 1474560-($-$$) db 0
