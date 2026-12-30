@@ -70,7 +70,11 @@ start:
     mov ax,0x1200
     mov es,ax
     xor bx,bx
+%ifdef SHIFT76
+    mov ax,0x0210              ; 16 sectors: second pair of RX pages
+%else
     mov ax,0x0208
+%endif
     mov cx,0x0101
     mov dx,0x0100
     int 0x13
@@ -628,6 +632,9 @@ protected:
     mov dword [PT+17*8],0x11001
 %ifdef HISTORY71
     mov dword [PT+18*8],0x12001
+%ifdef SHIFT76
+    mov dword [PT+19*8],0x13001
+%endif
 %endif
     page 0x117000,3
 %ifdef EDIT67
@@ -1143,7 +1150,13 @@ times 0x2400-($-$$) db 0
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
 %ifdef HISTORY71
-%ifdef CLEAN75
+%ifdef PEER76
+    %define INCIDENT_BIN 'build/peer76.bin'
+%elifdef RESCUE76
+    %define INCIDENT_BIN 'build/rescue76.bin'
+%elifdef SHIFT76
+    %define INCIDENT_BIN 'build/shift76.bin'
+%elifdef CLEAN75
     %define INCIDENT_BIN 'build/clean75.bin'
 %elifdef ARCHIVE75
     %define INCIDENT_BIN 'build/archive75.bin'
@@ -1171,7 +1184,11 @@ times 0x4800-($-$$) db 0
     incbin 'build/note66.bin'
 %endif
 %ifdef HISTORY71
+%ifdef SHIFT76
+times 0x8c00-($-$$) db 0
+%else
 times 0x7c00-($-$$) db 0
+%endif
 %else
 times 0x6800-($-$$) db 0
 %endif

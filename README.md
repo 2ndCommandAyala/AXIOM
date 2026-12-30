@@ -4,11 +4,29 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 75 · recover both working volumes with the compiler offline
+## Seed 76 · recover a lost reply without accepting the same notice twice
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
 Later experiments also use GCC, GNU binutils, Clang, LLD, Python 3, SQLite and QEMU for ARM. See reference/seed52.sha256 for the Seed 52 snapshot.
+
+### Offline handoff (Seed 76)
+
+Two x86-64 guests share a temporary mailbox. Only the sender has the incident disks. A separate recovery image runs without the compiler. After a lost reply, the recipient can answer again without repeating an acceptance.
+
+    make shift76
+    python3 -I workflows/triage/shift76_reference.py
+    python3 -I workflows/triage/audit76.py evidence/rehearsal/shift76.jsonl
+
+The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
+
+### Reproduce the Seed 76 reference
+
+Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
+
+    mkdir -p build
+    make -j1 $(awk '{print $2}' reference/seed76.sha256)
+    sha256sum -c reference/seed76.sha256
 
 ## Try the experiment
 

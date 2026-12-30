@@ -86,7 +86,11 @@ static void erase68(void)
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef ARCHIVE75
+#ifdef SHIFT76
+    text(0,2,11,"AXIOM   /   OFFLINE SHIFT                                  SEED 76");
+    text(23,2,7,"Synthetic only. A receipt is not proof of real delivery.");
+    text(2,2,14,s);
+#elif defined(ARCHIVE75)
     text(0,2,11,"AXIOM   /   OFFLINE INCIDENT RECOVERY                       SEED 75");
     text(23,2,7,"Disposable volumes only. No operations or notifications.");
     text(2,2,14,s);
@@ -189,6 +193,12 @@ static unsigned page68(unsigned p,unsigned n)
 __attribute__((section(".text.entry")))
 int boot61(unsigned event,unsigned result)
 {
+#ifdef SHIFT76
+    if (!event) zero(LABEL76,8);
+#ifdef PEER76
+    return event?stop68("Recipient unavailable."):mail76(0);
+#endif
+#endif
 #ifdef ARCHIVE75
     /* This build never dispatches a compiler or an operational rule. */
     return event?stop68("Recovery unavailable."):archive75();

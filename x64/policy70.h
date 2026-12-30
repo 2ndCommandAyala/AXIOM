@@ -59,6 +59,9 @@ static const char *action70(unsigned v)
 #define STEPS71 2u
 #include "history71.h"
 #endif
+#if defined(SHIFT76) && !defined(ARCHIVE75)
+#include "mail76.h"
+#endif
 static int operate70(unsigned active,const char *msg)
 {
     /* A manual rollback retains these supervisor-owned job states. */
@@ -83,6 +86,9 @@ static int operate70(unsigned active,const char *msg)
         notices+=last>=OPEN;
     }
     if (count) msg="Restored history. No new proposal.";
+#if defined(SHIFT76) && !defined(ARCHIVE75)
+    if (!bind76(&history)) return stop68("Mailbox refused. Preserve all drives.");
+#endif
 #endif
     for (;;) {
         GATE70=active;
@@ -131,6 +137,9 @@ static int operate70(unsigned active,const char *msg)
         if (seq<10) num(18,12,seq);
 #endif
         text(20,2,7,active?"F4   Roll back, keep job state      F10   Stop":"F10   Stop");
+#if defined(SHIFT76) && !defined(ARCHIVE75)
+        text(21,2,11,"F2   Review local outbox. No automatic sends.");
+#endif
         STATE70[4]=count; STATE70[5]=notices;
         STATE70[6]=last; STATE70[7]=index;
 #ifdef CYCLE74
@@ -148,6 +157,15 @@ static int operate70(unsigned active,const char *msg)
         }
 #ifdef HISTORY71
         unsigned signal;
+#if defined(SHIFT76) && !defined(ARCHIVE75)
+        if (k==0x3c && who==2 && !(history.sectors%STEPS71)) {
+            int state=mail76(&history);
+            if (!state) return 0;
+            if (state==2) {msg="Rolled back. Review cancelled.";goto rollback;}
+            msg="Local only. No operation armed.";
+            continue;
+        }
+#endif
 #ifndef CYCLE74
         if (count==LIMIT71) continue;
 #endif
@@ -214,6 +232,9 @@ static int operate70(unsigned active,const char *msg)
         }
 #endif
         if (count>=99999) return stop68("Session full.");
+#if defined(SHIFT76) && !defined(ARCHIVE75)
+        if (!bind76(&history)) return stop68("Mailbox refused. Preserve all drives.");
+#endif
 #ifdef TEST_70_USE
         if (active && count==1) TABLE70[31]^=1;
 #endif

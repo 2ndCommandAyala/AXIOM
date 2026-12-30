@@ -3,6 +3,9 @@
  * selections, keyboard state, delivery authority or pending writes. */
 static int medium75(void)
 {
+#ifdef SHIFT76
+    return medium76(0,"AXIOM76-SAFE-0000001");
+#else
     const char *id="AXIOM75-SAFE-0000001";
     const char *mark=" DISPOSABLE QEMU ONLY 75";
     if (!read_sector(0,0,1,IO) || word(IO+120)!=2048 || word(IO+122)) return 0;
@@ -13,12 +16,18 @@ static int medium75(void)
     for (unsigned i=0;i<512;++i)
         if (IO[i]!=(i<20?id[i]:i<44?mark[i-20]:0)) return 0;
     return 1;
+#endif
 }
 static void frame75(const Log72 *h,unsigned seal)
 {
     sector72(h,h->sectors-STEPS72);
+#ifdef SHIFT76
+    copy(NEXT,(const byte *)"AX76SAFE",8);
+    NEXT[511]=0x76;
+#else
     copy(NEXT,(const byte *)"AX75SAFE",8);
     NEXT[511]=0x75;
+#endif
     if (seal) for (unsigned i=0;i<512;++i) NEXT[i]^=255;
 }
 
@@ -157,6 +166,10 @@ static int archive75(void)
         text(7+i*2,29,11,level70(jobs[i].level));
     }
     text(12,2,14,"An older archive may hide work. Verify custody before proceeding.");
+#ifdef SHIFT76
+    text(18,2,14,"Incident pair only. Reconcile mailbox separately. Shift:");
+    for (unsigned i=0;i<8;++i) VGA[18*80+59+i]=0xe00|LABEL76[i];
+#endif
     text(15,2,7,"Y confirms this transfer. Any other key cancels.");
     if ((in(0x64)&1) || key(2)!=Y) return stop68("Cancelled.");
     if (!transfer75(&h,backup,done)) return stop68("Unresolved. Reboot recovery and compare.");

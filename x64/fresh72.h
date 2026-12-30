@@ -11,9 +11,30 @@ _Static_assert(sizeof(Entry72)==4,"event width");
 #define COPIES72 2u
 #define STEPS72 (2u*COPIES72)
 
+#ifdef SHIFT76
+/* Boot-scoped, outside the scratch pages erased by a policy rollback. */
+#define LABEL76 ((byte *)0x1002a0)
+static int medium76(unsigned unit,const char *id)
+{
+    if (!read_sector(unit,0,1,IO) || word(IO+120)!=2048 || word(IO+122)) return 0;
+    for (unsigned i=0;i<20;++i) if (IO[20+(i^1)]!=id[i]) return 0;
+    for (unsigned i=0;i<40;++i)
+        if (IO[54+(i^1)]!=(i<13?"QEMU HARDDISK"[i]:' ')) return 0;
+    if (!read_sector(unit,0,0,IO)) return 0;
+    for (unsigned i=0;i<504;++i)
+        if (IO[i]!=(i<20?id[i]:i<44?" DISPOSABLE QEMU ONLY 76"[i-20]:0)) return 0;
+    for (unsigned i=504;i<512;++i)
+        if (!(IO[i]>='A' && IO[i]<='Z') && !(IO[i]>='0' && IO[i]<='9')) return 0;
+    if (!LABEL76[0]) copy(LABEL76,IO+504,8);
+    return same(IO+504,LABEL76,8);
+}
+#endif
 static int media72(unsigned unit)
 {
     if (unit!=1 && unit!=2) return 0;
+#ifdef SHIFT76
+    return medium76(unit,unit==1?"AXIOM76-BASE-0000001":"AXIOM76-KEEP-0000001");
+#else
 #ifdef CYCLE74
     const char *id=unit==1?"AXIOM74-BASE-0000001":"AXIOM74-KEEP-0000001";
     const char *mark=" DISPOSABLE QEMU ONLY 74";
@@ -32,12 +53,16 @@ static int media72(unsigned unit)
     for (unsigned i=0;i<512;++i)
         if (IO[i]!=(i<20?id[i]:i<44?mark[i-20]:0)) return 0;
     return 1;
+#endif
 }
 static void sector72(const Log72 *h,unsigned pos)
 {
     unsigned n=pos/STEPS72+1;
     zero(NEXT,512);
-#ifdef CYCLE74
+#ifdef SHIFT76
+    copy(NEXT,(const byte *)((pos&1)?"AX76KEEP":"AX76EVNT"),8);
+    copy(NEXT+480,LABEL76,8);
+#elif defined(CYCLE74)
     copy(NEXT,(const byte *)((pos&1)?"AX74KEEP":"AX74EVNT"),8);
 #elif defined(UNIQUE73)
     copy(NEXT,(const byte *)((pos&1)?"AX73KEEP":"AX73EVNT"),8);
@@ -48,7 +73,9 @@ static void sector72(const Log72 *h,unsigned pos)
     /* No meaningful byte or its inverse may equal a blank byte.
      * In particular a missing signal must not decode to VERIFIED. */
     for (unsigned i=0;i<4*n;++i) NEXT[9+i]=1+((const byte *)h->items)[i];
-#ifdef CYCLE74
+#ifdef SHIFT76
+    NEXT[511]=0x76;
+#elif defined(CYCLE74)
     NEXT[511]=0x74;
 #elif defined(UNIQUE73)
     NEXT[511]=0x73;

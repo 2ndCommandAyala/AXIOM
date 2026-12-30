@@ -875,3 +875,19 @@ build/clean75.img: build/clean75.bin build/direct75.img x64/boot.asm
 .PHONY: clean75
 clean75: build/clean75.img build/archive75.img build/triage.so
 	python3 -u x64/clean75_test.py
+
+# Seed 76: one ordinary sender, a recipient and separate recovery medium.
+SHIFT76_FLAGS = -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -DFRESH72 -DUNIQUE73 -DCYCLE74 -DSHIFT76
+build/peer76.bin: ROLE76=-DPEER76
+build/rescue76.bin: ROLE76=-DRESCUE76 -DARCHIVE75 -DCLEAN75
+build/peer76.img: BOOT76=-DPEER76 -DDIRECT75 -DARCHIVE75
+build/rescue76.img: BOOT76=-DRESCUE76 -DDIRECT75 -DARCHIVE75
+build/shift76.bin build/peer76.bin build/rescue76.bin: build/clean75.bin x64/mail76.h x64/shift76.ld
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) $(ROLE76) -c x64/note66.c -o $(@:.bin=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.bin=.elf) $(@:.bin=.o)
+	objcopy -O binary -j .text $(@:.bin=.elf) $@
+build/shift76.img build/peer76.img build/rescue76.img: build/%.img: build/%.bin build/clean75.img x64/boot.asm
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(BOOT76) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: shift76
+shift76: build/shift76.img build/peer76.img build/rescue76.img build/triage.so
+	python3 -u x64/shift76_test.py
