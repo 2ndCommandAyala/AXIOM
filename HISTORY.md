@@ -61,3 +61,4 @@
 - Seed 58: reuse a completed review slot
 - Seed 59: separately retained review progress
 - Seed 60: from scheduled observations to a simulated recipient
+- Seed 61: four-drive receipt reconciliation

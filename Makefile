@@ -644,3 +644,26 @@ build/handoff.img: build/progress59.img x64/handoff.inc x64/link.inc
 .PHONY: handoff
 handoff: build/handoff.img build/keeper.img build/peer.img build/desk.img
 	python3 x64/handoff_test.py
+
+# Read-only four-disk evidence comparison; the checker consumes raw sectors.
+RECON61 = workflows/triage/reconcile.c
+build/reconcile.so: $(RECON61)
+	@mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+build/reconcile.bin: $(RECON61) x64/reconcile.c x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fno-pie -fno-asynchronous-unwind-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c $(RECON61) -o build/compare61.o
+	$(CC) $(RECEIPT_CFLAGS) -fno-pie -fno-asynchronous-unwind-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c x64/reconcile.c -o build/read61.o
+	$(LD) -T x64/reconcile.ld -o build/read61.elf build/read61.o build/compare61.o
+	objcopy -O binary -j .text build/read61.elf $@
+build/reconcile.img: x64/boot.asm build/reconcile.bin
+	nasm -DRECONCILE61=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+build/reconcile-arm.elf: $(RECON61) arm64/start.S arm64/reconcile.c arm64/restore.ld
+	@mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/start61-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c arm64/reconcile.c -o build/read61-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c $(RECON61) -o build/compare61-arm.o
+	$(LD_ARM) --no-undefined -T arm64/restore.ld -o $@ build/start61-arm.o build/read61-arm.o build/compare61-arm.o
+.PHONY: reconcile
+reconcile: build/reconcile.img build/reconcile-arm.elf build/reconcile.so build/handoff.img build/keeper.img build/peer.img build/desk.img
+	python3 -u x64/reconcile_test.py

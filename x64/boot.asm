@@ -21,6 +21,18 @@ start:
     xor dh,dh
     int 0x13
     jc disk_stop
+%ifdef RECONCILE61
+    mov ax,0x1000
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,1
+    mov dx,0x0100
+    int 0x13
+    jc disk_stop
+    xor ax,ax
+    mov es,ax
+%endif
 %ifdef VAULT_LAB
     ; Cylinder 1 head 0, sectors 1..6. Image offset 4800 -> c400.
     mov ax,0x0206
@@ -565,6 +577,16 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef RECONCILE61
+    mov dword [PT+16*8],0x10001
+    mov dword [PT+17*8],0x11001
+    page 0xb8000,0x1b
+%assign addr61 0x110000
+%rep 68
+    page addr61,3
+%assign addr61 addr61+4096
+%endrep
+%endif
 %ifdef LISP_LAB
 %ifdef DESK_LAB
     page 0xb8000,0x1b          ; supervisor RW, NX, uncached VGA page zero
@@ -834,6 +856,10 @@ long_entry:
 %ifdef LIBRARY_LAB
     jmp library_start
 %endif
+%ifdef RECONCILE61
+    mov eax,0x10000
+    call rax
+%endif
     mov rdi,ready
     call puts64
 park:
@@ -1032,6 +1058,10 @@ contract:
 %endif
 %endif
 times 0x2400-($-$$) db 0
+%ifdef RECONCILE61
+    incbin 'build/reconcile.bin'
+    times 0x4400-($-$$) db 0
+%endif
 %ifdef LISP_LAB
     incbin 'build/bootstrap.dat'
 %ifdef SELECT_LAB
