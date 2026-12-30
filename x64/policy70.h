@@ -45,7 +45,15 @@ static const char *action70(unsigned v)
     }
 }
 
-#ifdef HISTORY71
+#ifdef FRESH72
+#include "fresh72.h"
+#define Log71 Log72
+#define Entry71 Entry72
+#define LIMIT71 LIMIT72
+#define STEPS71 STEPS72
+#define save71 save72
+#elif defined(HISTORY71)
+#define STEPS71 2u
 #include "history71.h"
 #endif
 static int operate70(unsigned active,const char *msg)
@@ -56,8 +64,12 @@ static int operate70(unsigned active,const char *msg)
     if (!active) erase68();
 #ifdef HISTORY71
     Log71 history={0};
+#ifdef FRESH72
+    if (!scan72(&history,1)) return stop68("History pair refused. Check both drives.");
+#else
     if (!scan71(&history,1)) return stop68("Incident history refused.");
-    for (;count<history.sectors/2;++count) {
+#endif
+    for (;count<history.sectors/STEPS71;++count) {
         Entry71 e=history.items[count];
         struct state *j=jobs+e.job;
         index=4*j->level+e.signal+(j->seq>=e.seq?16:0);
@@ -83,7 +95,7 @@ static int operate70(unsigned active,const char *msg)
         if (last<7) text(12,12,14,action70(last));
         num(12,38,count);num(12,57,notices);
 #ifdef HISTORY71
-        if (history.sectors&1) {
+        if (history.sectors%STEPS71) {
             text(15,2,14,"Incomplete event. F7 reviews the pending input. No other entry.");
         } else if (count==LIMIT71) {
             text(15,2,14,"History full. No further entries.");
@@ -109,12 +121,16 @@ static int operate70(unsigned active,const char *msg)
 #ifdef HISTORY71
         unsigned signal;
         if (count==LIMIT71) continue;
-        if (history.sectors&1) {
+        if (history.sectors%STEPS71) {
             if (k!=0x41) continue;
             Entry71 e=history.items[count];
             heading68("PENDING   /   Y confirms this event. Esc returns. F10 stops.");
             text(6,2,11,e.job?"Job B   Sequence:":"Job A   Sequence:");
             num(6,21,e.seq);
+#ifdef FRESH72
+            text(10,2,11,"Verified writes out of 4:");
+            num(10,30,history.sectors%STEPS71);
+#endif
             text(8,2,7,e.signal==VERIFIED?"VERIFIED":e.signal==FINISHED?"FINISHED (unverified)":level70(e.signal));
             if (in(0x64)&1) return stop68("Busy keyboard.");
             k=key(11);

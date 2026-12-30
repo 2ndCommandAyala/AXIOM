@@ -811,3 +811,14 @@ build/history71.img: build/policy70.img build/history71.bin x64/lisp.inc x64/tim
 .PHONY: history71
 history71: build/history71.img
 	python3 -u x64/history71_test.py
+
+build/fresh72.bin: build/history71.bin x64/fresh72.h x64/history71.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -DFRESH72 -c x64/note66.c -o build/fresh72.o
+	$(LD) -T x64/history71.ld -o build/fresh72.elf build/fresh72.o
+	objcopy -O binary -j .text build/fresh72.elf $@
+build/fresh72.img: build/history71.img build/fresh72.bin x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: fresh72
+fresh72: build/fresh72.img
+	python3 -u x64/fresh72_test.py

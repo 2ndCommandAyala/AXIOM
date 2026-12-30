@@ -1119,9 +1119,14 @@ times 0x2400-($-$$) db 0
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
 %ifdef HISTORY71
-    incbin 'build/history71.bin',0,8192
+%ifdef FRESH72
+    %define INCIDENT_BIN 'build/fresh72.bin'
+%else
+    %define INCIDENT_BIN 'build/history71.bin'
+%endif
+    incbin INCIDENT_BIN,0,8192
     times 0x6c00-($-$$) db 0
-    incbin 'build/history71.bin',8192
+    incbin INCIDENT_BIN,8192
 %elifdef POLICY70
     incbin 'build/policy70.bin'
 %elifdef TRIAL69
