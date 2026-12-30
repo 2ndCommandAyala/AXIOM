@@ -93,3 +93,4 @@
 - Seed 89: compare learned scheduling with a direct rule
 - Seed 90: limit speculative work before a request
 - Seed 91: restore a shift and test for repeated acceptance
+- Seed 92: keep one reservation outside the restored set

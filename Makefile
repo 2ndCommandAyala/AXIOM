@@ -1171,3 +1171,33 @@ restore91: ready90
 	python3 -I workflows/window/portmix91.py
 	python3 -B x64/restore91_test.py > build/restore91.jsonl
 	python3 -I workflows/window/audit91.py build/restore91.jsonl
+
+# Keep the older journal and its open-path comparison byte-pinned.
+build/journal92.c: workflows/window/base92.py x64/ata_read.h x64/journal82.c x64/review83.h
+	@mkdir -p build
+	python3 -I workflows/window/base92.py
+build/work92.bin: FLAGS92 = -DPREVIEW90=1
+build/review92.bin: FLAGS92 = -DREVIEWER83=1
+build/repair92.bin: FLAGS92 = -DREVIEWER83=1 -DREPAIR84=1
+build/work92.bin build/review92.bin build/repair92.bin: build/journal92.c build/prefix88.bin x64/witness92.h x64/journal82.ld
+	$(CC) $(WS63_CFLAGS) -Ix64 -DSET83=1 $(FLAGS92) -c build/journal92.c -o $@.o
+	$(LD) -T x64/journal82.ld -o $@.elf $@.o build/prefix88.o
+	objcopy -O binary -j .text $@.elf $@
+PACK92 = workflows/window/pack92.py workflows/window/layout85.py build/preview90.img
+build/slots92.dat: build/work92.bin build/review92.bin build/repair92.bin $(PACK92)
+	python3 -I workflows/window/pack92.py table
+build/menu92.bin: build/slots92.dat x64/menu85.asm x64/check85.inc
+	nasm -DWITNESS92=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first92.bin: build/menu92.bin x64/first85.asm x64/check85.inc $(PACK92)
+	crc=$$(python3 -I workflows/window/pack92.py menu-crc) && nasm -DWITNESS92=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/outside92.img: build/first92.bin build/menu92.bin $(PACK92)
+	python3 -I workflows/window/pack92.py image
+build/park92_%.img: build/review92.bin build/preview90.img x64/boot.asm
+	nasm $(RETURN86_FLAGS) -DREVIEWER83=1 -DCRITICAL88=1 -DJOURNAL88='"build/review92.bin"' -DCUT82=$* -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: ready92
+ready92: ready90 build/outside92.img $(addprefix build/park92_,1.img 2.img 3.img 4.img 5.img)
+.PHONY: outside92
+outside92: ready92
+	python3 -I workflows/window/preflight92.py
+	python3 -B x64/outside92_test.py > build/outside92.jsonl
+	python3 -I workflows/window/audit92.py build/outside92.jsonl

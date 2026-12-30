@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Restore an interrupted shift](workflows/window/DEMO91.md)** · Run `make -j1 restore91`. Nine work snapshots and three repairs reached the expected sealed records. Restoring both review copies to blank allowed a repeated local decision. Never infer freshness from matching files.
+**[Try the independent checkpoint](workflows/window/DEMO92.md)** · Run `make -j1 outside92`. Restoring both review disks no longer lets the guest accept the same batch again while a separate reservation survives. Rewinding all five disks still permits a repeat.
 
-[Trial](workflows/window/TRIAL91.md) · [Observations](evidence/rehearsal/restore91.jsonl) · [Audit](workflows/window/audit91.py) · [Earlier experiment](workflows/window/DEMO90.md)
+[Protocol](workflows/window/TRIAL92.md) · [Observations](evidence/rehearsal/outside92.jsonl) · [Kernel check](x64/witness92.h) · [Previous failure](workflows/window/DEMO91.md)
 
-## Seed 91 · restore a shift and test for repeated acceptance
+## Seed 92 · keep one reservation outside the restored set
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 91 reference
+### Reproduce the Seed 92 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed91.sha256)
-    sha256sum -c reference/seed91.sha256
+    make -j1 $(awk '{print $2}' reference/seed92.sha256)
+    sha256sum -c reference/seed92.sha256
 
 ## Try the experiment
 
