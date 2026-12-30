@@ -4,6 +4,10 @@
 ; 768..1275: <=127 operands. Upper half: bounded parser call stack.
 %define STREAM (USTACK+256)
 %define VALUES (USTACK+768)
+%ifdef BIND_TASK
+%define NAMES (USTACK+1280)
+    xor r10d,r10d               ; number of visible binding names
+%endif
     mov r14,rdi                 ; query x
     movzx ebp,byte [SOURCE]
     cmp ebp,127
@@ -48,6 +52,13 @@
     je .list
     cmp al,'x'
     je .variable
+%ifdef BIND_TASK
+    cmp al,'a'
+    jb .not_name
+    cmp al,'h'
+    jbe .reference
+.not_name:
+%endif
     dec esi
     xor eax,eax
 .digit:
@@ -84,6 +95,10 @@
 %ifdef BRANCH_TASK
     cmp al,'i'
     je .ifzero
+%ifdef BIND_TASK
+    cmp al,'l'
+    je .let
+%endif
 %endif
     cmp al,'+'
     je .op
@@ -136,6 +151,57 @@
     jne .syntax
     dec ecx
     mov eax,0x50000
+    jmp .emit
+%endif
+%ifdef BIND_TASK
+; Compile to a distance from the innermost binding, never a pointer.
+.reference:
+    mov edx,r10d
+.lookup:
+    test edx,edx
+    jz .syntax
+    dec edx
+    cmp al,[NAMES+rdx]
+    jne .lookup
+    mov eax,r10d
+    sub eax,edx
+    add eax,0x6ffff
+    jmp .emit
+.let:
+    lea eax,[rsi+2]
+    cmp eax,ebp
+    ja .syntax
+    cmp word [rsi],'et'
+    jne .syntax
+    add esi,2
+    call .space
+    cmp esi,ebp
+    jae .syntax
+    lodsb
+    cmp al,'a'
+    jb .syntax
+    cmp al,'h'
+    ja .syntax
+    push rax
+    call .space
+    call .expr                  ; initializer uses the outer environment
+    pop rax
+    mov [NAMES+r10],al
+    inc r10d
+    mov eax,0x60000
+    stosd
+    call .space
+    call .expr
+    call .spaces
+    cmp esi,ebp
+    jae .syntax
+    lodsb
+    cmp al,')'
+    jne .syntax
+    dec r10d
+    mov byte [NAMES+r10],0
+    dec ecx
+    mov eax,0x80000
     jmp .emit
 %endif
 .length:

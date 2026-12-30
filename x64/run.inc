@@ -1,3 +1,7 @@
+%ifdef BIND_TASK
+%define LOCALS (VALUES+56)
+    xor r10d,r10d
+%endif
     mov r12d,edi
     xor edi,edi                 ; x
 .again:
@@ -17,6 +21,14 @@
     jmp .store
 .binary:
 %ifdef BRANCH_TASK
+%ifdef BIND_TASK
+    cmp eax,0x60000
+    je .bind
+    cmp eax,0x80000
+    je .unbind
+    cmp eax,0x70000
+    jae .load
+%endif
     cmp eax,0x30000
     je .choose
     cmp eax,0x40000
@@ -61,6 +73,17 @@
     jne .report
     mov r13d,eax
 .report:
+%ifdef BIND_TASK
+    ; Scrub the operand area and all bindings, including early rejects.
+    mov ecx,13
+.scrub:
+    mov qword [VALUES+rcx*8-8],0
+    loop .scrub
+    xor r10d,r10d
+%ifdef TEST_DIRTY_VM
+    mov byte [LOCALS+47],1
+%endif
+%endif
 %ifdef TEST_VM_WRONG
     cmp edi,50
     jne .normal
@@ -117,6 +140,24 @@
 %endif
 
 %ifdef BRANCH_TASK
+%ifdef BIND_TASK
+.bind:
+    sub ebx,4
+    mov eax,[rbx]
+    mov [LOCALS+r10*4],eax
+    inc r10d
+    jmp .resume
+.load:
+    sub eax,0x70000
+    mov edx,r10d
+    sub edx,eax
+    mov eax,[LOCALS+rdx*4-4]
+    jmp .store
+.unbind:
+    dec r10d
+    mov dword [LOCALS+r10*4],0
+    jmp .resume
+%endif
 ; Matching markers only; never jump to an address supplied by a rule.
 .choose:
     sub ebx,4

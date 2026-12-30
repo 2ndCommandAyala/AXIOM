@@ -56,7 +56,10 @@ verify_stream:
     xor edx,edx
     mov esi,ACCEPTED
 %ifdef BRANCH_TASK
-    xor r8d,r8d                 ; open conditionals
+%ifdef BIND_TASK
+    xor r10d,r10d               ; count only bindings, not if0 frames
+%endif
+    xor r8d,r8d                 ; open control frames
     xor r9d,r9d                 ; protected operand floor
 %endif
 .next:
@@ -64,6 +67,19 @@ verify_stream:
     cmp eax,65536
     jbe .push
 %ifdef BRANCH_TASK
+%ifdef BIND_TASK
+    cmp eax,0x60000
+    je .bind
+    cmp eax,0x80000
+    je .unbind
+    cmp eax,0x70000
+    jb .not_load
+    sub eax,0x70000
+    cmp eax,r10d                ; strict unsigned distance < active names
+    jae .bad
+    jmp .push
+.not_load:
+%endif
     cmp eax,0x30000
     je .ifzero
     cmp eax,0x40000
@@ -109,6 +125,30 @@ verify_stream:
     clc
     ret
 %ifdef BRANCH_TASK
+%ifdef BIND_TASK
+; Phase 2 can close only with UNBIND. A body cannot consume a value
+; left by the enclosing expression or leave more than one result.
+.bind:
+    cmp r8d,12
+    jae .bad
+    cmp edx,r9d
+    jbe .bad
+    mov [0x100e00+r8*8],r9d
+    mov dword [0x100e00+r8*8+4],2
+    inc r8d
+    inc r10d
+    dec edx
+    mov r9d,edx
+    jmp .advance
+.unbind:
+    test r8d,r8d
+    jz .bad
+    dec r8d
+    cmp dword [0x100e00+r8*8+4],2
+    jne .bad
+    dec r10d
+    jmp .one_result
+%endif
 ; Each frame stores the outer floor and phase. At either boundary
 ; require exactly one result above the current branch floor.
 .ifzero:
@@ -137,6 +177,7 @@ verify_stream:
     dec r8d
     cmp dword [0x100e00+r8*8+4],1
     jne .bad
+.one_result:
     lea eax,[r9+1]
     cmp edx,eax
     jne .bad

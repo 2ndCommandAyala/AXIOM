@@ -286,7 +286,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef BRANCH_TASK
+%ifdef BIND_TASK
+hello db 'AXIOM 15 / BIOS',13,10,0
+%elifdef BRANCH_TASK
 hello db 'AXIOM 14 / BIOS',13,10,0
 %else
 hello db 'AXIOM 13 / BIOS',13,10,0
@@ -651,7 +653,10 @@ stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
 times 0x2300-($-$$) db 0
-%ifdef BRANCH_TASK
+%ifdef BIND_TASK
+proposal db bind_end-proposal-1,'(let a (+ x 1) (* a a))'
+bind_end:
+%elifdef BRANCH_TASK
 proposal db branch_end-proposal-1,'(if0 x 0 (- x 1))'
 branch_end:
 %else

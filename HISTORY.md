@@ -15,3 +15,4 @@
 - Seed 12: independent language replay
 - Seed 13: isolated bytecode handoff
 - Seed 14: bounded conditionals
+- Seed 15: names with a limited lifetime

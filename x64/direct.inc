@@ -22,6 +22,13 @@
     je .open
     cmp al,'x'
     je .x
+%ifdef BIND_TASK
+    cmp al,'a'
+    jb .not_name
+    cmp al,'h'
+    jbe .lookup
+.not_name:
+%endif
     sub eax,'0'
     cmp eax,9
     ja .syntax
@@ -51,6 +58,10 @@
     jae .syntax
     movzx eax,byte [SOURCE+1+rsi]
     inc esi
+%ifdef BIND_TASK
+    cmp al,'l'
+    je .let
+%endif
 %ifdef BRANCH_TASK
     cmp al,'i'
     jne .basic
@@ -106,6 +117,13 @@
     jne .syntax
     inc esi
     dec ebp
+%ifdef BIND_TASK
+    cmp byte [r8],'l'
+    jne .not_let
+    mov qword [r8],0            ; body value already in AX
+    jmp .reduce
+.not_let:
+%endif
 %ifdef BRANCH_TASK
     cmp byte [r8],'i'
     je .join
@@ -171,7 +189,55 @@
     test r11d,r11d
     jz .report
     mov eax,65536
+%ifdef BIND_TASK
+    jmp .report
+; Interpret names independently, by inspecting active syntax frames.
+; Frame phase 0 is the initializer, so that name is not yet visible.
+.lookup:
+    mov ecx,ebp
+.outer:
+    test ecx,ecx
+    jz .syntax
+    dec ecx
+    cmp word [FRAMES+rcx*8],0x100+'l'
+    jne .outer
+    cmp al,[FRAMES+rcx*8+5]
+    jne .outer
+    movzx eax,word [FRAMES+rcx*8+2]
+    jmp .reduce
+.let:
+    lea ecx,[rsi+3]
+    cmp ecx,r12d
+    ja .syntax
+    cmp byte [SOURCE+1+rsi],'e'
+    jne .syntax
+    cmp byte [SOURCE+2+rsi],'t'
+    jne .syntax
+    cmp byte [SOURCE+3+rsi],' '
+    jne .syntax
+    add esi,3
+    call .skip
+    cmp esi,r12d
+    jae .syntax
+    mov cl,[SOURCE+1+rsi]
+    inc esi
+    cmp cl,'a'
+    jb .syntax
+    cmp cl,'h'
+    ja .syntax
+    mov [FRAMES+rbp*8+5],cl
+    jmp .begin
+%endif
 .report:
+%ifdef BIND_TASK
+    mov ecx,12
+.clean:
+    mov qword [FRAMES+rcx*8-8],0
+    loop .clean
+%ifdef TEST_DIRTY_DIRECT
+    mov byte [FRAMES+95],1
+%endif
+%endif
 %ifdef TEST_BAD_DIRECT
     cmp edi,34
     jne .send

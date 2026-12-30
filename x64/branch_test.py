@@ -114,12 +114,12 @@ def run(session):
     print(f'{len(normal)} full vectors; {51*len(normal)} paired inputs; {failures} arithmetic rejects; {len(bad)} invalid sources')
 
 
-def check_branch(probe,kind,lines,field,mem):
+def check_branch(probe,kind,lines,field,mem,*,encoder=encode,denied=DENY):
     case=probe or Branch()
     assert field('RSP')==0x20000
     assert mem(0x114000,4096)==mem(0x110000,4096)==mem(0x112000,4096)==bytes(4096)
     checked,violation,n,peak,ran,flags=unpack('<6Q',mem(0x100b80,48))
-    assert not violation and checked==(0 if kind in DENY else 2 if case.status else 1),(case,lines)
+    assert not violation and checked==(0 if kind in denied else 2 if case.status else 1),(case,lines)
     compiler=unpack('<16Q',mem(0x100b00,128))
     assert compiler[0]==32 and compiler[3]==0x33 and compiler[5]==0x113000
     assert ran==int(checked==1) and lines[-1]=='KERNEL READY64'
@@ -130,14 +130,14 @@ def check_branch(probe,kind,lines,field,mem):
     result,where=unpack('<2Q',mem(0x100a00,16))
     if not ran:
         assert flags==0 and mem(0x100300,128)==bytes(128)
-        if kind in DENY:
+        if kind in denied:
             assert result==0 and lines[-2]=='DUAL INCOMPLETE'
         else:
             assert compiler[7]==compiler[14]==case.status
             assert (result,where)==(2,NONE)
             assert lines[-2]==f'DUAL MATCH REJECTION={case.status:016X}'
         return
-    code=encode(case.tree)
+    code=encoder(case.tree)
     assert n==compiler[7]==len(code) and 1<=peak<=13
     assert mem(0x100c00,512)==pack(f'<{n}I',*code).ljust(512,b'\0')
     assert flags==(1<<63)|0x114025

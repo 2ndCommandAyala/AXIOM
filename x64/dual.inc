@@ -37,6 +37,29 @@ sample:
     jne .bad
     cmp rax,65536
     ja .bad
+%ifdef BIND_TASK
+    ; At each sample boundary the VM must have scrubbed its operands
+    ; and bindings, or the interpreter its 12 syntax frames. The guest
+    ; cannot see the other worker's page. Preserve its token cursor.
+    push rsi
+    push rcx
+    mov esi,USTACK+768
+    mov ecx,13
+    cmp byte [CURRENT],0
+    je .inspect
+    mov esi,USTACK+256
+    dec ecx
+.inspect:
+    cmp qword [rsi],0
+    jne .inspected
+    add esi,8
+    loop .inspect
+    xor ecx,ecx                 ; ZF=1 on a clean window
+.inspected:
+    pop rcx
+    pop rsi
+    jne .bad
+%endif
     mov [rbx+16+rdi*4],eax
     inc qword [rbx]
     mov eax,1
