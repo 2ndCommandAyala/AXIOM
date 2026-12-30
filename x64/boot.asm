@@ -21,6 +21,19 @@ start:
     xor dh,dh
     int 0x13
     jc disk_stop
+%ifdef ARRIVAL80
+    ; Head 1 sectors 1..16, kernel extension at 10000..11fff.
+    mov ax,0x1000
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,1
+    mov dx,0x0100
+    int 0x13
+    jc disk_stop
+    xor ax,ax
+    mov es,ax
+%endif
 %ifdef RECONCILE61
     mov ax,0x1000
     mov es,ax
@@ -547,7 +560,9 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
-%ifdef REPLACE79
+%ifdef ARRIVAL80
+hello db 'AXIOM 80 / BIOS',13,10,0
+%elifdef REPLACE79
 hello db 'AXIOM 79 / BIOS',13,10,0
 %elifdef WORK78
 hello db 'AXIOM 78 / BIOS',13,10,0
@@ -613,6 +628,10 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef ARRIVAL80
+    mov dword [PT+16*8],0x10001
+    mov dword [PT+17*8],0x11001
+%endif
 %ifdef CONSTRAIN77
     page 0xb8000,0x1b
 %endif
@@ -1259,6 +1278,13 @@ times 1474560-0x6c00-($-$$) db 0
 times 1474560-0x4800-($-$$) db 0
 %endif
 %else
+%ifdef ARRIVAL80
+section .incident start=0xa000 vstart=0x10000
+%include "x64/arrival80.inc"
+times 8192-($-$$) db 0
+times 1474560-0x2400-($-$$) db 0
+%else
 times 1474560-($-$$) db 0
+%endif
 %endif
 %endif

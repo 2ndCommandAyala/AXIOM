@@ -296,6 +296,12 @@ launch_user:
     xor r15d,r15d
 %ifdef TIMER_TASK
     mov edi,[INPUT]
+%ifdef ARRIVAL80
+    cmp byte [CURRENT],2
+    je .no_history
+    mov rsi,[0x100350]          ; only this job's accepted history
+.no_history:
+%endif
 %ifdef NESTED_TASK
     ; Explicit translator VM mode, never inferred from token count.
     cmp byte [CURRENT],0

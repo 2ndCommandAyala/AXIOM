@@ -937,3 +937,17 @@ build/replace79.img: build/bounded78.img build/gate79.bin build/tree79.dat x64/b
 replace79: build/replace79.img build/desk.img
 	python3 -B workflows/window/prove79.py
 	python3 -B x64/replace79_test.py
+
+build/arrival80.img: build/replace79.img x64/boot.asm x64/arrival80.inc
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -DREADY78=1 -DREPLACE79=1 -DARRIVAL80=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: arrival80
+arrival80: build/arrival80.img build/desk.img build/triage.so
+	python3 -I workflows/window/reference80.py
+	python3 -B x64/arrival80_test.py
+
+# Capture the display and protected slots before acknowledgment or stop.
+.PHONY: review80
+review80: build/arrival80.img build/desk.img build/triage.so
+	python3 -I workflows/window/reference80.py
+	python3 -B x64/capture80.py > build/review80.jsonl
+	python3 -I workflows/window/audit80.py build/review80.jsonl

@@ -324,6 +324,10 @@ screen77:
     cmp al,0x44
     je stop77
 %ifdef WORK78
+%ifdef ARRIVAL80
+    cmp byte [MODE77],5
+    je advance80
+%endif
     cmp byte [MODE77],4
     je locked78
     cmp byte [MODE77],3
@@ -439,7 +443,9 @@ paint77:
     ret
 
 %ifdef WORK78
+%ifndef ARRIVAL80
 %include "x64/work78.inc"
+%endif
 %ifdef REPLACE79
 ; Display the actual number of BA rows. Paint before the status line.
 count79:
@@ -468,7 +474,11 @@ count79:
 pending79 db 'Proposal',0
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
+%ifdef ARRIVAL80
+title77 db 'AXIOM   /   ORDERED INCIDENT REVIEW                       SEED 80',0
+%else
 title77 db 'AXIOM   /   REPLACEMENT OR RESTORE?                     SEED 79',0
+%endif
 %else
 title77 db 'AXIOM   /   BOUNDED SAMPLE WORK                           SEED 78',0
 %endif
@@ -494,7 +504,11 @@ back77 db 'Original policy restored.',0
 stopped77 db 'STOPPED. Cold boot required.',0
 %ifdef WORK78
 %ifdef REPLACE79
+%ifdef ARRIVAL80
+key77 db 'D shift   V first   W second   X mixed   F4 restore   F10 stop',0
+%else
 key77 db 'D pair   V first   W second   X mixed   O original   F4 restore   F10 stop',0
+%endif
 %else
 key77 db 'D enter pair   V propose   F4 restore   F10 stop',0
 %endif
