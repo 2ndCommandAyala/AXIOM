@@ -21,6 +21,9 @@ obs_clear:
     mov qword [LSIG],0
     ret
 obs_read:
+%ifdef CLOCK_LAB
+    call reset47
+%endif
 %ifdef WINDOW_LAB
     call window_reset
 %endif

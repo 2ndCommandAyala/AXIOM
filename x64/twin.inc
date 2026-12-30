@@ -150,6 +150,10 @@ blank46:
     ret
 
 stop46:
+%ifdef CLOCK_LAB
+    cmp byte [0x100df1],0
+    jne report47
+%endif
     call clear43
     call blank46
     mov edi,AT(6)
@@ -201,6 +205,9 @@ conflict46 db 'Histories disagree. Do not resume.',0
 stale_text46 db 'Missing history. Check the original copies.',0
 repaired46 db 'Receipt completed. Work was not run.',0
 ahead46 db 'Record beyond work history. Check for an old work disk.',0
+%ifdef CLOCK_LAB
+%include "x64/clock.inc"
+%endif
 lab_serial db 'AXIOM46-WORK-0000001'
 serial46 db 'AXIOM46-COPY-0000001'
 lab_marker db 'AXIOM46 WORK DISPOSABLE QEMU ONLY'

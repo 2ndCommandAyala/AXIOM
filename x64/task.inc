@@ -231,7 +231,13 @@ launch_user:
     mov [EVENT+72],rax
     ; Explicit selectors, IOPL=0, IF=0, no inherited general registers.
 %ifdef TIMER_TASK
+%ifdef CLOCK_LAB
+    call start47
+%endif
     call timer_arm
+%ifdef CLOCK_LAB
+    call armed47
+%endif
 %endif
     mov ax,USS
     mov ds,ax
@@ -303,6 +309,9 @@ user_denied:
 record_frame:
 %ifdef TIMER_TASK
     mov [EVENT+112],r15
+%ifdef CLOCK_LAB
+    call exit47
+%endif
     call timer_stop
     mov rax,[USTACK]
     mov [EVENT+120],rax
@@ -347,6 +356,11 @@ record_frame:
 %endif
     cmp qword [EVENT],RETURN_VECTOR
     jne denied
+%ifdef CLOCK_LAB
+    ; No proof, including for a correct result after an expired timer.
+    cmp byte [0x100df0],1
+    jne rejected
+%endif
     cmp qword [EVENT+40],UTOP
     jne rejected
 %ifdef DUAL_TASK

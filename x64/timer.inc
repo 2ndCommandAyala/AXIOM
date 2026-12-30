@@ -236,7 +236,10 @@ receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
 %ifdef LISP_LAB
-%ifdef TEST_SELECT_SPIN
+%ifdef TEST_CLOCK_SPIN
+    cmp edi,TEST_CLOCK_SPIN
+    je $
+%elifdef TEST_SELECT_SPIN
     cmp edi,5
     jne .normal
     cmp byte [LREAD+1028],4
@@ -311,7 +314,15 @@ worker_a:
     int 32
     ud2
 .vm:
+%ifdef CLOCK_LAB
+%ifdef TEST_CLOCK_SIZE
     incbin 'build/lisp.bin'
+%else
+    incbin 'build/clock-vm.bin'
+%endif
+%else
+    incbin 'build/lisp.bin'
+%endif
 %elifdef MOTION_LAB
 %include "x64/planner.inc"
 %elifdef OBS_TASK

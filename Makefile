@@ -527,3 +527,17 @@ build/twin.img: build/inbox.img x64/twin.inc
 .PHONY: twin
 twin: build/twin.img build/desk.img
 	python3 x64/twin_test.py
+
+# Same two disposable media as Seed 46, plus supervisor PIT diagnostics.
+build/clock-vm.bin: lisp/vm.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(filter-out -Os,$(RECEIPT_CFLAGS)) -O2 -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -fstack-usage -c -o build/clock-vm.o $<
+	$(LD) --defsym=batch_entry=evaluate -T x64/receipts.ld -o build/clock-vm.elf build/clock-vm.o
+	objcopy -O binary -j .text build/clock-vm.elf $@
+build/clock.img: build/twin.img build/clock-vm.bin x64/clock.inc
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -DINBOX_LAB=1 -DTWIN_LAB=1 -DCLOCK_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: clock clock-check
+clock-check: build/clock.img build/desk.img
+	python3 x64/clock_test.py --controls
+clock: clock-check
+	python3 x64/clock_test.py --series

@@ -4,7 +4,7 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 46 · check a separate history before resuming
+## Seed 47 · distinguish expired work from a valid return
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
