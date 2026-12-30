@@ -13,3 +13,4 @@
 - Seed 10: reversible activation in protected RAM
 - Seed 11: protected checkpoint recovery
 - Seed 12: independent language replay
+- Seed 13: isolated bytecode handoff

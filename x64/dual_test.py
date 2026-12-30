@@ -46,10 +46,14 @@ def run(session):
             return rng.choice(['x','x',0,1,2,9,50,127,256,65535])
         return (rng.choice(['+','-','*']),make(n-1),make(n-1))
     trees.extend((rng.choice(['+','-','*']),make(2),make(2)) for _ in range(24))
+    nested = ('*','x',2)
+    for _ in range(11):
+        nested = ('+',0,nested)
+    assert source(nested)=='(+ 0 '*11+'(* x 2)'+')'*11
     examples = [Example(t) for t in trees] + [
         Example(raw='  (  *   x    00002 )  '),
         Example(raw='(* x 2)'.ljust(127)),
-        Example(raw='(+ 0 '*11+'(* x 2)'+')'*11),
+        Example(nested),
     ]
     for i,e in enumerate(examples):
         session('tree-'+str(i),probe=e)

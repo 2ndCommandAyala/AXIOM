@@ -49,21 +49,21 @@ build/mail.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/sender.
 mail: build/mail.img
 	python3 x64/test.py --mail
 
-build/rule.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc
+build/rule.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/run.inc
 	mkdir -p build
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
 .PHONY: rule
 rule: build/rule.img
 	python3 x64/test.py --rule
 
-build/review.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/review.inc
+build/review.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/run.inc x64/review.inc
 	mkdir -p build
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DREVIEW_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
 .PHONY: review
 review: build/review.img
 	python3 x64/test.py --review
 
-build/switch.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/review.inc x64/switch.inc
+build/switch.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/run.inc x64/review.inc x64/switch.inc
 	mkdir -p build
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DREVIEW_TASK=1 -DSWITCH_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
 .PHONY: switch
@@ -71,7 +71,7 @@ switch: build/switch.img
 	python3 x64/test.py --switch
 
 # Emulator-only. One dedicated, explicitly marked disposable IDE medium.
-build/vault.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/review.inc x64/switch.inc x64/vault.inc
+build/vault.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/run.inc x64/review.inc x64/switch.inc x64/vault.inc
 	mkdir -p build
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DREVIEW_TASK=1 -DSWITCH_TASK=1 -DVAULT_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
 .PHONY: vault
@@ -79,9 +79,17 @@ vault: build/vault.img
 	python3 x64/test.py --vault
 
 # Read-only, no journal, no publication gate.
-build/dual.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/direct.inc x64/dual.inc
+build/dual.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc
 	mkdir -p build
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
 .PHONY: dual
 dual: build/dual.img
 	python3 x64/test.py --dual
+
+
+build/split.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc x64/split.inc x64/emit.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -DSPLIT_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: split
+split: build/split.img
+	python3 x64/test.py --split

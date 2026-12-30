@@ -285,7 +285,11 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %endif
 %else
 %ifdef DUAL_TASK
+%ifdef SPLIT_TASK
+hello db 'AXIOM 13 / BIOS',13,10,0
+%else
 hello db 'AXIOM 12 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 08 / BIOS',13,10,0
 %endif

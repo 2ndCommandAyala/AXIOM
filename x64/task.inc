@@ -13,8 +13,16 @@
 %define WORK 34
 %define SOURCE (USTACK+16)
 
+%ifdef SPLIT_TASK
+%define BCPAGE 0x114000
+%define BCPTE (PT+((BCPAGE>>12)*8))
+%define COMP_FRAME 0x100b00
+%endif
 %ifdef TIMER_TASK
 %include "x64/timer.inc"
+%ifdef SPLIT_TASK
+%include "x64/split.inc"
+%endif
 %ifdef MAIL_TASK
 %ifdef DUAL_TASK
 %include "x64/dual.inc"
@@ -49,6 +57,16 @@ launch_user:
     call wipe
     mov edi,UTEXT
 %ifdef TIMER_TASK
+%ifdef SPLIT_TASK
+    mov esi,vm_only
+    mov ecx,vm_end-vm_only
+    cmp byte [CURRENT],0
+    je .copy
+    mov esi,worker_a
+    mov ecx,end_a-worker_a
+    cmp byte [CURRENT],2
+    je .copy
+%else
     mov esi,worker_a
     mov ecx,end_a-worker_a
     cmp byte [CURRENT],0
@@ -58,6 +76,7 @@ launch_user:
     mov ecx,review_end-review_worker
     cmp byte [CURRENT],REVIEWER
     je .copy
+%endif
 %endif
     mov esi,worker_b
     mov ecx,end_b-worker_b
@@ -84,6 +103,14 @@ launch_user:
 %ifndef DUAL_TASK
     cmp byte [CURRENT],0
     jne .ready
+%endif
+%ifdef SPLIT_TASK
+    cmp byte [CURRENT],0
+    jne .source
+    call install_stream
+    jc fail_task
+    jmp .ready
+.source:
 %endif
     mov esi,proposal
     mov edi,SOURCE
@@ -165,6 +192,9 @@ record_frame:
     call timer_stop
     mov rax,[USTACK]
     mov [EVENT+120],rax
+%ifdef SPLIT_TASK
+    call capture_stream
+%endif
 %endif
     ; Copy vector, error, IP, CS, flags, SP and SS for host inspection.
     mov rsi,rsp
@@ -201,6 +231,15 @@ record_frame:
     cmp qword [EVENT+40],UTOP
     jne rejected
 %ifdef DUAL_TASK
+%ifdef SPLIT_TASK
+    cmp byte [CURRENT],2
+    jne .ordinary_result
+    call verify_stream
+    jc rejected
+    mov edi,compiled_tag
+    jmp task_log
+.ordinary_result:
+%endif
     call stream_valid
     jc rejected
     mov edi,stream_tag
@@ -270,7 +309,11 @@ task_log:
 %ifdef DUAL_TASK
     cmp byte [CURRENT],1
     je .complete
+%ifdef SPLIT_TASK
+    call next_stage
+%else
     mov byte [CURRENT],1
+%endif
 %elifdef REVIEW_TASK
     cmp byte [CURRENT],1
     je .complete
@@ -305,6 +348,9 @@ task_log:
     jmp park
 %ifdef RULE_TASK
 revoke_user:
+%ifdef SPLIT_TASK
+    call clear_stream
+%endif
     discard_pages
     ret
 %endif

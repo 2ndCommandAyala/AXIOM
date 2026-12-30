@@ -17,6 +17,14 @@ sample:
     cld
     cmp qword [rsp+8],UCS
     jne fail_task
+%ifdef SPLIT_TASK
+    cmp byte [CURRENT],1
+    jbe .allowed
+    mov qword [VIOLATION],1
+    xor eax,eax
+    iretq
+.allowed:
+%endif
     push rbx
     movzx ebx,byte [CURRENT]
     shl ebx,8
@@ -70,6 +78,23 @@ stream_valid:
 
 compare_runs:
     mov edi,incomplete
+%ifdef SPLIT_TASK
+    cmp qword [CHECKED],2
+    jne .normal
+    cmp qword [SECOND+240],1
+    jne .end
+    mov edi,different_status
+    mov rax,[COMP_FRAME+56]
+    cmp rax,[HISTORY+128+56]
+    jne .mismatch
+    mov qword [RESULT],2
+    mov edi,syntax_tag
+    call puts64
+    mov rax,[COMP_FRAME+56]
+    call hex64
+    jmp .newline
+.normal:
+%endif
     cmp qword [FIRST+240],1
     jne .end
     cmp qword [SECOND+240],1

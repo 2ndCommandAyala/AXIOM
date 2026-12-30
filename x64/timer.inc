@@ -29,6 +29,9 @@ start_pair:
     mov byte [PROOF],0
 %ifdef DUAL_TASK
     call streams_init
+%ifdef SPLIT_TASK
+    call split_init
+%endif
 %elifdef MAIL_TASK
     call grant_init
 %endif
@@ -149,6 +152,11 @@ timed_out:
     jmp task_log
 
 save_event:
+%ifdef SPLIT_TASK
+    mov edi,COMP_FRAME
+    cmp byte [CURRENT],2
+    je .record
+%endif
 %ifdef REVIEW_TASK
     mov edi,REVIEW_FRAME
     cmp byte [CURRENT],REVIEWER
