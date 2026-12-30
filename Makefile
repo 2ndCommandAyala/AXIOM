@@ -727,3 +727,16 @@ build/edit64.img: build/workspace.img build/edit64.bin
 .PHONY: edit64
 edit64: build/edit64.img build/desk.img
 	python3 -u x64/edit64_test.py
+
+# Seed 65: one separately retained history drive per fictional workspace.
+build/pair65.bin: x64/workspace.c x64/edit64.h x64/pair65.h x64/ata_read.h workflows/workspace/view.c x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT64 -DPAIR65 -c x64/workspace.c -o build/pair65.o
+	$(CC) $(WS63_CFLAGS) -c workflows/workspace/view.c -o build/pair65-view.o
+	$(LD) -T x64/reconcile.ld -o build/pair65.elf build/pair65.o build/pair65-view.o
+	objcopy -O binary -j .text build/pair65.elf $@
+build/pair65.img: build/edit64.img build/pair65.bin
+	nasm $(WS63_FLAGS) -DEDIT64=1 -DPAIR65=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: pair65
+pair65: build/pair65.img build/desk.img
+	python3 -u x64/pair65_test.py

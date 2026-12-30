@@ -29,7 +29,10 @@ static void heading(const char *title)
 {
     STATE[0]=0;
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef EDIT64
+#ifdef PAIR65
+    line(1,3,11,"AXIOM   /   PAIRED WORKSPACES                                 SEED 65");
+    line(3,3,7,"Fictional records. A matching pair can still be out of date.");
+#elif defined(EDIT64)
     line(1,3,11,"AXIOM   /   LOCAL WORKSPACES                                  SEED 64");
     line(3,3,7,"Fictional data only. Completion is a record, not an execution.");
 #else
@@ -158,7 +161,15 @@ int boot61(unsigned event, uint64_t returned)
 #ifdef EDIT64
             History h;
             int id=scan64(d,&h);
+#ifdef PAIR65
+            if (id<0) {
+                heading("REFUSED   /   Invalid or mismatched workspace pair.");
+                which(d);
+                line(10,3,7,"Check both drives before restoring. No record released.");
+            }
+#else
             if (id<0) heading("REFUSED   /   Invalid workspace or history.");
+#endif
             else if (action==0x12) {
                 int result=edit64(d,h);
                 if (result<0) {

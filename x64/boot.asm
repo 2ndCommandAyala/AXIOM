@@ -1064,7 +1064,9 @@ contract:
 %endif
 times 0x2400-($-$$) db 0
 %ifdef RECONCILE61
-%ifdef EDIT64
+%ifdef PAIR65
+    incbin 'build/pair65.bin'
+%elifdef EDIT64
     incbin 'build/edit64.bin'
 %elifdef WORKSPACE63
     incbin 'build/workspace.bin'
