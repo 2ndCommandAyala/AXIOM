@@ -1201,3 +1201,33 @@ outside92: ready92
 	python3 -I workflows/window/preflight92.py
 	python3 -B x64/outside92_test.py > build/outside92.jsonl
 	python3 -I workflows/window/audit92.py build/outside92.jsonl
+
+# Terminal stop at supervisor boundaries. Keep the Seed 92 baseline.
+build/journal93.c: build/journal92.c workflows/window/build93.py
+	python3 -I workflows/window/build93.py journal
+build/work93.bin build/work93.img: FLAGS93 = -DPREVIEW90=1 -DADVICE89=1
+build/review93.bin build/review93.img: FLAGS93 = -DREVIEWER83=1
+build/repair93.bin build/repair93.img: FLAGS93 = -DREVIEWER83=1 -DREPAIR84=1
+build/work93.bin build/review93.bin build/repair93.bin: build/journal93.c build/prefix88.bin x64/witness92.h x64/brake93.asm x64/journal82.ld
+	$(CC) $(WS63_CFLAGS) -Ix64 -DSET83=1 $(FLAGS93) -c build/journal93.c -o $@.o
+	$(LD) -T x64/journal82.ld -o $@.elf $@.o build/prefix88.o
+	objcopy -O binary -j .text $@.elf $@.core
+	nasm $(FLAGS93) -f bin -Werror -o $@.brake x64/brake93.asm
+	python3 -I workflows/window/build93.py $@
+build/%93.img: build/%93.bin build/outside92.img x64/boot.asm x64/constrain77.inc x64/arrival80.inc x64/return86.inc x64/recover82.inc
+	nasm $(RETURN86_FLAGS) $(FLAGS93) -DBRAKE93=1 -DCRITICAL88=1 -DJOURNAL88='"$<"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK93 = workflows/window/pack93.py workflows/window/layout85.py build/work93.img build/review93.img build/repair93.img
+build/slots93.dat: $(PACK93)
+	python3 -I workflows/window/pack93.py table
+build/menu93.bin: build/slots93.dat x64/menu85.asm x64/check85.inc
+	nasm -DBRAKE93=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first93.bin: build/menu93.bin x64/first85.asm x64/check85.inc $(PACK93)
+	crc=$$(python3 -I workflows/window/pack93.py menu-crc) && nasm -DBRAKE93=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/brake93.img: build/first93.bin build/menu93.bin $(PACK93)
+	python3 -I workflows/window/pack93.py image
+.PHONY: ready93
+ready93: ready92 build/brake93.img
+.PHONY: brake93
+brake93: ready93
+	python3 -B x64/brake93_test.py > build/brake93.jsonl
+	python3 -I workflows/window/audit93.py build/brake93.jsonl

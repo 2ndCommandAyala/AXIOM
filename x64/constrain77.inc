@@ -17,6 +17,11 @@
 %define ORIGIN89  0x10021a      ; this boot only, meaningful while active
 %endif
 
+%ifdef BRAKE93
+%define F10_TARGET 0x13805
+%else
+%define F10_TARGET stop77
+%endif
 start77:
     cld
     xor eax,eax
@@ -197,6 +202,9 @@ capture77:
 
 ; Called only after the task pages and their user permissions are gone.
 finish77:
+%ifdef BRAKE93
+    call 0x13800
+%endif
 %ifdef PREVIEW90
     cmp byte [CURRENT],3
     jae finish90
@@ -260,7 +268,7 @@ finish77:
     in al,0x60
 %ifdef WORK78
     cmp al,0x44
-    je stop77
+    je F10_TARGET
 %endif
     test al,0x80
 %ifdef JOURNAL82
@@ -298,6 +306,9 @@ checker77: incbin 'build/gate77.bin'
 %endif
 
 launch77:
+%ifdef BRAKE93
+    call 0x13800
+%endif
 %ifdef REVIEWER83
     jmp stop77
 %else
@@ -418,7 +429,7 @@ screen77:
     jz .publish82
     in al,0x60
     cmp al,0x44
-    je stop77
+    je F10_TARGET
     test al,0x80
     jnz .flush90
     jmp cancel90
@@ -461,7 +472,7 @@ screen77:
 .continue86:
 %else
     cmp al,0x44
-    je stop77
+    je F10_TARGET
 %endif
 %ifdef REVIEWER83
     jmp keyboard83
@@ -607,6 +618,9 @@ screen77:
     call checker77
     test eax,eax
     jnz stop77
+%ifdef BRAKE93
+    call 0x13800
+%endif
     mov esi,PENDING77
     mov edi,TABLE77
     mov ecx,128

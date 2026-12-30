@@ -233,7 +233,7 @@ prompt90:
     jz screen77
     in al,0x60
     cmp al,0x44
-    je stop77
+    je F10_TARGET
     test al,0x80
     jnz prompt90
     jmp cancel90

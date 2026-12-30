@@ -10,9 +10,22 @@ keys86 db 'D new   V first   W second   R resume   F4 manual AB   F9 menu   F10 
 %endif
 keyboard86:
     cmp al,0x44
-    je stop77
+    je F10_TARGET
+%ifdef BRAKE93
+    cmp al,0x43
+    je return86
+    ; Let digits through for multi-key text. No digit grants work.
+    cmp al,2
+    jb .control
+    cmp al,11
+    jbe screen77.continue86
+.control:
+    call 0x13800
+    jmp screen77.continue86
+%else
     cmp al,0x43
     jne screen77.continue86
+%endif
 return86:
     cli
     cld

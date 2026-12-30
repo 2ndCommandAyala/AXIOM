@@ -265,7 +265,7 @@ grant80:
     jz .clear
     in al,0x60
     cmp al,0x44
-    je stop77
+    je F10_TARGET
     jmp grant80
 .clear:
     movzx ebx,byte [CURRENT]

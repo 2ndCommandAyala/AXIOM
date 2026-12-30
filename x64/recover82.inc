@@ -129,7 +129,7 @@ drain82:
     jz screen77.publish82
     in al,0x60
     cmp al,0x44
-    je stop77
+    je F10_TARGET
     test al,0x80
     jnz drain82
 %ifdef REVIEWER83
@@ -146,11 +146,21 @@ seal82:
     mov byte [MODE77],6
     jmp screen77
 fail82:
+%ifdef BRAKE93
+    mov r8d,[0x100234]
+    mov r9b,[0x10023d]
+    mov r10b,[0x10035c]
+%endif
     ; No tentative prefix can reach the console on a failed write or check.
     xor eax,eax
     mov edi,0x100210
     mov ecx,(0x101000-0x100210)/8
     rep stosq
+%ifdef BRAKE93
+    mov [0x100234],r8d
+    mov [0x10023d],r9b
+    mov [0x10035c],r10b
+%endif
     mov esi,refuse82
     jmp seal82
 badge82:

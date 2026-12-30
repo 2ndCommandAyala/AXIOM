@@ -94,3 +94,4 @@
 - Seed 90: limit speculative work before a request
 - Seed 91: restore a shift and test for repeated acceptance
 - Seed 92: keep one reservation outside the restored set
+- Seed 93: stop before the next action
