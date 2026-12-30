@@ -714,3 +714,16 @@ build/workspace.img: x64/boot.asm x64/task.inc x64/timer.inc x64/workspace.inc x
 .PHONY: workspace63
 workspace63: build/workspace.img build/desk.img
 	python3 -u x64/workspace_test.py
+
+# Seed 64: only synthetic, separately marked virtual media accept edits.
+build/edit64.bin: x64/workspace.c x64/edit64.h x64/ata_read.h workflows/workspace/view.c x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT64 -c x64/workspace.c -o build/edit64.o
+	$(CC) $(WS63_CFLAGS) -c workflows/workspace/view.c -o build/edit64-view.o
+	$(LD) -T x64/reconcile.ld -o build/edit64.elf build/edit64.o build/edit64-view.o
+	objcopy -O binary -j .text build/edit64.elf $@
+build/edit64.img: build/workspace.img build/edit64.bin
+	nasm $(WS63_FLAGS) -DEDIT64=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: edit64
+edit64: build/edit64.img build/desk.img
+	python3 -u x64/edit64_test.py

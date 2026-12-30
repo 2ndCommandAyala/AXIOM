@@ -1,5 +1,5 @@
-/* Read-only synthetic workspace viewer. No active sessions, serial, NIC,
- * outgoing messages, or guest storage writer. All actions are local. */
+/* Read-only Seed 63; EDIT64 adds a lab-only completion journal.
+ * No active sessions, serial, NIC or outgoing messages. */
 #include <stdint.h>
 typedef uint8_t byte;
 #include "ata_read.h"
@@ -29,8 +29,13 @@ static void heading(const char *title)
 {
     STATE[0]=0;
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
+#ifdef EDIT64
+    line(1,3,11,"AXIOM   /   LOCAL WORKSPACES                                  SEED 64");
+    line(3,3,7,"Fictional data only. Completion is a record, not an execution.");
+#else
     line(1,3,11,"AXIOM   /   LOCAL WORKSPACES                                  SEED 63");
     line(3,3,7,"Fictional data only. Read-only. This keyboard is not a login.");
+#endif
     line(5,3,14,title);
     line(22,3,11,"1 Atlas    2 Birch    Esc lock    F10 stop");
 }
@@ -44,6 +49,7 @@ static void locked(void)
     line(9,3,7,"Viewing text and proposing a task require separate confirmations.");
     line(11,3,7,"No task is executed. No permission is restored from a disk.");
 }
+#ifndef EDIT64
 static int load(unsigned d)
 {
     const char *serial=d==1?"AXIOM63-VIEW-0000001":"AXIOM63-VIEW-0000002";
@@ -58,6 +64,7 @@ static int load(unsigned d)
     if (!read_sector(u,1,0,RAW) || !read_sector(u,2,0,RAW+512)) return -1;
     return project63(RAW,d,GRANT);
 }
+#endif
 static void view(unsigned d)
 {
     heading("VIEW ONLY   /   Permission consumed. Esc clears this screen.");
@@ -92,6 +99,9 @@ static unsigned key(void)
         } else return (!bad && held && (b&127)==held)?held:0;
     }
 }
+#ifdef EDIT64
+#include "edit64.h"
+#endif
 __attribute__((section(".text.entry")))
 int boot61(unsigned event, uint64_t returned)
 {
@@ -131,15 +141,45 @@ int boot61(unsigned event, uint64_t returned)
             heading("SELECTED   /   Choose one purpose.");
             which(d);
             line(10,3,7,"N view note and tasks    P propose the earliest open task");
+#ifdef EDIT64
+            line(12,3,7,"E record a completion on the selected test drive");
+        } else if (d && !action && b==0x12) {
+            action=b;
+            heading("CONFIRM   /   Y once, or Esc to lock.");
+            which(d);
+            line(10,3,7,"Show the task list to choose an edit. No write yet.");
+#endif
         } else if (d && !action && (b==0x31 || b==0x19)) {
             action=b;
             heading("CONFIRM   /   Y once, or Esc to lock.");
             which(d);
             line(10,3,7,b==0x31?"View note and tasks on this screen.":"Give pending IDs and deadlines only to the planner.");
         } else if (d && action && b==0x15) {
+#ifdef EDIT64
+            History h;
+            int id=scan64(d,&h);
+            if (id<0) heading("REFUSED   /   Invalid workspace or history.");
+            else if (action==0x12) {
+                int result=edit64(d,h);
+                if (result<0) {
+                    clear(RAW,4096);
+                    clear((byte *)GRANT,4096);
+                    heading(result==-1?"STOPPED   /   Edit cancelled.":
+                        "STOPPED   /   Save unconfirmed. Restart and inspect.");
+                    line(22,3,7,"Restart required.                                       ");
+                    return 0;
+                }
+            } else if (action==0x31) {
+                view(d);
+                show_tail64(h);
+            } else if (h.tail) {
+                heading("REFUSED   /   Finish the interrupted edit before planning.");
+            }
+#else
             int id=load(d);
             if (id<0) heading("REFUSED   /   Invalid workspace. Nothing restored.");
             else if (action==0x31) view(d);
+#endif
             else {
                 STATE[1]=d;
                 STATE[2]=(unsigned)id;

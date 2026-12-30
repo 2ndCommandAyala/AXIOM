@@ -64,3 +64,4 @@
 - Seed 61: four-drive receipt reconciliation
 - Seed 62: distinguish batches with the same notices
 - Seed 63: recover fictional records without restoring authority
+- Seed 64: mark one fictional task complete
