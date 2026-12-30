@@ -81,6 +81,9 @@ static int identical67(unsigned slot,unsigned n)
         if (S[i]!=BLOCK(6*slot+i/PART)[16+i%PART]) return 0;
     return 1;
 }
+#ifdef COMPILE68
+#include "compile68.h"
+#else
 static int commit67(unsigned t,unsigned n)
 {
     if (t>=COUNT || !n || !shape(S,n)) return 0;
@@ -276,3 +279,4 @@ limit:
         msg="Input refused. F8 to retain these bytes or Esc to clear.";
     }
 }
+#endif

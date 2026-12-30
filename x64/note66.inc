@@ -2,7 +2,20 @@
 %include "x64/clock.inc"
 desk_start:
     ret
+%ifdef COMPILE68
+checked68:
+%ifdef TEST_68_SNAPSHOT
+    xor byte [0x118010],1        ; cache no longer matches disk at completion
+%endif
+    mov edi,7
+    jmp console66
+%endif
 desk_ready:
+%ifdef TEST_68_STALE
+    xor byte [BUILDS+4],1        ; identical corruption of all retained copies
+    xor byte [BUILDS+656+4],1
+    xor byte [BUILDS+1312+4],1
+%endif
     xor edi,edi
     jmp console66
 desk_syntax:
@@ -25,6 +38,10 @@ desk_halt:
 console66:
     cld
     mov esp,STACK_TOP
+%ifdef COMPILE68
+    cmp edi,7
+    je .invoke                    ; retain reviewed snapshot through final check
+%endif
     mov r8d,edi
     mov edx,ecx
     xor eax,eax
@@ -41,9 +58,15 @@ console66:
     mov qword [LSIG],0
     mov edi,r8d
     mov esi,edx
+.invoke:
     mov eax,0x10000
     call rax
-%ifdef EDIT67
+%ifdef COMPILE68
+    cmp eax,1
+    jne park
+    mov dword [INPUT],2
+    jmp obs_finish.next
+%elifdef EDIT67
     jmp park                       ; no return path to application dispatch
 %else
     test eax,eax

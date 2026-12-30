@@ -248,7 +248,13 @@ worker_a:
 %ifdef WORKSPACE63
 %include "x64/plan63.inc"
 %elifdef LISP_LAB
-%ifdef TEST_CLOCK_SPIN
+%ifdef TEST_68_FORBIDDEN
+    cmp edi,TEST_68_FORBIDDEN
+    jne .normal
+    mov eax,0x118000           ; supervisor-only cached history
+    mov al,[rax]
+.normal:
+%elifdef TEST_CLOCK_SPIN
     cmp edi,TEST_CLOCK_SPIN
     je $
 %elifdef TEST_SELECT_SPIN

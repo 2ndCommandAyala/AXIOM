@@ -50,6 +50,10 @@ obs_read:
     ret
 
 obs_stage:
+%ifdef COMPILE68
+    cmp dword [INPUT],4
+    ja fail_task                  ; no execution phase
+%endif
     mov byte [PROOF],0
     page LREAD,3
     call flush
@@ -218,6 +222,12 @@ obs_finish:
     ja fail_task
     imul ebx,eax,656
     add ebx,BUILDS
+%ifdef TEST_68_BOTH
+    cmp eax,3
+    jb .sound
+    xor byte [COPY+2],1           ; both tasks: same plausible wrong literal
+.sound:
+%endif
 %ifdef TEST_LISP_REBUILD
     cmp eax,2
     jne .normal
@@ -254,6 +264,10 @@ obs_finish:
     mov esi,COPY
     rep movsb
     call obs_clear
+%ifdef COMPILE68
+    cmp dword [INPUT],4
+    je checked68
+%endif
 %ifdef SELECT_LAB
     cmp dword [INPUT],4
     je select_ready

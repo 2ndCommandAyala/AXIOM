@@ -68,3 +68,4 @@
 - Seed 65: checking a restored workspace
 - Seed 66: persistent Lisp notebook
 - Seed 67: multiline source without activation
+- Seed 68: translate a saved version, never install or run it

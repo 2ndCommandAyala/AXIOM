@@ -99,6 +99,7 @@ static int scan(int compare)
 }
 
 #endif
+#ifndef COMPILE68
 static int put(unsigned used,const byte *src)
 {
     unsigned lba=used+1;
@@ -133,6 +134,7 @@ static int put(unsigned used,const byte *src)
 #endif
     return same(IO,CHECK,512);
 }
+#endif
 #ifndef EDIT67
 static int save(unsigned n)
 {
@@ -238,6 +240,7 @@ static unsigned key(unsigned state)
         }
     }
 }
+#ifndef COMPILE68
 static byte character(unsigned k)
 {
     static const char lower[]="..1234567890-=.\tqwertyuiop....asdfghjkl;....zxcvbnm...... ";
@@ -247,6 +250,7 @@ static byte character(unsigned k)
     byte c=(k&128?upper:lower)[k&127];
     return c=='.'?0:c;
 }
+#endif
 #ifdef EDIT67
 #include "edit67.h"
 #else
