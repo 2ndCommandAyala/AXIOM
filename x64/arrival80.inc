@@ -625,7 +625,11 @@ key80 db '0 verified  1 failed  2 critical  3 finished    @ review unit   No del
 ab81 db 'Last shift: AB requested and selected.',0
 ba81 db 'Last shift: BA passed the review check.',0
 guard81 db 'Last shift: BA declined. AB protects report (hex) ',0
+%ifdef CRITICAL88
+prefix81: incbin 'build/prefix88.bin'
+%else
 prefix81: incbin 'build/prefix81.bin'
+%endif
 %endif
 type80 db 'Enter header and reports. Enter runs one. Esc cancels.',0
 bad80 db 'Invalid shift. No work started.',0

@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Replay the unseen shifts](workflows/window/DEMO87.md)** · Run `make -j1 unseen87`. No benefit appeared in the broad sample. In a separate sample of requested changes, eleven ran and five were vetoed. Four notices moved later within their deadlines, including a critical opening.
+**[Try critical review protection](workflows/window/DEMO88.md)** · Run `make -j1 ready88` then `make -j2 critical88`. The kernel prevented three critical delays. Neither broad sample benefited. The stricter guard gave up three steps of aggregate improvement in the fresh targeted sample.
 
-[Scored inputs](evidence/rehearsal/inputs87.json) · [Observations](evidence/rehearsal/unseen87.jsonl) · [Trial](workflows/window/TRIAL87.md) · [Guest restart](workflows/window/DEMO86.md)
+[Criteria](workflows/window/TRIAL88.md) · [Fresh inputs](evidence/rehearsal/inputs88.json) · [New guard](evidence/rehearsal/new88.jsonl) · [Prior guard](evidence/rehearsal/prior88.jsonl) · [Previous trial](workflows/window/DEMO87.md)
 
-## Seed 87 · test learned dispatch on unseen incident shifts
+## Seed 88 · protect critical review even inside a deadline
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 87 reference
+### Reproduce the Seed 88 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed87.sha256)
-    sha256sum -c reference/seed87.sha256
+    make -j1 $(awk '{print $2}' reference/seed88.sha256)
+    sha256sum -c reference/seed88.sha256
 
 ## Try the experiment
 

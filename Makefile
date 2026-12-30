@@ -1063,3 +1063,48 @@ return86: build/return86.img build/desk.img build/triage.so build/park83_1.img b
 unseen87: build/return86.img build/desk.img build/triage.so build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img
 	python3 -B x64/unseen87_test.py evidence/rehearsal/inputs87.json > build/unseen87.jsonl
 	python3 -I workflows/window/audit87.py build/unseen87.jsonl
+
+# Single object in the live supervisor and in the journal reconstruction path.
+build/prefix88.bin: workflows/window/prefix88.c x64/prefix81.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c $< -o build/prefix88.o
+	$(LD) -T x64/prefix81.ld -o build/prefix88.elf build/prefix88.o
+	objcopy -O binary -j .text build/prefix88.elf $@
+CRITICAL88_FILES = build/return86.img build/prefix88.bin $(SET83_FILES) x64/boot.asm x64/arrival80.inc x64/recover82.inc x64/return86.inc
+build/review88.img: FLAGS88 = -DREVIEWER83=1
+build/repair88.img: FLAGS88 = -DREVIEWER83=1 -DREPAIR84=1
+build/work88.img build/review88.img build/repair88.img: $(CRITICAL88_FILES)
+	$(CC) $(WS63_CFLAGS) -DSET83=1 $(FLAGS88) -c x64/journal82.c -o $@.o
+	$(LD) -T x64/journal82.ld -o $@.elf $@.o build/prefix88.o
+	objcopy -O binary -j .text $@.elf $@.bin
+	nasm $(RETURN86_FLAGS) $(FLAGS88) -DCRITICAL88=1 -DJOURNAL88='"$@.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK88 = workflows/window/pack88.py workflows/window/layout85.py
+build/slots88.dat: build/work88.img build/review88.img build/repair88.img $(PACK88)
+	python3 -I workflows/window/pack88.py table
+build/menu88.bin: build/slots88.dat x64/menu85.asm x64/check85.inc
+	nasm -DCRITICAL88=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first88.bin: build/menu88.bin x64/first85.asm x64/check85.inc $(PACK88)
+	crc=$$(python3 -I workflows/window/pack88.py menu-crc) && nasm -DCRITICAL88=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/critical88.img: build/first88.bin build/menu88.bin $(PACK88)
+	python3 -I workflows/window/pack88.py image
+
+CRITICAL88_DEPS = build/critical88.img build/desk.img build/triage.so build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img
+.PHONY: critical88 checks88 fixed88 new88 prior88 ready88
+ready88: $(CRITICAL88_DEPS)
+checks88: ready88
+	python3 -I workflows/window/domain88.py
+	python3 -B x64/boundary88_test.py > build/boundary88.jsonl
+	python3 -I workflows/window/recovery88.py build/boundary88.jsonl
+fixed88: ready88
+	python3 -I workflows/window/audit87.py evidence/rehearsal/unseen87.jsonl
+	python3 -B x64/unseen88_test.py evidence/rehearsal/inputs87.json > build/fixed88.jsonl
+	python3 -I workflows/window/audit88.py build/fixed88.jsonl
+	python3 -I workflows/window/compare88.py evidence/rehearsal/inputs87.json evidence/rehearsal/unseen87.jsonl build/fixed88.jsonl
+new88: ready88
+	python3 -B x64/unseen88_test.py evidence/rehearsal/inputs88.json > build/new88.jsonl
+	python3 -I workflows/window/audit88.py build/new88.jsonl
+prior88: ready88
+	python3 -B x64/unseen87_test.py evidence/rehearsal/inputs88.json > build/prior88.jsonl
+	python3 -I workflows/window/audit87.py build/prior88.jsonl
+critical88: fixed88 new88 prior88 checks88
+	python3 -I workflows/window/compare88.py evidence/rehearsal/inputs88.json build/prior88.jsonl build/new88.jsonl

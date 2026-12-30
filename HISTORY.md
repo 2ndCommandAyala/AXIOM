@@ -89,3 +89,4 @@
 - Seed 85: choose one role locally from a single boot medium
 - Seed 86: change roles without relaunching the emulator
 - Seed 87: test learned dispatch on unseen incident shifts
+- Seed 88: protect critical review even inside a deadline

@@ -1313,7 +1313,9 @@ section .incident start=0xa000 vstart=0x10000
 %ifdef JOURNAL82
 %include "x64/recover82.inc"
 times 0x2400-($-$$) db 0
-%ifdef REPAIR84
+%ifdef CRITICAL88
+incbin JOURNAL88
+%elifdef REPAIR84
 incbin 'build/mend84.bin'
 %elifdef REVIEWER83
 incbin 'build/accept83.bin'
