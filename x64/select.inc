@@ -108,6 +108,20 @@ pin43:
 select_ready:
     call pin43
     jne desk_halt
+%ifdef INBOX_LAB
+    ; There must be no preloaded queues, including after the count field.
+    xor eax,eax
+    mov edi,COUNT
+    mov ecx,(0xdfe0-COUNT)/8
+    repe scasq
+    jne desk_halt
+    mov edi,RECORDS
+    mov esi,TABLE
+    call local_check
+    cmp eax,24
+    jae desk_halt
+    call boot45
+%else
     movzx eax,word [COUNT]
     dec eax
     cmp eax,255
@@ -145,6 +159,7 @@ select_ready:
     jne desk_halt
     call recover44
 %endif
+%endif
     jmp arrival43_mode
 
 clear43:
@@ -168,7 +183,9 @@ arrival43_mode:
 redraw43:
     call clear43
     call display_mode
+%ifndef INBOX_LAB
     label43_at 9,empty43,7
+%endif
 %ifdef KEEP_LAB
     call report44
 %endif
@@ -213,16 +230,20 @@ listen43:
     test al,0x80
     jnz .up
     cmp byte [KEY_DOWN],0
-    jne .cancel
+    jne listen43.cancel
     mov [KEY_DOWN],al
     jmp listen43
 .up:
     and al,0x7f
     cmp al,[KEY_DOWN]
-    jne .cancel
+    jne listen43.cancel
     mov byte [KEY_DOWN],0
     cmp al,0x44                  ; F10
     je desk_halt
+%ifdef INBOX_LAB
+    jmp key45
+command45:
+%endif
     cmp byte [MODE],PREVIEW
     jne .normal
     cmp al,0x15                  ; Y
@@ -246,13 +267,20 @@ listen43:
     jne withdraw43
     mov byte [MODE],PREVIEW
     jmp redraw43
-.cancel:
+listen43.cancel:
     mov byte [KEY_DOWN],0
+%ifdef INBOX_LAB
+    jmp cancel45
+%endif
     cmp byte [MODE],PREVIEW
     je arrival43_mode
     jmp listen43
 
 run43:
+%ifdef INBOX_LAB
+    test byte [DONE44],1
+    jz listen43
+%endif
 %ifdef KEEP_LAB
     cmp dword [DONE44],16
     jae listen43
@@ -278,12 +306,16 @@ next43:
     jmp obs_finish.next
 
 get_row:
+%ifdef INBOX_LAB
+    mov esi,0x117a60
+%else
     imul esi,[CUR],9
 %ifdef KEEP_LAB
     imul eax,[DONE44],144
     add esi,eax
 %endif
     add esi,RECORDS
+%endif
     ret
 
 select_stage:
@@ -325,7 +357,9 @@ record43:
     mov ecx,[CUR]
     mov [TEMP+rcx*4],eax
     inc dword [CUR]
-%ifdef KEEP_LAB
+%ifdef INBOX_LAB
+    mov eax,1
+%elifdef KEEP_LAB
     mov eax,ROWS44
 %else
     movzx eax,word [COUNT]
@@ -334,7 +368,9 @@ record43:
     jne next43
 
 publish43:
-%ifdef KEEP_LAB
+%ifdef INBOX_LAB
+    jmp outcome45
+%elifdef KEEP_LAB
     call append44
 %endif
     mov edi,OUTPUT

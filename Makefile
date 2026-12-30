@@ -511,3 +511,12 @@ build/keep.img: build/select.img build/keep.dat x64/vault.inc x64/keep.inc
 .PHONY: keep
 keep: build/keep.img build/desk.img
 	python3 x64/keep_test.py
+
+# Keyboard intake on a new disposable journal. Use the supplied harness only.
+build/inbox.dat: build/selection.dat workflows/window/inbox.py
+	python3 workflows/window/inbox.py
+build/inbox.img: build/select.img build/inbox.dat x64/vault.inc x64/inbox.inc x64/editor.inc
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -DINBOX_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: inbox
+inbox: build/inbox.img build/desk.img
+	python3 x64/inbox_test.py

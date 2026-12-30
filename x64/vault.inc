@@ -224,7 +224,9 @@ put_sector:
     stc
     ret
 
-%ifdef KEEP_LAB
+%ifdef INBOX_LAB
+%include "x64/inbox.inc"
+%elifdef KEEP_LAB
 %include "x64/keep.inc"
 %else
 %ifdef STREAM_LAB
