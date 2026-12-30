@@ -27,3 +27,10 @@ build/x64.img: x64/boot.asm
 .PHONY: x64
 x64: build/x64.img
 	python3 x64/test.py
+
+build/task.img: x64/boot.asm x64/task.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: task
+task: build/task.img
+	python3 x64/test.py --task

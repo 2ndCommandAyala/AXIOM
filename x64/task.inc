@@ -1,0 +1,205 @@
+; Seed 5 / one fixed, straight-line user fixture. No disk or device grant.
+; Input: RDI=34 synthetic jobs. Exit via INT 32 with a single scalar RAX.
+; Supervisor accepts only the expected result. No pointer arguments.
+%define UTEXT 0x110000
+%define USTACK 0x112000
+%define UTOP (USTACK+4096)
+%define UPTE (PT+((UTEXT>>12)*8))
+%define SPTE (PT+((USTACK>>12)*8))
+%define EVENT 0x100100
+%define UCS 0x33
+%define USS 0x3b
+%define RETURN_VECTOR 32
+%define WORK 34
+
+launch_user:
+    ; Both fresh pages and unused space start zero. Copy under NX.
+    call wipe
+    mov edi,UTEXT
+    mov esi,fixture
+    mov ecx,fixture_end-fixture
+    rep movsb
+    ; U/S at every ancestor; only the two selected leaves allow user mode.
+    or dword [PML4],4
+    or dword [0x2000],4
+    or dword [0x3000],4
+    mov dword [UPTE],UTEXT|5
+    mov dword [UPTE+4],0
+    mov dword [SPTE],USTACK|7
+    call flush
+    mov rax,[UPTE]
+    mov [EVENT+64],rax
+    mov rax,[SPTE]
+    mov [EVENT+72],rax
+    ; Explicit selectors, IOPL=0, IF=0, no inherited general registers.
+    mov ax,USS
+    mov ds,ax
+    mov es,ax
+    xor eax,eax
+    mov fs,ax
+    mov gs,ax
+    push qword USS
+    push qword UTOP
+    push qword 2
+    push qword UCS
+    push qword UTEXT
+    xor ebx,ebx
+    xor ecx,ecx
+    xor edx,edx
+    xor esi,esi
+    xor ebp,ebp
+    xor r8d,r8d
+    xor r9d,r9d
+    xor r10d,r10d
+    xor r11d,r11d
+    xor r12d,r12d
+    xor r13d,r13d
+    xor r14d,r14d
+    xor r15d,r15d
+    mov edi,WORK
+    iretq
+
+; Normalize the exit frame to the same layout as the exception stubs.
+user_done:
+    cld
+    push qword 0
+    push qword RETURN_VECTOR
+    cmp qword [rsp+24],UCS
+    jne fail_task
+    mov [EVENT+56],rax
+    jmp record_frame
+user_denied:
+    mov qword [EVENT+56],0
+record_frame:
+    ; Copy vector, error, IP, CS, flags, SP and SS for host inspection.
+    mov rsi,rsp
+    mov edi,EVENT
+    mov ecx,7
+    rep movsq
+    mov rax,cr2
+    mov [EVENT+80],rax
+    mov [EVENT+88],rsp
+    mov rax,[UPTE]
+    mov [EVENT+96],rax
+    mov rax,[SPTE]
+    mov [EVENT+104],rax
+    mov ax,DATA
+    mov ds,ax
+    mov es,ax
+    mov ss,ax
+    mov esp,STACK_TOP-128     ; retain the original return frame for inspection
+    ; No return into the caller. Revoke access, make supervisor NX,
+    ; erase both frames, then remove even supervisor mappings.
+    and dword [PML4],~4
+    and dword [0x2000],~4
+    and dword [0x3000],~4
+    mov dword [UPTE+4],0x80000000
+    mov dword [UPTE],UTEXT|3
+    mov dword [SPTE],USTACK|3
+    call flush
+    call wipe
+    mov qword [UPTE],0
+    mov qword [SPTE],0
+    call flush
+    cmp qword [EVENT+48],USS
+    jne fail_task
+    test dword [EVENT+32],0x3000
+    jnz fail_task
+    cmp qword [EVENT],RETURN_VECTOR
+    jne denied
+    cmp qword [EVENT+40],UTOP
+    jne rejected
+    cmp qword [EVENT+56],WORK*2
+    jne rejected
+    mov rdi,approved_text
+    jmp task_log
+denied:
+    mov rdi,denied_text
+    jmp task_log
+rejected:
+    mov rdi,rejected_text
+task_log:
+    call puts64
+    mov rax,[EVENT]
+    call hex64
+    mov rdi,err_tag
+    call puts64
+    mov rax,[EVENT+8]
+    call hex64
+    mov rdi,eol
+    call puts64
+    ; Demonstrate a supervisor-only operation after every exit.
+    mov rax,0x4158494f4d363421
+    cmp [0x100000],rax
+    jne fail_task
+    mov rdi,returned_text
+    call puts64
+    mov esp,STACK_TOP
+    jmp park
+fail_task:
+    mov rdi,invalid_text
+    call puts64
+    jmp park
+flush:
+    mov rax,cr3
+    mov cr3,rax
+    ret
+wipe:
+    xor eax,eax
+    mov edi,UTEXT
+    mov ecx,512
+    rep stosq
+    mov edi,USTACK
+    mov ecx,512
+    rep stosq
+    ret
+
+approved_text db 'USER ACCEPT 68 VECTOR=',0
+denied_text db 'USER DENIED VECTOR=',0
+rejected_text db 'USER REJECT VECTOR=',0
+returned_text db 'KERNEL READY64',13,10,0
+invalid_text db 'HALT TASK',13,10,0
+
+; Only these generated test bytes are placed in the executable user page.
+fixture:
+    push rdi
+    pop rax
+    add rax,rax
+%ifdef TEST_OBSERVE
+    ; Observation build only: host pauses this emulated CPU via QMP.
+.hold:
+    pause
+    jmp .hold
+%elifdef TEST_READ
+    mov rax,[0x100000]
+%elifdef TEST_WRITE
+    mov byte [0x100000],0
+%elifdef TEST_IO
+    mov dx,0x3fd
+    in al,dx
+%elifdef TEST_OUT
+    mov dx,0x80
+    out dx,al
+%elifdef TEST_TEXT
+    mov byte [UTEXT],0
+%elifdef TEST_STACK_EXEC
+    mov byte [USTACK],0xc3
+    mov eax,USTACK
+    jmp rax
+%elifdef TEST_USER_GUARD
+    mov rax,[USTACK-8]
+%elifdef TEST_KERNEL_EXEC
+    mov eax,0x8000
+    jmp rax
+%elifdef TEST_BAD_RESULT
+    add rax,rdi
+%elifdef TEST_BAD_STACK
+    push rax
+%elifdef TEST_USER_HLT
+    hlt
+%elifdef TEST_OTHER_GATE
+    int 31
+%endif
+    int RETURN_VECTOR
+    ud2
+fixture_end:

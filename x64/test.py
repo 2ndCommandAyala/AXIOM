@@ -1,10 +1,12 @@
 """Observe QEMU processor state and physical page tables, not just guest text."""
 from pathlib import Path
-import hashlib, json, os, re, select, socket, struct, subprocess, tempfile, time
+import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile, time
 
 if not __debug__:
     raise RuntimeError("assertions required")
-image = Path('build/x64.img').resolve()
+task = sys.argv[1:] == ['--task']
+assert task or not sys.argv[1:]
+image = Path('build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 assert not any(original[0x2400:])
@@ -13,10 +15,11 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
 
-def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None):
+def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         qmp=root/'qmp'
@@ -37,14 +40,17 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None):
             try:
                 data=b''
                 limit=time.monotonic()+7
+                observe=inject=='OBSERVE'
                 while not re.search(rb'(?:READY64|HALT [A-Z0-9_/]+| HALTED)\r\n$',data):
                     if not select.select([proc.stdout],[],[],max(0,limit-time.monotonic()))[0]:
                         raise TimeoutError((case,data))
                     block=os.read(proc.stdout.fileno(),2048)
                     if not block: raise RuntimeError((case,data,proc.stderr.read(512)))
                     data+=block
+                    if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
+                        break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]=='AXIOM 04 / BIOS',lines
+                assert lines[0]==('AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -66,6 +72,29 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None):
                         dst=root/'bytes'
                         call('pmemsave',val=addr,size=length,filename=str(dst))
                         return dst.read_bytes()
+                    if observe:
+                        for _ in range(60):
+                            if 'CPL=3' in registers():break
+                            time.sleep(.01)
+                        call('stop')
+                        regs=registers()
+                        assert 'CPL=3' in regs and 'CS64' in regs and 'HLT=0' in regs
+                        assert field('CS')==0x33 and field('SS')==0x3b
+                        assert field('RFL') & 0x3200==0
+                        assert 0x110000<=field('RIP')<0x111000
+                        assert field('RSP')==0x113000 and field('RAX')==68
+                        assert field('RDI')==34 and field('CR3')==0x1000
+                        pages=struct.unpack('<2048Q',mem(0x1000,0x4000))
+                        assert [pages[i]&~0x60 for i in (0,512,1024)]==[0x2007,0x3007,0x4007]
+                        assert {i for i,v in enumerate(pages[:1536]) if v}=={0,512,1024}
+                        user={i:v&~0x60 for i,v in enumerate(pages[1536:]) if v&4}
+                        assert user=={272:0x110005,274:nx|0x112007},user
+                        assert not pages[1536+273]
+                        assert mem(0x112ff8,8)==struct.pack('<Q',34)
+                        io.close()
+                        passed.append((case,'CPL3'))
+                        print(case,'CPL3; user accessible: 1 RX + 1 RW/NX page',flush=True)
+                        return
                     for _ in range(10):
                         regs=registers()
                         if 'HLT=1' in regs:break
@@ -91,7 +120,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None):
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
                         assert actual==want,actual
-                        if trap:
+                        if event:
+                            check_task(event,lines,field,mem,inject)
+                        elif trap:
                             m=re.fullmatch(r'FAULT VECTOR=(\w+) ERROR=(\w+) RIP=(\w+)(?: CR2=(\w+))? HALTED',lines[-1])
                             assert m,lines
                             vec,err,ip,addr=[int(v,16) if v else None for v in m.groups()]
@@ -114,10 +145,54 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None):
         passed.append((case,lines[-1]))
         print(case,lines[-1],flush=True)
 
+def check_task(event,lines,field,mem,inject):
+    # The CPU's original return frame is preserved independently of
+    # the monitor log. Compare it before checking the sanitized task exit.
+    result,vector,err,addr=event
+    assert len(lines)==6 and lines[-1]=='KERNEL READY64',lines
+    assert lines[-2]==f'USER {result} VECTOR={vector:016X} ERROR={err:016X}',lines
+    assert field('RSP')==0x20000
+    frame=struct.unpack('<14Q',mem(0x100100,112))
+    v,e,ip,cs,flags,sp,ss,value,code,stack,cr2,saved,ran_code,ran_stack=frame
+    assert (v,e)==(vector,err)
+    assert (cs,ss,flags&0x3000)==(0x33,0x3b,0),frame
+    assert saved==(0x20000 if vector==32 else 0x1d000)-56,frame
+    assert struct.unpack('<7Q',mem(saved,56))==frame[:7]
+    if vector==32:
+        assert value==(102 if inject=='BAD_RESULT' else 68)
+        assert sp==(0x112ff8 if inject=='BAD_STACK' else 0x113000)
+    else:
+        assert value==0 and sp==0x113000
+    if addr is not None:
+        assert cr2==addr and field('CR2')==addr
+    if err & 16 and vector==14:
+        assert ip==addr
+    else:
+        assert 0x110000<=ip<0x111000
+    assert code==0x110005 and stack==nx|0x112007
+    assert ran_code==code|0x20 and ran_stack==stack|0x60,(hex(ran_code),hex(ran_stack))
+    assert mem(0x110000,4096)==bytes(4096) and mem(0x112000,4096)==bytes(4096)
+    assert mem(0x100000,8)==struct.pack('<Q',0x4158494f4d363421)
+    assert mem(0xb100+102,2)==struct.pack('<H',104)
+    gates=mem(0xa000,33*16)
+    assert [i for i in range(33) if gates[16*i+5]&0x60]==[32]
+
 with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if task:
+    session('live',inject='OBSERVE')
+    for name in (None,'BAD_RESULT','BAD_STACK'):
+        session(name or 'normal',inject=name,event=('REJECT' if name else 'ACCEPT 68',32,0,None))
+    for name,vector,err,addr in [
+        ('READ',14,5,0x100000), ('WRITE',14,7,0x100000),
+        ('IO',13,0,None), ('OUT',13,0,None), ('TEXT',14,7,0x110000),
+        ('STACK_EXEC',14,21,0x112000), ('USER_GUARD',14,4,0x111ff8),
+        ('KERNEL_EXEC',14,21,0x8000), ('USER_HLT',13,0,None), ('OTHER_GATE',13,250,None)]:
+        session(name,inject=name,event=('DENIED',vector,err,addr))
+    print(len(passed),'task boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 session('8MiB',memory=8)
 session('32MiB')
 session('128MiB',cpu='max',memory=128)

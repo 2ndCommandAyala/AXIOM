@@ -5,3 +5,4 @@
 - Seed 2: guest recovery after interrupted updates
 - Seed 3: read-only recovery console
 - Seed 4: non-writing x86-64 diagnostic target
+- Seed 5: one restricted task

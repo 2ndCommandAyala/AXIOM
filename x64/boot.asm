@@ -260,7 +260,11 @@ tx16:
     jmp tx16
 .done:
     ret
+%ifdef USER_TASK
+hello db 'AXIOM 05 / BIOS',13,10,0
+%else
 hello db 'AXIOM 04 / BIOS',13,10,0
+%endif
 no_cpu db 'HALT CPUID',13,10,0
 no_pae db 'HALT PAE/MSR',13,10,0
 no_lm db 'HALT LONG_MODE',13,10,0
@@ -306,6 +310,11 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef USER_TASK
+    ; Freshly initialized as supervisor-only data. See launch_user.
+    page 0x110000,3
+    page 0x112000,3
+%endif
     mov dword [PT+8*8],0x8001
     mov dword [PT+9*8],0x9001
     mov eax,cr4
@@ -338,6 +347,12 @@ long_entry:
     stosq
     xor eax,eax
     stosq
+%ifdef USER_TASK
+    mov rax,0x00affb000000ffff  ; CPL3 code, accessed
+    stosq
+    mov rax,0x00cff3000000ffff  ; CPL3 data, accessed
+    stosq
+%endif
     mov edi,TSS
     mov ecx,13
     rep stosq
@@ -363,6 +378,18 @@ long_entry:
     stosq
     add esi,16
     loop .gate
+%ifdef USER_TASK
+    ; Gate 32 is the only ring-3 callable entry. Use TSS.RSP0.
+    mov eax,user_done
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0xee00
+    stosw
+    xor eax,eax
+    stosw
+    stosq
+%endif
     lidt [rel idtr]
     ; Freeze the descriptor tables after installing the gates and TSS.
     and dword [PT+10*8],~2
@@ -393,6 +420,9 @@ long_entry:
     mov eax,0x100000
     call rax
 %endif
+%ifdef USER_TASK
+    jmp launch_user
+%endif
     mov rdi,ready
     call puts64
 park:
@@ -419,6 +449,10 @@ stubs:
 fault:
     cli
     cld
+%ifdef USER_TASK
+    cmp qword [rsp+24],0x33
+    je user_denied
+%endif
     mov rdi,fault_tag
     call puts64
     mov rax,[rsp]
@@ -473,10 +507,18 @@ put64:
     mov dx,0x3f8
     out dx,al
     ret
+%ifdef USER_TASK
+%include "x64/task.inc"
+gdtr64 dw 63
+    dq GDT_COPY
+idtr dw 33*16-1
+    dq IDT_BASE
+%else
 gdtr64 dw 47
     dq GDT_COPY
 idtr dw 32*16-1
     dq IDT_BASE
+%endif
 digits db '0123456789ABCDEF'
 msg64 db 'LONG64 RAM64 OK E820_COUNT=',0
 eol db 13,10,0
