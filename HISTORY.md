@@ -80,3 +80,4 @@
   - Clean-build correction: include all prior image prerequisites. Next: test untrusted model control of dispatch under independent constraints.
 - Seed 77: let an untrusted model change dispatch under an independent kernel check
 - Seed 78: enforce bounded work after model approval
+- Seed 79: protect the running policy while preserving operator restore

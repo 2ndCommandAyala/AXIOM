@@ -921,3 +921,19 @@ build/bounded78.img: build/work78.img x64/boot.asm
 .PHONY: bounded78
 bounded78: build/bounded78.img build/desk.img
 	python3 -B x64/bounded78_test.py
+
+# Two frozen trees; the new supervisor compares against both reference orders.
+build/tree79.dat: workflows/window/tree79.json workflows/window/pack79.py
+	mkdir -p build
+	python3 -I workflows/window/pack79.py $< $@
+build/gate79.bin: workflows/window/gate79.c x64/gate79.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c $< -o build/gate79.o
+	$(LD) -T x64/gate79.ld -o build/gate79.elf build/gate79.o
+	objcopy -O binary -j .text build/gate79.elf $@
+build/replace79.img: build/bounded78.img build/gate79.bin build/tree79.dat x64/boot.asm
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -DREADY78=1 -DREPLACE79=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: replace79
+replace79: build/replace79.img build/desk.img
+	python3 -B workflows/window/prove79.py
+	python3 -B x64/replace79_test.py

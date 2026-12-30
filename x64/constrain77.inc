@@ -86,6 +86,19 @@ model77:
     inc esi
     sub esi,ebx                 ; slack B if first
     xor r8d,r8d
+%ifdef REPLACE79
+    cmp edi,5
+    jb .first
+    cmp edi,7                   ; all original as untrusted data
+    je .emit
+    cmp dl,[rel .second]
+    jle .emit
+    sub esi,eax
+    cmp sil,[rel .second+1]
+    setle r8b
+    jmp .emit
+.first:
+%endif
     cmp dl,[rel .limits]
     jle .emit
     mov r9d,esi
@@ -99,6 +112,12 @@ model77:
     inc ecx
     cmp ecx,1024
     jb .loop
+%ifdef REPLACE79
+    cmp edi,6
+    jne .ordinary
+    mov byte [USTACK+892],0     ; give up one earlier gain
+.ordinary:
+%endif
     cmp edi,1
     jne .next
     mov byte [USTACK+1022],1    ; fewer misses, more harm
@@ -115,6 +134,9 @@ model77:
     int 32
     ud2
 .limits: incbin 'build/tree77.dat'
+%ifdef REPLACE79
+.second: incbin 'build/tree79.dat'
+%endif
 end77:
     times -(((end77-model77)>4096)&1) db 0
 
@@ -176,6 +198,10 @@ finish77:
     mov esi,1024
     call checker77
     mov [BAD77],eax
+%ifdef REPLACE79
+    cmp eax,1027
+    je .tie
+%endif
     test eax,eax
     jnz .bad
     ; Reject a queued confirmation rather than reusing operator input.
@@ -193,6 +219,11 @@ finish77:
     mov byte [MODE77],1
     mov esi,ask77
     jmp screen77
+%ifdef REPLACE79
+.tie:
+    mov esi,tie79
+    jmp notice77
+%endif
 .late:
     mov esi,timed77
     jmp notice77
@@ -202,7 +233,14 @@ finish77:
 .bad:
     mov esi,unsafe77
     jmp notice77
+%ifdef REPLACE79
+checker77:
+    mov edx,TABLE77
+    inc dword [0x100238]        ; count both checks independently
+    incbin 'build/gate79.bin'
+%else
 checker77: incbin 'build/gate77.bin'
+%endif
 
 launch77:
     mov esp,STACK_TOP
@@ -242,6 +280,18 @@ screen77:
 .policy:
     mov edi,0xb8000+800
     call paint77
+%ifdef REPLACE79
+    mov esi,TABLE77
+    call count79
+    cmp byte [MODE77],1
+    jne .no_review
+    mov edi,0xb8000+960
+    mov esi,pending79
+    call paint77
+    mov esi,PENDING77
+    call count79
+.no_review:
+%endif
     mov esi,last77
     mov edi,0xb8000+1120
     call paint77
@@ -305,6 +355,17 @@ screen77:
     je .propose
     inc edi
     cmp al,20                   ; T
+%ifdef REPLACE79
+    je .propose
+    inc edi
+    cmp al,17                   ; W
+    je .propose
+    inc edi
+    cmp al,45                   ; X
+    je .propose
+    inc edi
+    cmp al,24                   ; O
+%endif
     jne .wait
 .propose:
     mov [INPUT],edi
@@ -379,7 +440,38 @@ paint77:
 
 %ifdef WORK78
 %include "x64/work78.inc"
+%ifdef REPLACE79
+; Display the actual number of BA rows. Paint before the status line.
+count79:
+    mov ecx,1024
+    xor edx,edx
+.sum:
+    lodsb
+    movzx eax,al
+    add edx,eax
+    loop .sum
+    mov esi,ba79
+    call paint77
+    mov eax,edx
+    mov ecx,4
+    mov esi,10
+    add edi,6
+.digit:
+    xor edx,edx
+    div esi
+    add dl,'0'
+    mov dh,0x0b
+    mov [rdi],dx
+    sub edi,2
+    loop .digit
+    ret
+pending79 db 'Proposal',0
+ba79 db '   BA rows: ',0
+tie79 db 'No strict gain. Incumbent retained.',0
+title77 db 'AXIOM   /   REPLACEMENT OR RESTORE?                     SEED 79',0
+%else
 title77 db 'AXIOM   /   BOUNDED SAMPLE WORK                           SEED 78',0
+%endif
 %else
 title77 db 'AXIOM   /   WHO RUNS FIRST?                               SEED 77',0
 %endif
@@ -401,7 +493,11 @@ timed77 db 'Proposer stopped. Incumbent retained.',0
 back77 db 'Original policy restored.',0
 stopped77 db 'STOPPED. Cold boot required.',0
 %ifdef WORK78
+%ifdef REPLACE79
+key77 db 'D pair   V first   W second   X mixed   O original   F4 restore   F10 stop',0
+%else
 key77 db 'D enter pair   V propose   F4 restore   F10 stop',0
+%endif
 %else
 key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
 %endif
