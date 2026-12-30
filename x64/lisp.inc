@@ -50,7 +50,16 @@ obs_read:
     ret
 
 obs_stage:
-%ifdef COMPILE68
+%ifdef POLICY70
+    cmp dword [INPUT],5
+    jb .compiling
+    jne fail_task
+    cmp dword [0x100258],0x7032
+    jne fail_task
+    cmp dword [PACKET+6],32
+    jae fail_task
+.compiling:
+%elifdef COMPILE68
     cmp dword [INPUT],4
     ja fail_task                  ; no execution phase
 %endif
@@ -202,7 +211,22 @@ obs_finish:
     mov esi,EVENT
     mov ecx,16
     rep movsq
-%ifdef TRIAL69
+%ifdef POLICY70
+    cmp dword [INPUT],5
+    jne .boot_path
+    mov edi,9
+    xor ecx,ecx
+    cmp byte [PROOF],1
+    jne console66
+    mov rcx,[EVENT+56]
+    mov rax,rcx
+    shr rax,32
+    cmp rax,1
+    jne console66
+    mov edi,8
+    jmp console66
+.boot_path:
+%elifdef TRIAL69
     cmp dword [0x100258],0
     je .boot_path
     cmp dword [INPUT],3

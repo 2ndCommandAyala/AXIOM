@@ -1104,7 +1104,9 @@ times 0x2400-($-$$) db 0
     incbin 'build/bootstrap.dat'
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
-%ifdef TRIAL69
+%ifdef POLICY70
+    incbin 'build/policy70.bin'
+%elifdef TRIAL69
     incbin 'build/trial69.bin'
 %elifdef COMPILE68
     incbin 'build/compile68.bin'

@@ -788,3 +788,15 @@ build/trial69.img: build/compile68.img build/trial69.bin x64/lisp.inc x64/timer.
 .PHONY: trial69
 trial69: build/trial69.img
 	python3 -u x64/trial69_test.py
+
+# Seed 70: independently validated, volatile incident table.
+build/policy70.bin: x64/note66.c x64/edit67.h x64/compile68.h x64/policy70.h workflows/triage/policy.c x64/ata_read.h x64/reconcile.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -c x64/note66.c -o build/policy70.o
+	$(LD) -T x64/reconcile.ld -o build/policy70.elf build/policy70.o
+	objcopy -O binary -j .text build/policy70.elf $@
+build/policy70.img: build/trial69.img build/policy70.bin x64/lisp.inc x64/timer.inc x64/note66.inc x64/clock.inc x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: policy70
+policy70: build/policy70.img
+	python3 -u x64/policy70_test.py

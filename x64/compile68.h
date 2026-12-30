@@ -74,7 +74,7 @@ static void erase68(void)
 {
     zero(BUILD(3),1360);
     zero((byte *)0x116000,5*4096);
-#ifdef TRIAL69
+#if defined(TRIAL69) || defined(POLICY70)
     zero((volatile byte *)BUTTON,36);
 #else
     zero((volatile byte *)BUTTON,24);
@@ -83,7 +83,11 @@ static void erase68(void)
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef TRIAL69
+#ifdef POLICY70
+    text(0,2,11,"AXIOM   /   INCIDENT RULE                                    SEED 70");
+    text(23,2,7,"Synthetic jobs. Local proposals only. No sending or disk writes.");
+    text(2,2,14,s);
+#elif defined(TRIAL69)
     text(0,2,11,"AXIOM   /   COMPILER TRIAL                                    SEED 69");
     text(23,2,7,"Compiler sandbox only. No program execution, installation or writes.");
     text(2,2,14,s);
@@ -106,7 +110,9 @@ static int snapshot68(void)
     return t && t<=COUNT && n && n<=CAP && check67(1)
         && identical67(t-1,n) && shape(S,n) && intact68();
 }
-#ifndef TRIAL69
+#ifdef POLICY70
+#include "policy70.h"
+#elif !defined(TRIAL69)
 static int show68(void)
 {
     unsigned n=SIZE68;
@@ -157,7 +163,10 @@ static unsigned page68(unsigned p,unsigned n)
 __attribute__((section(".text.entry")))
 int boot61(unsigned event,unsigned result)
 {
-#ifdef TRIAL69
+#ifdef POLICY70
+    if (event>=7) return policy70(event,result);
+    BUTTON[6]=0;
+#elif defined(TRIAL69)
     if (event>=7) return trial69(event,result);
     MODE69=0;
 #else
@@ -173,7 +182,13 @@ int boot61(unsigned event,unsigned result)
         heading68(msg);
         text(6,2,11,"F3   Latest complete     F4   Previous complete     F10   Stop");
         text(9,2,7,"Partial saves are never selected. The journal may be out of date.");
+#ifdef POLICY70
+        text(10,2,7,"F8   Use original incident policy without loading a rule");
+#endif
         unsigned k=key(1);
+#ifdef POLICY70
+        if (k==0x42) return operate70(0,"Original selected.");
+#endif
         if (k==STOP) return stop68("Session ended.");
         if (k!=0x3d && k!=0x3e) continue;
         Book b;

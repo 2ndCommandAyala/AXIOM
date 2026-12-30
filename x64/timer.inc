@@ -248,7 +248,18 @@ worker_a:
 %ifdef WORKSPACE63
 %include "x64/plan63.inc"
 %elifdef LISP_LAB
-%ifdef TEST_69_CAND
+%ifdef TEST_70_CELL
+    cmp edi,5
+    jne .normal
+    cmp dword [LREAD+3076],TEST_70_CELL
+    jne .normal
+%ifdef TEST_70_SPIN
+    jmp $
+%else
+    mov al,[0x117600]
+%endif
+.normal:
+%elifdef TEST_69_CAND
     cmp edi,3
     jne .normal
     cmp word [LREAD],409         ; trial fixture differs from original

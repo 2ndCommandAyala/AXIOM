@@ -40,7 +40,10 @@ console66:
     mov esp,STACK_TOP
 %ifdef COMPILE68
     cmp edi,7
-%ifdef TRIAL69
+%ifdef POLICY70
+    mov esi,ecx
+    jae .invoke
+%elifdef TRIAL69
     mov esi,ecx                  ; pass checked byte count on direct entry
     jae .invoke
 %else
@@ -66,6 +69,13 @@ console66:
 .invoke:
     mov eax,0x10000
     call rax
+%ifdef POLICY70
+    cmp eax,2
+    jne .ordinary
+    mov dword [INPUT],4
+    jmp obs_finish.next
+.ordinary:
+%endif
 %ifdef COMPILE68
     cmp eax,1
     jne park

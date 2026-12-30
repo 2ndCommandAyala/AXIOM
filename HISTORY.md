@@ -70,3 +70,4 @@
 - Seed 67: multiline source without activation
 - Seed 68: translate a saved version, never install or run it
 - Seed 69: trial a saved compiler without installing it
+- Seed 70: check a saved incident rule before it can propose anything
