@@ -1017,3 +1017,19 @@ mend84: build/mend84.img build/pause84_1.img build/pause84_2.img build/pause84_3
 	python3 -I workflows/window/preflight84.py evidence/rehearsal/accept83.jsonl
 	python3 -B x64/mend84_test.py > build/mend84.jsonl
 	python3 -I workflows/window/audit84.py build/mend84.jsonl
+
+PAYLOADS85 = build/dispatch83.img build/accept83.img build/mend84.img
+PACK85 = workflows/window/pack85.py workflows/window/layout85.py
+build/slots85.dat: $(PAYLOADS85) $(PACK85)
+	python3 -I workflows/window/pack85.py table
+build/menu85.bin: build/slots85.dat x64/menu85.asm x64/check85.inc
+	nasm -f bin -Werror -o $@ x64/menu85.asm
+build/first85.bin: build/menu85.bin x64/first85.asm x64/check85.inc $(PACK85)
+	crc=$$(python3 -I workflows/window/pack85.py menu-crc) && nasm -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/roles85.img: build/first85.bin build/menu85.bin $(PAYLOADS85) $(PACK85)
+	python3 -I workflows/window/pack85.py image
+.PHONY: roles85
+roles85: build/roles85.img build/desk.img build/triage.so build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img
+	python3 -I workflows/window/layout85.py
+	python3 -B x64/roles85_test.py > build/roles85.jsonl
+	python3 -I workflows/window/audit85.py build/roles85.jsonl

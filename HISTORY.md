@@ -86,3 +86,4 @@
 - Seed 82: recover checked work without restoring permission
 - Seed 83: separate local acceptance from model-directed work
 - Seed 84: finish interrupted review records without a new event
+- Seed 85: choose one role locally from a single boot medium
