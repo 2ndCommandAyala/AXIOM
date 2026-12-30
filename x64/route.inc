@@ -37,3 +37,6 @@ enter53:
     mov byte [ROUTED53],1
     mov esi,idle50
     jmp show50
+%ifdef DUE_LAB
+%include "x64/due.inc"
+%endif

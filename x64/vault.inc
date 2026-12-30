@@ -311,6 +311,39 @@ put_sector:
     cmp edx,r14d
     jne .bad
 %endif
+%ifdef DUE_LAB
+    jmp .issue49
+.due:
+    ; Only the secondary test device, two record pairs per round.
+    cmp byte [SECOND46],1
+    jne .bad
+    cmp byte [0x11afff],0
+    jne .bad
+    call media_check
+    jc .bad
+    movzx eax,byte [PC49]
+    test al,1
+    jz .bad
+    cmp eax,16
+    jae .bad
+    cmp al,[RC49]
+    jne .bad
+    lea eax,[rax*2+63]
+    movzx edx,byte [0x11a801]
+    cmp edx,1
+    ja .bad
+    lea eax,[rax+rdx*2]
+    mov edx,NEW49
+    test r13b,1
+    jnz .bound54
+    inc eax
+    mov edx,INV49
+.bound54:
+    cmp eax,r13d
+    jne .bad
+    cmp edx,r14d
+    jne .bad
+%endif
 .issue49:
 %endif
     mov r8d,r13d

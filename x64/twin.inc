@@ -236,6 +236,13 @@ times 512-($-lab_marker) db 0
 serial46 db 'AXIOM51-KEEP-0000001'
 marker46 db 'AXIOM51 KEEP DISPOSABLE QEMU ONLY'
 times 512-($-marker46) db 0
+%elifdef DUE_LAB
+lab_serial db 'AXIOM54-SEND-0000001'
+lab_marker db 'AXIOM54 SEND DISPOSABLE QEMU ONLY'
+times 512-($-lab_marker) db 0
+serial46 db 'AXIOM54-COPY-0000001'
+marker46 db 'AXIOM54 COPY DISPOSABLE QEMU ONLY'
+times 512-($-marker46) db 0
 %elifdef ROUTE_LAB
 lab_serial db 'AXIOM53-SEND-0000001'
 lab_marker db 'AXIOM53 SEND DISPOSABLE QEMU ONLY'

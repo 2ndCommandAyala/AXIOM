@@ -143,6 +143,9 @@ open49:
     mov ah,7
     call text43
     mov edi,AT(21)
+%ifdef DUE_LAB
+    jmp open54
+%endif
     mov esi,vkey49
     mov ah,0x0b
     call text43
@@ -164,6 +167,9 @@ open49:
     loop .copy
     jmp paint49
 resume49:
+%ifdef DUE_LAB
+    jmp key54
+%endif
     cmp al,0x2f
     je verify48
     jmp listen43

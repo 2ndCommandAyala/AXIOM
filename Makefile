@@ -595,3 +595,10 @@ build/route.img: build/send.img x64/route.inc
 .PHONY: route
 route: build/route.img build/keeper.img build/peer.img build/desk.img
 	python3 x64/route_test.py
+
+# Local RTC one-shot review; separate disposable media IDs.
+build/due.img: build/route.img x64/due.inc x64/rtc.inc x64/ledger_ui.inc x64/flow.inc x64/vault.inc
+	nasm $(LINK_FLAGS) -DROUTE_LAB=1 -DDUE_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: due
+due: build/due.img build/keeper.img build/peer.img build/desk.img
+	python3 x64/due_test.py

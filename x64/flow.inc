@@ -18,6 +18,9 @@ wipe48:
     rep stosq
     ret
 cancel48:
+%ifdef DUE_LAB
+    mov byte [0x11a800],0
+%endif
     call wipe48
     ; Restore the idle keyboard instructions.
     call blank46
@@ -184,6 +187,9 @@ verify48:
     call text43
 %ifdef LEDGER_LAB
     call arrange49
+%ifdef DUE_LAB
+    call admit54
+%endif
     mov dword [INPUT],5
     jmp obs_finish.next
 arrange49:
