@@ -244,6 +244,10 @@ listen43:
     test al,1
     jnz .input
 %ifdef PAIR_LAB
+%ifdef HANDOFF_LAB
+    cmp byte [0x11afff],1
+    je listen43
+%endif
     jmp tick56
 %endif
 %ifdef DUE_LAB

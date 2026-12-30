@@ -236,6 +236,13 @@ times 512-($-lab_marker) db 0
 serial46 db 'AXIOM51-KEEP-0000001'
 marker46 db 'AXIOM51 KEEP DISPOSABLE QEMU ONLY'
 times 512-($-marker46) db 0
+%elifdef HANDOFF_LAB
+lab_serial db 'AXIOM60-WORK-0000001'
+lab_marker db 'AXIOM60 WORK DISPOSABLE QEMU ONLY'
+times 512-($-lab_marker) db 0
+serial46 db 'AXIOM60-TEST-0000001'
+marker46 db 'AXIOM60 TEST DISPOSABLE QEMU ONLY'
+times 512-($-marker46) db 0
 %elifdef PROGRESS59_LAB
 lab_serial db 'AXIOM59-WORK-0000001'
 lab_marker db 'AXIOM59 WORK DISPOSABLE QEMU ONLY'

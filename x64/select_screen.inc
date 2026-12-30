@@ -2,6 +2,8 @@
 screen_text:
 %ifdef KEEPER_LAB
 title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%elifdef HANDOFF_LAB
+title43 db 'AXIOM  /  SCHEDULED REVIEWS + LOCAL HANDOFF                 SEED 60',0
 %elifdef PROGRESS59_LAB
 title43 db 'AXIOM  /  REVIEW QUEUE + SEPARATE RECORD                    SEED 59',0
 %elifdef REUSE_LAB
@@ -38,7 +40,9 @@ title43 db 'AXIOM  /  BATCH RECOVERY                                     SEED 44
 title43 db 'AXIOM  /  RULE SELECTION                                    SEED 43',0
 %endif
 boot43 db 'Checking compiler and rule...',0
-%ifdef PAIR_LAB
+%ifdef HANDOFF_LAB
+label43 db 'Simulation only. Private serial link. No network or real accounts.',0
+%elifdef PAIR_LAB
 label43 db 'Disposable simulation. No messages or network.',0
 %elifdef ROUTE_LAB
 label43 db 'Simulation only. After eight reviews: Esc then F2 for local sender.',0

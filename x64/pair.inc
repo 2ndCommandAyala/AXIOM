@@ -252,6 +252,10 @@ install56:
 states56 db EMPTY56,PAUSE56,CANCEL56,DONE56
 
 quarantine56:
+%ifdef HANDOFF_LAB
+    cmp byte [ROUTED53],0
+    jne stop50
+%endif
     mov esp,STACK_TOP
     mov byte [STATUS56],BAD56
     jmp reset56
@@ -287,14 +291,28 @@ start50:
 ; Keyboard events are deliberately separate from work. Each command
 ; addresses only the selected lane. Digits are buffered per lane.
 poll50:
+%ifdef HANDOFF_LAB
+    cmp byte [ROUTED53],1
+    je receive60
+%endif
     ret
 cancel50:
+%ifdef HANDOFF_LAB
+    cmp byte [ROUTED53],1
+    je cancel60
+%endif
 %ifdef REUSE_LAB
     call discard58
     jmp draw56
 %endif
     jmp listen43
 key50:
+%ifdef HANDOFF_LAB
+    cmp byte [ROUTED53],1
+    je key60
+    cmp al,0x3c                ; F2 requires four final decisions
+    je enter60
+%endif
 %ifdef REUSE_LAB
     cmp al,0x10
     jb .old
@@ -350,6 +368,9 @@ key50:
 %ifdef REUSE_LAB
     cmp byte [rbp],2
     jb .initial
+%ifdef HANDOFF_LAB
+    jmp listen43               ; no replacement in this single batch
+%endif
     cmp byte [EDIT58],1
     je .input
     cmp al,0x31               ; N only on terminal jobs
@@ -754,6 +775,12 @@ stop54:
     call timer_stop
     call obs_clear
     call wipe48
+%ifdef HANDOFF_LAB
+    mov edi,0x119800
+    mov ecx,256
+    xor eax,eax
+    rep stosq
+%endif
     mov edi,LEFT56
     xor eax,eax
     mov ecx,512
@@ -797,7 +824,9 @@ mediaerr57 db 'STOPPED  /  Shared drive not verified. All permissions cleared.',
 choose56 db 'Q select 1   W select 2   Enter four digits   Esc clear draft',0
 %endif
 help56 db 'D save (+12 s)   A arm   P pause   C cancel permanently   F10 stop',0
-%ifdef REUSE_LAB
+%ifdef HANDOFF_LAB
+keys56 db 'One batch. F2 opens notices after all four are DONE or CANCELLED.',0
+%elifdef REUSE_LAB
 keys56 db 'N new draft on DONE or CANCELLED. D saves paused. No automatic reuse.',0
 %else
 keys56 db 'Restart pauses unfinished reviews. Local simulation only.',0
@@ -807,4 +836,14 @@ halt56 db 'STOPPED  /  Restart required. All permissions cleared.',0
 rtcerror56 db 'STOPPED  /  Invalid clock. All permissions cleared.',0
 %else
 rtcerror56 db 'STOPPED  /  Invalid clock. Both permissions cleared.',0
+%endif
+
+%ifdef HANDOFF_LAB
+%define key50 key60
+%define poll50 receive60
+%define cancel50 cancel60
+%include "x64/link.inc"
+%undef key50
+%undef poll50
+%undef cancel50
 %endif

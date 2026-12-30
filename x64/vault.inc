@@ -309,7 +309,22 @@ put_sector:
     jne .bad
     call media_check
     jc .bad
+%ifdef HANDOFF_LAB
+    ; Only in send mode while waiting for the exact next receipt.
+    cmp byte [0x11afff],1
+    jne .bad
+    cmp byte [0x119800+1672],1
+    jne .bad
+    cmp byte [0x119800+1674],0
+    jne .bad
+    mov eax,[0x119800+512]
+    cmp eax,[0x119800+1664]
+    jae .bad
+    cmp eax,16
+    jae .bad
+%else
     mov eax,[0x11a200]          ; COUNT50, not from the frame
+%endif
 %endif
     cmp eax,32
     jae .bad
@@ -324,6 +339,9 @@ put_sector:
     jne .bad
     cmp edx,r14d
     jne .bad
+%ifdef HANDOFF_LAB
+    jmp .issue60
+%endif
 %endif
 %ifdef DUE_LAB
     jmp .issue49
@@ -364,6 +382,10 @@ put_sector:
     jmp .bad
 %ifdef REUSE_LAB
 .swap:
+%ifdef HANDOFF_LAB
+    cmp byte [0x11afff],0
+    jne .bad
+%endif
     call media_check
     jc mediafail57
     call authorize58
@@ -429,6 +451,9 @@ put_sector:
     jne .bad
 %endif
 %endif
+%endif
+%ifdef HANDOFF_LAB
+.issue60:
 %endif
     mov r8d,r13d
     mov r9b,0x30

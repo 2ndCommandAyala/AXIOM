@@ -1,6 +1,10 @@
 ; Local test link only. Both endpoints store the canonical request, not
 ; executable bytes, protocol commands, recipient-supplied pointers or grants.
+%ifdef HANDOFF_LAB
+%define LOG50    0x119800
+%else
 %define LOG50    0x11a000
+%endif
 %define COUNT50  (LOG50+512)
 %define DIRTY50  (LOG50+516)
 %define PRIOR50  (LOG50+544)
@@ -15,6 +19,9 @@
 %define WIRE50   (LOG50+1728)
 %define STATUS50 (LOG50+1792)
 
+%ifdef HANDOFF_LAB
+%include "x64/handoff.inc"
+%else
 start50:
     mov esp,STACK_TOP
     mov edi,PAY45
@@ -99,7 +106,11 @@ source50:
     ret
 %endif
 
+%endif
 stable50:
+%ifdef HANDOFF_LAB
+    call recheck60
+%else
 %ifdef KEEPER_LAB
     call unchanged51
     cmp eax,2
@@ -112,6 +123,7 @@ stable50:
     cmp byte [DIRTY45],0
     jne bad50
     call same49
+%endif
 %endif
     mov esi,LOG50
     mov edi,PRIOR50
@@ -128,6 +140,7 @@ stable50:
 ; Check the next record against every earlier key and the previous
 ; position. Queue identifiers cannot be reused across rounds.
 validate50:
+%ifndef HANDOFF_LAB
     cmp dword [rsi],'AX50'
     jne bad50
     cmp word [rsi+4],0x014e
@@ -203,6 +216,7 @@ validate50:
     add edi,16
     loop .next
 .source:
+%endif
 %ifndef PEER_LAB
     mov eax,[COUNT50]
     cmp eax,[TOTAL50]
@@ -235,12 +249,25 @@ pack50:
     mov rax,'AX50RX01'
 %endif
 %else
+%ifdef HANDOFF_LAB
+    mov rax,'AX60TX01'
+%else
     mov rax,'AX50TX01'
+%endif
 %endif
     mov [NEW49],rax
     mov edi,NEW49+16
     movsq
     movsq
+%ifdef HANDOFF_LAB
+%assign src60 LEFT56
+%rep 4
+    mov esi,src60
+    movsq
+    movsq
+%assign src60 src60+64
+%endrep
+%endif
     mov esi,NEW49
     mov edi,INV49
     mov ecx,64
@@ -529,6 +556,10 @@ key50:
 .receive:
     cmp al,0x13                   ; R
 %else
+%ifdef HANDOFF_LAB
+    cmp al,0x15                   ; Y after preview
+    je approve60
+%endif
     cmp al,0x14                   ; T
 %endif
     jne listen43
@@ -548,7 +579,13 @@ key50:
     call classify50
     cmp byte [SEEN50],0
     jne bad50
+%ifdef HANDOFF_LAB
+    mov byte [MODE50],2
+    mov esi,preview60
+    jmp show50
+%else
     call transmit50
+%endif
 %endif
     mov byte [MODE50],1
     mov esi,waiting50
@@ -580,6 +617,7 @@ cancel50:
 
 bad50:
     jmp desk_halt
+%ifndef HANDOFF_LAB
 stop50:
     mov esp,STACK_TOP
     call clear43
@@ -595,8 +633,15 @@ stop50:
     call text43
     jmp park
 
+%endif
 show50:
     mov esp,STACK_TOP
+%ifdef HANDOFF_LAB
+    mov edi,AT(5)-6
+    mov ecx,80*19
+    mov ax,0x0720
+    rep stosw
+%endif
     mov [STATUS50],esi
     mov byte [READY50],0
     call clear43
@@ -684,9 +729,17 @@ acked50 db 'ACKNOWLEDGED  /  Matching receipt saved.',0
 complete50 db 'COMPLETE  /  No local proposals awaiting a receipt.',0
 count50 db 'Matching receipts: ',0
 of50 db ' of ',0
+%ifdef HANDOFF_LAB
+guide50 db 'T preview next    Y send once    Esc cancel wait    F10 stop',0
+%else
 guide50 db 'T transmit next    Esc leave unconfirmed    F10 stop',0
 %endif
+%endif
+%ifdef HANDOFF_LAB
+limit50 db 'A matching reply does not verify its origin or prove human receipt.',0
+%else
 limit50 db 'A local record is not evidence that a person read anything.',0
+%endif
 ordinal50 db 'Notice ',0
 queue50 db '     Queue ',0
 job50 db '     Job ',0

@@ -637,3 +637,10 @@ build/progress59.img: build/reuse.img x64/progress59.inc
 .PHONY: progress59
 progress59: build/progress59.img build/desk.img
 	python3 x64/progress59_test.py
+
+# One schedule batch, manual UART handoff to an isolated Seed 51 guest.
+build/handoff.img: build/progress59.img x64/handoff.inc x64/link.inc
+	nasm $(LINK_FLAGS) -DIDLE_LAB=1 -DPAIR_LAB=1 -DSHARED_LAB=1 -DREUSE_LAB=1 -DPROGRESS59_LAB=1 -DHANDOFF_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: handoff
+handoff: build/handoff.img build/keeper.img build/peer.img build/desk.img
+	python3 x64/handoff_test.py
