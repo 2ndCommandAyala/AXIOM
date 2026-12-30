@@ -345,6 +345,36 @@ put_sector:
     jne .bad
 %endif
 .issue49:
+%ifdef PAIR_LAB
+    ; Deny every older writer in this image. The only entry is .pair.
+    jmp .bad
+.pair:
+    call media_check
+    jc .bad
+    mov rax,'AX56LANE'
+    cmp [NEW49],rax
+    jne .bad
+    mov al,[SECOND46]
+    cmp al,[NEW49+8]
+    jne .bad
+    movzx eax,byte [NEW49+9]
+    dec eax
+    cmp eax,2
+    ja .bad
+    test eax,eax
+    setnz al
+    lea eax,[rax*2+1]
+    mov edx,NEW49
+    test r13b,1
+    jnz .bound56
+    inc eax
+    mov edx,INV49
+.bound56:
+    cmp eax,r13d
+    jne .bad
+    cmp edx,r14d
+    jne .bad
+%endif
 %endif
     mov r8d,r13d
     mov r9b,0x30

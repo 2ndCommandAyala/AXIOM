@@ -233,6 +233,18 @@ arrange49:
 ; Fresh task: launch_user already wiped code and stack. Copy exactly
 ; one worker and its position-independent entry stub. No shared grant.
 choose48:
+%ifdef TEST_LANE56
+    cmp byte [0x117a70],TEST_LANE56
+    jne .normal56
+%ifndef TEST_SHARED56
+    cmp dword [INPUT],TEST_PHASE56
+    jne .normal56
+%endif
+    mov esi,fault56
+    mov ecx,faultend56-fault56
+    ret
+.normal56:
+%endif
     mov esi,propose48
     mov ecx,propose_end48-propose48
     cmp dword [INPUT],6
@@ -410,6 +422,9 @@ finish48:
     mov edi,FINAL48
     rep movsb
     call obs_clear
+%ifdef PAIR_LAB
+    jmp accept56
+%endif
 %ifdef LEDGER_LAB
     call commit49
 paint49:
@@ -464,6 +479,9 @@ paint49:
     jmp listen43
 
 fail48:
+%ifdef PAIR_LAB
+    jmp reject56
+%endif
     call obs_clear
     mov dword [STATE48],0
     mov edi,PRIMARY48

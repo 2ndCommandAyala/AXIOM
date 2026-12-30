@@ -56,3 +56,4 @@
 - Seed 53: from a blank queue to a local receipt
 - Seed 54: scheduled local review
 - Seed 55: interrupt-driven local review waits
+- Seed 56: two independently scheduled reviews

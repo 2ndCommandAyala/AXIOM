@@ -243,6 +243,9 @@ listen43:
     jnz desk_halt
     test al,1
     jnz .input
+%ifdef PAIR_LAB
+    jmp tick56
+%endif
 %ifdef DUE_LAB
     cmp byte [0x11a800],1
     jne .idle

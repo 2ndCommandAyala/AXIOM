@@ -609,3 +609,10 @@ build/idle.img: build/due.img x64/idle.inc x64/timer.inc x64/boot.asm x64/select
 .PHONY: idle
 idle: build/idle.img build/keeper.img build/peer.img build/desk.img
 	python3 x64/idle_test.py
+
+# Two local one-shot checks, one disposable journal per lane, no UART.
+build/pair.img: build/idle.img x64/pair.inc x64/twin.inc x64/select_screen.inc
+	nasm $(LINK_FLAGS) -DIDLE_LAB=1 -DPAIR_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: pair
+pair: build/pair.img build/desk.img
+	python3 x64/pair_test.py

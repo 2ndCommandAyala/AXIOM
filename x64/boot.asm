@@ -1075,7 +1075,11 @@ times 8192-($-$$) db 0
 %ifdef LINK_LAB
 times 0x2400-($-$$) db 0
 section .link start=0x10c00 vstart=0x14000
+%ifdef PAIR_LAB
+%include "x64/pair.inc"
+%else
 %include "x64/link.inc"
+%endif
 times 8192-($-$$) db 0
 times 1474560-0x9000-($-$$) db 0
 %else
