@@ -217,3 +217,15 @@ retry-check: build/retry.img
 	python3 x64/test.py --retry
 retry-shapes: build/retry.img
 	python3 x64/test.py --retry-shapes
+
+# Hosted trial only: a freestanding decision function and a local SQLite adapter.
+build/triage.so: workflows/triage/policy.c
+	mkdir -p build
+	$(CC) -std=c11 -pedantic -Wall -Wextra -Werror -O2 -fPIC -ffreestanding -fno-builtin -fno-stack-protector -nostdlib -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+.PHONY: triage
+triage: build/triage.so
+	python3 workflows/triage/benchmark.py
+	python3 workflows/triage/test_triage.py
+.PHONY: triage-demo
+triage-demo: build/triage.so
+	python3 workflows/triage/demo.py

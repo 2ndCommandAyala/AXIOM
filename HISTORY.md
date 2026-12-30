@@ -25,3 +25,4 @@
 - Seed 22: guest-managed operator stack
 - Seed 23: replaceable translator source
 - Seed 24: one in-guest retry
+- Seed 25: offline incident triage
