@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Try the guest restart](workflows/window/DEMO86.md)** · Run `make -j1 return86`. The operator can end a role and return to a neutral menu without restarting QEMU. A model may change work order but cannot carry approval across that boundary.
+**[Replay the unseen shifts](workflows/window/DEMO87.md)** · Run `make -j1 unseen87`. No benefit appeared in the broad sample. In a separate sample of requested changes, eleven ran and five were vetoed. Four notices moved later within their deadlines, including a critical opening.
 
-[Recorded observations](evidence/rehearsal/return86.jsonl) · [Restart criteria](workflows/window/TRIAL86.md) · [Cold comparison](workflows/window/DEMO85.md)
+[Scored inputs](evidence/rehearsal/inputs87.json) · [Observations](evidence/rehearsal/unseen87.jsonl) · [Trial](workflows/window/TRIAL87.md) · [Guest restart](workflows/window/DEMO86.md)
 
-## Seed 86 · change roles without relaunching the emulator
+## Seed 87 · test learned dispatch on unseen incident shifts
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 86 reference
+### Reproduce the Seed 87 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed86.sha256)
-    sha256sum -c reference/seed86.sha256
+    make -j1 $(awk '{print $2}' reference/seed87.sha256)
+    sha256sum -c reference/seed87.sha256
 
 ## Try the experiment
 

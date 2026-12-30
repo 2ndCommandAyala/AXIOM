@@ -1,0 +1,165 @@
+{
+  "seed": 7519634017714881993,
+  "shifts": [
+    [
+      "all00",
+      "4371",
+      "A50V A50V A53C B51V B51D B54C A56D B55D"
+    ],
+    [
+      "all01",
+      "4364",
+      "A26F A25D A29V B23V A30C B24C A32F B25C"
+    ],
+    [
+      "all02",
+      "3343",
+      "B61C A41F B61F A41F B63V A43V"
+    ],
+    [
+      "all03",
+      "4238",
+      "B72C B73F A41V A40V A44C A45D B75F A47V"
+    ],
+    [
+      "all04",
+      "4448",
+      "B63D A49F A49F A52D B63V A55C B64D A58F B65D"
+    ],
+    [
+      "all05",
+      "3482",
+      "B54D A56D A55D A58D B55V A59V B58V B59V"
+    ],
+    [
+      "all06",
+      "4257",
+      "A51F B69F A51F B69V A53F B70C A54C A56C"
+    ],
+    [
+      "all07",
+      "4427",
+      "B72C B73V B75F B76V A47F A46F A48C A51C A53D B77C"
+    ],
+    [
+      "all08",
+      "3441",
+      "B55D A59D A59D A62C B55V B56F A63D B58V B59C"
+    ],
+    [
+      "all09",
+      "3415",
+      "A72V B48C B49C A71C B50V B51C A74F A77V B53C"
+    ],
+    [
+      "all10",
+      "4278",
+      "B59F A39F A39F A40D B59D A43D"
+    ],
+    [
+      "all11",
+      "3488",
+      "B69F A29C B70F A28F A32F A35V B73F B76F"
+    ],
+    [
+      "all12",
+      "3422",
+      "A39F B45V B45F A39F B46F B47D B48F A40V A41C"
+    ],
+    [
+      "all13",
+      "4442",
+      "A60V B30D A59D B31D B32F A62F B35C A63F B38F A64V"
+    ],
+    [
+      "all14",
+      "4274",
+      "A29F A29F B46D B46F A31V B49C A32F A33C"
+    ],
+    [
+      "all15",
+      "4367",
+      "B34D A33C A32C B35F B37D B40F A35V A37D"
+    ],
+    [
+      "requested00",
+      "3283",
+      "A67V B37V A67V B37D A70D A71F"
+    ],
+    [
+      "requested01",
+      "3382",
+      "B71V A33F A32D B72D A35V A37F B75D"
+    ],
+    [
+      "requested02",
+      "3382",
+      "B25F A67C B25V A67C A68V A71D B26D B29D"
+    ],
+    [
+      "requested03",
+      "4176",
+      "B54V B55D A65D A64F A67F A69C"
+    ],
+    [
+      "requested04",
+      "2264",
+      "A61V B65C A61V B65V"
+    ],
+    [
+      "requested05",
+      "2483",
+      "B31V B32D B35F A43C B37D A42C A44F B39F"
+    ],
+    [
+      "requested06",
+      "2283",
+      "A46V B29V B29C B30F A46V"
+    ],
+    [
+      "requested07",
+      "2382",
+      "B61F B62V A45V A44F A47V B65C"
+    ],
+    [
+      "requested08",
+      "2484",
+      "A65F A65F B44D B44V A66C B46F B48F"
+    ],
+    [
+      "requested09",
+      "4282",
+      "A25D B49D A24V A28D A31D B50C B51V A33V"
+    ],
+    [
+      "requested10",
+      "2274",
+      "A37F A37F B52D B52V A40F B55D"
+    ],
+    [
+      "requested11",
+      "1486",
+      "B60V A34V A33C B61C B63V B65D B67V"
+    ],
+    [
+      "requested12",
+      "3282",
+      "B34C A37V A37V B34D A38D B37F"
+    ],
+    [
+      "requested13",
+      "1262",
+      "B37C B36D A37D B40F"
+    ],
+    [
+      "requested14",
+      "3386",
+      "B62F A55F A56V B62F A57C B63F B66D A58F"
+    ],
+    [
+      "requested15",
+      "1254",
+      "B68C B67D A44D A44F B71C"
+    ]
+  ]
+}

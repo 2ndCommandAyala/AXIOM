@@ -1058,3 +1058,8 @@ return86: build/return86.img build/desk.img build/triage.so build/park83_1.img b
 	python3 -I workflows/window/burden86.py evidence/rehearsal/roles85.jsonl
 	python3 -B x64/return86_test.py > build/return86.jsonl
 	python3 -I workflows/window/audit86.py build/return86.jsonl
+
+.PHONY: unseen87
+unseen87: build/return86.img build/desk.img build/triage.so build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img
+	python3 -B x64/unseen87_test.py evidence/rehearsal/inputs87.json > build/unseen87.jsonl
+	python3 -I workflows/window/audit87.py build/unseen87.jsonl

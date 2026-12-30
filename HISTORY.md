@@ -88,3 +88,4 @@
 - Seed 84: finish interrupted review records without a new event
 - Seed 85: choose one role locally from a single boot medium
 - Seed 86: change roles without relaunching the emulator
+- Seed 87: test learned dispatch on unseen incident shifts
