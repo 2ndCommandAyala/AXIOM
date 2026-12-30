@@ -229,3 +229,7 @@ triage: build/triage.so
 .PHONY: triage-demo
 triage-demo: build/triage.so
 	python3 workflows/triage/demo.py
+
+.PHONY: backup-trial
+backup-trial: build/triage.so
+	python3 workflows/triage/backup_trial/verify.py
