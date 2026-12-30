@@ -34,7 +34,26 @@
     je .open
     cmp al,'x'
     je .x
-%ifdef NESTED_TASK
+%ifdef READER_TASK
+    cmp al,'p'
+    je .position
+    cmp al,'r'
+    je .how_many
+    cmp al,'n'
+    jne .ordinary
+    movzx eax,byte [TEXT_INPUT]
+    jmp .reduce
+.how_many:
+    movzx eax,byte [ORDERED]
+    jmp .reduce
+.position:
+    xor eax,eax
+    test edi,edi                 ; slot zero is count metadata, never an offset
+    jz .reduce
+    movzx eax,byte [ORDERED+rdi]
+    jmp .reduce
+.ordinary:
+%elifdef NESTED_TASK
     cmp al,'p'
     je .token_char
     cmp al,'q'
@@ -105,6 +124,17 @@
     jae .syntax
     movzx eax,byte [SOURCE+1+rsi]
     inc esi
+%ifdef READER_TASK
+    cmp al,'a'
+    jne .not_at
+    cmp esi,r12d
+    jae .syntax
+    cmp byte [SOURCE+1+rsi],'t'
+    jne .syntax
+    inc esi
+    jmp .begin
+.not_at:
+%endif
 %ifdef BIND_TASK
     cmp al,'l'
     je .let
@@ -147,6 +177,10 @@
     test ebp,ebp
     jz .root
     lea r8,[FRAMES+rbp*8-8]
+%ifdef READER_TASK
+    cmp byte [r8],'a'
+    je .finish
+%endif
 %ifdef BRANCH_TASK
     cmp byte [r8],'i'
     je .conditional
@@ -182,6 +216,22 @@
     jnz .reduce
     test r11d,r11d              ; after rejection, parse only
     jnz .reduce
+%ifdef READER_TASK
+    cmp byte [r8],'a'
+    jne .math
+    ; Check the full index before adding the header displacement.
+    movzx ecx,byte [TEXT_INPUT]
+    cmp eax,ecx
+    jae .overflow
+    cmp eax,61
+    jae .overflow
+    movzx eax,byte [TEXT_INPUT+1+rax]
+    mov ecx,1
+    shl rcx,32
+    add r15,rcx
+    jmp .reduce
+.math:
+%endif
     inc r15
 %endif
     mov bx,ax

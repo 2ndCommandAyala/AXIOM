@@ -13,7 +13,13 @@
         %rotate 1
     %endrep
 %endmacro
-%ifdef TEST_FREE
+%ifdef TEST_AT_EMPTY
+    stream 0x90000,1
+%elifdef TEST_AT_BORROW
+    stream 1,0,0x30000,0x90000,2,0x40000,3,0x50000,0x2002b
+%elifdef TEST_AT_WIDE
+    stream 1,0x90001
+%elifdef TEST_FREE
     stream 0x70000
 %elifdef TEST_MISSING_INIT
     stream 0x60000,0,0x80000

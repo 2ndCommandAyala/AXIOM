@@ -56,7 +56,23 @@
     je .list
     cmp al,'x'
     je .variable
-%ifdef TRANSLATE_TASK
+%ifdef READER_TASK
+    cmp al,'n'
+    je .size_atom
+    cmp al,'p'
+    je .position_atom
+    cmp al,'r'
+    jne .ordinary
+    mov eax,65539
+    jmp .emit
+.position_atom:
+    mov eax,65537
+    jmp .emit
+.size_atom:
+    mov eax,65538
+    jmp .emit
+.ordinary:
+%elifdef TRANSLATE_TASK
     cmp al,'p'
     jb .ordinary
     cmp al,'r'
@@ -106,6 +122,10 @@
     jae .syntax
     movzx eax,byte [rsi]
     inc esi
+%ifdef READER_TASK
+    cmp al,'a'
+    je .source_byte
+%endif
 %ifdef BRANCH_TASK
     cmp al,'i'
     je .ifzero
@@ -137,6 +157,25 @@
     dec ecx
     jmp .emit
 
+%ifdef READER_TASK
+.source_byte:
+    cmp esi,ebp
+    jae .syntax
+    lodsb
+    cmp al,'t'
+    jne .syntax
+    call .space
+    call .expr
+    call .spaces
+    cmp esi,ebp
+    jae .syntax
+    lodsb
+    cmp al,')'
+    jne .syntax
+    dec ecx
+    mov eax,0x90000
+    jmp .emit
+%endif
 %ifdef BRANCH_TASK
 ; The three markers occupy fewer words than the number of bytes
 ; consumed by "(if0 ... )". The existing 127-word bound still holds.

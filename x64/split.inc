@@ -75,6 +75,16 @@ verify_stream:
     lodsd
     cmp eax,65536
     jbe .push
+%ifdef READER_TASK
+    cmp eax,0x90000
+    jne .not_at
+    cmp qword [PHASE],0
+    jne .bad
+    cmp edx,r9d
+    jbe .bad
+    jmp .advance
+.not_at:
+%endif
 %ifdef TRANSLATE_TASK
     cmp eax,65539
     ja .ordinary

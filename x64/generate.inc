@@ -75,6 +75,15 @@ prepare_generated:
 .store:
     stosd
     loop .word
+%ifdef TEST_LATE_AT
+    ; Structurally sound, but a generated program cannot read the source.
+    mov dword [ACCEPTED],0
+    mov dword [ACCEPTED+4],0x90000
+    mov ecx,2
+    call verify_stream.words
+    jnc fail_task
+    jmp .bad
+%endif
     mov ecx,ebp
     call verify_stream.words
     jc .bad

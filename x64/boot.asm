@@ -327,7 +327,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef NESTED_TASK
+%ifdef READER_TASK
+hello db 'AXIOM 20 / BIOS',13,10,0
+%elifdef NESTED_TASK
 hello db 'AXIOM 19 / BIOS',13,10,0
 %elifdef TRANSLATE_TASK
 hello db 'AXIOM 18 / BIOS',13,10,0
@@ -729,7 +731,10 @@ stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
 times 0x2300-($-$$) db 0
-%ifdef NESTED_TASK
+%ifdef READER_TASK
+proposal db reader_end-proposal-1,'(if0 x r (if0 p 0 (let a (at p) (if0 (- a 42) 4 (if0 (- a 43) 2 (if0 (- a 45) 3 (if0 (- 120 a) 1 (- a 43))))))))'
+reader_end:
+%elifdef NESTED_TASK
 proposal db nested_end-proposal-1,'(if0 x r (if0 p 0 (if0 q (if0 (- 120 p) 1 (- p 43)) (if0 (- p 42) 4 (if0 (- p 43) 2 3)))))'
 nested_end:
 %elifdef TRANSLATE_TASK

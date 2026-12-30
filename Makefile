@@ -143,3 +143,17 @@ nested: build/nested.img
 .PHONY: nested-values
 nested-values: build/nested.img
 	python3 x64/test.py --nested-values
+
+build/reader.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc x64/split.inc x64/emit.inc x64/bundle.inc x64/pack.py x64/generate.inc x64/translate.inc x64/nested.inc x64/walk.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -DSPLIT_TASK=1 -DBRANCH_TASK=1 -DBIND_TASK=1 -DBUNDLE_TASK=1 -DGENERATE_TASK=1 -DTRANSLATE_TASK=1 -DNESTED_TASK=1 -DREADER_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@.raw $<
+	python3 x64/pack.py $@.raw $@
+.PHONY: reader
+reader: build/reader.img
+	python3 x64/test.py --reader
+	python3 x64/test.py --reader-shapes
+.PHONY: reader-check reader-shapes
+reader-check: build/reader.img
+	python3 x64/test.py --reader
+reader-shapes: build/reader.img
+	python3 x64/test.py --reader-shapes

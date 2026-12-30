@@ -20,7 +20,40 @@
     mov eax,edi
     jmp .store
 .binary:
-%ifdef NESTED_TASK
+%ifdef READER_TASK
+    cmp eax,65537
+    je .position
+    cmp eax,65538
+    je .length_atom
+    cmp eax,65539
+    je .count
+    cmp eax,0x90000
+    jne .ordinary
+    sub ebx,4
+    mov eax,[rbx]
+    cmp eax,60
+    ja .arithmetic
+    cmp al,[TEXT_INPUT]
+    jae .arithmetic
+    movzx eax,byte [TEXT_INPUT+1+rax]
+    mov edx,1
+    shl rdx,32
+    add r15,rdx
+    jmp .store
+.count:
+    movzx eax,byte [ORDERED]
+    jmp .store
+.length_atom:
+    movzx eax,byte [TEXT_INPUT]
+    jmp .store
+.position:
+    xor eax,eax
+    test edi,edi                 ; slot zero is count metadata, never an offset
+    jz .store
+    movzx eax,byte [ORDERED+rdi]
+    jmp .store
+.ordinary:
+%elifdef NESTED_TASK
     cmp eax,65539
     ja .ordinary
     je .how_many
