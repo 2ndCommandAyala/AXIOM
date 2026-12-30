@@ -92,3 +92,4 @@
 - Seed 88: protect critical review even inside a deadline
 - Seed 89: compare learned scheduling with a direct rule
 - Seed 90: limit speculative work before a request
+- Seed 91: restore a shift and test for repeated acceptance

@@ -1165,3 +1165,9 @@ preview90: paths90
 	python3 -I workflows/window/score90.py build/paths90.jsonl evidence/rehearsal/draw90.json build/results90.json
 	python3 -I workflows/window/recount90.py build/paths90.jsonl evidence/rehearsal/draw90.json build/results90.json
 	cmp build/results90.json evidence/rehearsal/results90.json
+
+.PHONY: restore91
+restore91: ready90
+	python3 -I workflows/window/portmix91.py
+	python3 -B x64/restore91_test.py > build/restore91.jsonl
+	python3 -I workflows/window/audit91.py build/restore91.jsonl
