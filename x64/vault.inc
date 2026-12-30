@@ -252,12 +252,38 @@ put_sector:
     cmp edx,r14d
     jne .bad
 %ifdef LINK_LAB
+%ifdef KEEPER_LAB
+.link:
+    call media_check
+    jc .bad
+    ; On the keeper, only a fresh keyboard-confirmed acceptance may
+    ; append. On the view, only a committed keeper prefix may be copied.
+    mov eax,[0x11a200]          ; COUNT50
+    cmp byte [SECOND46],1
+    jne .view51
+    cmp byte [0x11a688],2       ; MODE50 after preview
+    jne .bad
+    cmp byte [0x11a68a],0       ; SEEN50
+    jne .bad
+    cmp eax,[0x11aa00]          ; LOCAL51 count
+    jne .bad
+    jmp .address51
+.view51:
+    cmp byte [SECOND46],0
+    jne .bad
+    mov edx,[0x11aa00]
+    cmp edx,eax
+    jae .bad
+    mov eax,edx
+.address51:
+%else
 .link:
     cmp byte [SECOND46],0
     jne .bad
     call media_check
     jc .bad
     mov eax,[0x11a200]          ; COUNT50, not from the frame
+%endif
     cmp eax,32
     jae .bad
     lea eax,[rax*2+65]

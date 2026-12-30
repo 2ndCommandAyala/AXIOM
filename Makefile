@@ -565,3 +565,26 @@ build/peer.img: build/ledger.img x64/link.inc
 .PHONY: link
 link: build/send.img build/peer.img build/desk.img
 	python3 x64/link_test.py
+
+# Recipient acceptance keeper. No physical drive or network transport.
+build/keeper.bin: workflows/triage/keeper.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/keeper.o $<
+	$(LD) --defsym=batch_entry=keeper_check -T x64/receipts.ld -o build/keeper.elf build/keeper.o
+	objcopy -O binary -j .text build/keeper.elf $@
+build/keeper.so: workflows/triage/keeper.c
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -o $@ $<
+build/keeper-arm.elf: workflows/triage/keeper.c arm64/start.S arm64/keeper.c arm64/restore.ld
+	mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/k-start-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c arm64/keeper.c -o build/k-harness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/keeper.c -o build/k-check-arm.o
+	$(LD_ARM) --no-undefined -T arm64/restore.ld -o $@ build/k-start-arm.o build/k-harness-arm.o build/k-check-arm.o
+build/keeper.img: build/peer.img build/keeper.bin x64/keeper.inc
+	nasm $(LINK_FLAGS) -DPEER_LAB=1 -DKEEPER_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: keeper keeper-arm
+keeper: build/keeper.img build/send.img build/desk.img build/keeper.so
+	python3 x64/keeper_test.py
+keeper-arm: build/keeper-arm.elf build/keeper.so build/send.img build/peer.img build/desk.img
+	python3 x64/keeper_test.py --arm

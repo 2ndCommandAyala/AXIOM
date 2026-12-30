@@ -1,6 +1,8 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
-%ifdef LINK_LAB
+%ifdef KEEPER_LAB
+title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%elifdef LINK_LAB
 %ifdef PEER_LAB
 title43 db 'AXIOM  /  LOCAL RECIPIENT                                    SEED 50',0
 %else

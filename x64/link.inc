@@ -31,8 +31,15 @@ start50:
     call read49
     call source50
 %endif
+%ifdef KEEPER_LAB
+    call scan51
+    cmp eax,2
+    je repair51
+    mov esi,idle50
+%else
     call read50
     mov esi,idle50
+%endif
     jmp show50
 
 %ifndef PEER_LAB
@@ -93,6 +100,12 @@ source50:
 %endif
 
 stable50:
+%ifdef KEEPER_LAB
+    call unchanged51
+    cmp eax,2
+    je bad50
+    ret
+%endif
 %ifndef PEER_LAB
     call recheck46
     jc bad50
@@ -212,7 +225,15 @@ pack50:
     xor eax,eax
     rep stosq
 %ifdef PEER_LAB
+%ifdef KEEPER_LAB
+    mov rax,'AX51RX01'
+    cmp byte [SECOND46],0
+    je .kind51
+    mov rax,'AX51KP01'
+.kind51:
+%else
     mov rax,'AX50RX01'
+%endif
 %else
     mov rax,'AX50TX01'
 %endif
@@ -232,7 +253,9 @@ pack50:
     ret
 
 read50:
+%ifndef KEEPER_LAB
     mov byte [SECOND46],0
+%endif
     call media_check
     jc bad50
     xor eax,eax
@@ -319,6 +342,9 @@ classify50:
     ret
 
 append50:
+%ifdef KEEPER_LAB
+    jmp accept51
+%endif
     mov esi,ITEM50
     call pack50
     mov r13d,[COUNT50]
@@ -475,6 +501,10 @@ poll50:
 %endif
 
 key50:
+%ifdef KEEPER_LAB
+    cmp byte [MODE50],3
+    jae key51
+%endif
     cmp al,1
     je cancel50
 %ifdef PEER_LAB
@@ -540,6 +570,10 @@ reset50:
     out dx,al
     ret
 cancel50:
+%ifdef KEEPER_LAB
+    cmp byte [MODE50],3
+    jae repair51
+%endif
     call reset50
     mov esi,idle50
     jmp show50
@@ -662,3 +696,6 @@ recovered50 db '     RECOVER',0
 tail50 db 'Unconfirmed tail. Only an identical retry can finish it.',0
 halt50 db 'STOPPED  /  Link closed. Check both histories before retrying.',0
 reason50 db 'No further operation. A missing reply means unknown, not rejected.',0
+%ifdef KEEPER_LAB
+%include "x64/keeper.inc"
+%endif
