@@ -31,6 +31,17 @@ start:
     mov dx,0x0100
     int 0x13
     jc disk_stop
+%ifdef JOURNAL82
+    ; Cylinder one, head zero, 16 sectors of supervisor-only code.
+    mov ax,0x1200
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,0x0101
+    xor dx,dx
+    int 0x13
+    jc disk_stop
+%endif
     xor ax,ax
     mov es,ax
 %endif
@@ -560,7 +571,9 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
-%ifdef REVIEW81
+%ifdef JOURNAL82
+hello db 'AXIOM 82 / BIOS',13,10,0
+%elifdef REVIEW81
 hello db 'AXIOM 81 / BIOS',13,10,0
 %elifdef ARRIVAL80
 hello db 'AXIOM 80 / BIOS',13,10,0
@@ -633,6 +646,13 @@ protected:
 %ifdef ARRIVAL80
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001
+%ifdef JOURNAL82
+    mov dword [PT+18*8],0x12001
+    mov dword [PT+19*8],0x13001
+    page 0x114000,3
+    page 0x115000,3
+    page 0x116000,3
+%endif
 %endif
 %ifdef CONSTRAIN77
     page 0xb8000,0x1b
@@ -1283,7 +1303,14 @@ times 1474560-0x4800-($-$$) db 0
 %ifdef ARRIVAL80
 section .incident start=0xa000 vstart=0x10000
 %include "x64/arrival80.inc"
+%ifdef JOURNAL82
+%include "x64/recover82.inc"
+times 0x2400-($-$$) db 0
+incbin 'build/journal82.bin'
+times 0x4400-($-$$) db 0
+%else
 times 8192-($-$$) db 0
+%endif
 times 1474560-0x2400-($-$$) db 0
 %else
 times 1474560-($-$$) db 0

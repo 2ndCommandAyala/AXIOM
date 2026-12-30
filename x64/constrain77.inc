@@ -20,6 +20,9 @@ start77:
     mov ecx,(0x101000-LATE77)/8
     rep stosq
     call revoke_user
+%ifdef JOURNAL82
+    jmp open82
+%endif
     mov esi,idle77
     jmp notice77
 
@@ -214,7 +217,13 @@ finish77:
     je stop77
 %endif
     test al,0x80
+%ifdef JOURNAL82
+    jnz .review
+    mov esi,cancel77
+    jmp notice77
+%else
     jz .bad
+%endif
 .review:
     mov byte [MODE77],1
     mov esi,ask77
@@ -306,6 +315,15 @@ screen77:
     mov esi,controls77
     mov edi,0xb8000+1920
     call paint77
+%ifdef JOURNAL82
+    ; Arm a prompt before making its first character observable. Input
+    ; left from the request or other fields can cancel but not confirm.
+    cmp byte [MODE77],1
+    je drain82
+    cmp byte [MODE77],7
+    jae drain82
+.publish82:
+%endif
 %ifdef READY78
     mov esi,ebp
     mov edi,0xb8000+480
@@ -324,6 +342,23 @@ screen77:
     cmp al,0x44
     je stop77
 %ifdef WORK78
+%ifdef JOURNAL82
+    cmp byte [MODE77],6
+    je .wait
+    cmp byte [MODE77],7
+    jae confirm82
+    cmp byte [0x10023c],2
+    jne .normal82
+    cmp byte [MODE77],0
+    jne .normal82
+    cmp al,32
+    je locked82
+    cmp al,19
+    je review82
+    cmp al,0x3e
+    je manual82
+.normal82:
+%endif
 %ifdef ARRIVAL80
     cmp byte [MODE77],5
     je advance80
@@ -474,7 +509,9 @@ count79:
 pending79 db 'Proposal',0
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef REVIEW81
+%ifdef JOURNAL82
+title77 db 'AXIOM   /   INTERRUPTED INCIDENT REVIEW                  SEED 82',0
+%elifdef REVIEW81
 title77 db 'AXIOM   /   PROTECTED INCIDENT REVIEW                    SEED 81',0
 %elifdef ARRIVAL80
 title77 db 'AXIOM   /   ORDERED INCIDENT REVIEW                       SEED 80',0
@@ -507,7 +544,11 @@ stopped77 db 'STOPPED. Cold boot required.',0
 %ifdef WORK78
 %ifdef REPLACE79
 %ifdef ARRIVAL80
+%ifdef JOURNAL82
+key77 db 'D new   V first   W second   R resume   F4 manual AB   F10 stop',0
+%else
 key77 db 'D shift   V first   W second   X mixed   F4 restore   F10 stop',0
+%endif
 %else
 key77 db 'D pair   V first   W second   X mixed   O original   F4 restore   F10 stop',0
 %endif

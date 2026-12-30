@@ -315,6 +315,12 @@ grant80:
     or eax,edx
 .launch:
     mov [INPUT],eax
+%ifdef JOURNAL82
+    mov edi,1
+    call 0x12000
+    test eax,eax
+    jz fail82
+%endif
     jmp launch77
 
 returned78:
@@ -437,6 +443,12 @@ returned78:
     mov [TRACE77],al
     xor byte [CURRENT],1
 .wait:
+%ifdef JOURNAL82
+    mov edi,2
+    call 0x12000
+    test eax,eax
+    jz fail82
+%endif
     mov byte [MODE77],5
     mov esi,step80
     jmp screen77
@@ -445,6 +457,13 @@ returned78:
     cmp dl,[FRONT80]
     jne stop77
     mov byte [STATE80],2
+%ifdef JOURNAL82
+    mov edi,2
+    call 0x12000
+    test eax,eax
+    jz fail82
+    jmp finished82
+%endif
     mov esi,done80
     jmp notice77
 
@@ -467,6 +486,13 @@ hold80:
     mov ecx,256
     rep stosq
     mov byte [ACTIVE77],0
+%ifdef JOURNAL82
+    mov esi,failed82
+    cmp byte [WHY80],1
+    jne seal82
+    mov esi,budget82
+    jmp seal82
+%endif
     mov byte [MODE77],4
     mov esi,held80
     jmp screen77
@@ -481,6 +507,9 @@ locked78:
 
 ; Paint only the released prefix. Keep EBP (the final status line) intact.
 show78:
+%ifdef JOURNAL82
+    call badge82
+%endif
 %ifdef REVIEW81
     cmp byte [STATE80],0
     je .entry

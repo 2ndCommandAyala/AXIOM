@@ -83,3 +83,4 @@
 - Seed 79: protect the running policy while preserving operator restore
 - Seed 80: ordered incident review exposes five delayed critical openings
 - Seed 81: protect each incident review deadline before dispatch
+- Seed 82: recover checked work without restoring permission

@@ -965,3 +965,20 @@ review81: build/review81.img build/desk.img build/triage.so
 	python3 -I workflows/window/reference80.py
 	python3 -B x64/review81_test.py > build/review81.jsonl
 	python3 -I workflows/window/audit81.py build/review81.jsonl
+
+build/journal82.bin: x64/journal82.c x64/ata_read.h x64/journal82.ld workflows/window/prefix81.c
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c x64/journal82.c -o build/journal82.o
+	$(CC) $(WS63_CFLAGS) -c workflows/window/prefix81.c -o build/bound82.o
+	$(LD) -T x64/journal82.ld -o build/journal82.elf build/journal82.o build/bound82.o
+	objcopy -O binary -j .text build/journal82.elf $@
+JOURNAL82_FLAGS = -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -DREADY78=1 -DREPLACE79=1 -DARRIVAL80=1 -DREVIEW81=1 -DJOURNAL82=1
+JOURNAL82_FILES = build/review81.img build/journal82.bin x64/recover82.inc x64/boot.asm
+build/recover82.img: $(JOURNAL82_FILES)
+	nasm $(JOURNAL82_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/cut82_%.img: $(JOURNAL82_FILES)
+	nasm $(JOURNAL82_FLAGS) -DCUT82=$* -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: recover82
+recover82: build/recover82.img build/cut82_5.img build/cut82_6.img build/cut82_7.img build/cut82_8.img build/desk.img build/triage.so
+	python3 -B x64/recover82_test.py > build/recover82.jsonl
+	python3 -I workflows/window/audit82.py build/recover82.jsonl
