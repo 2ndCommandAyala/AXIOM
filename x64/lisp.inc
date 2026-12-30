@@ -100,7 +100,9 @@ obs_stage:
     call .transfer
     jmp .seal
 .run:
-%ifdef WINDOW_LAB
+%ifdef SELECT_LAB
+    call select_stage
+%elifdef WINDOW_LAB
     call window_stage
 %else
     mov eax,[PACKET+6]
@@ -166,11 +168,17 @@ obs_finish:
     mov esi,EVENT
     mov ecx,16
     rep movsq
+%ifdef SELECT_LAB
+    cmp dword [INPUT],5
+    je select_check
+%endif
 %ifdef DESK_LAB
     cmp qword [EVENT],40
     jne .check_proof
+%ifndef SELECT_LAB
     cmp dword [INPUT],5
     je desk_timeout
+%endif
     jmp desk_compile_timeout
 .check_proof:
 %endif
@@ -229,6 +237,10 @@ obs_finish:
     mov esi,COPY
     rep movsb
     call obs_clear
+%ifdef SELECT_LAB
+    cmp dword [INPUT],4
+    je select_ready
+%endif
     cmp dword [INPUT],2
     jne .next
 %ifdef DESK_LAB
@@ -327,7 +339,9 @@ read_program:
     ret
 %endif
 vm_return db 'USER VM VECTOR=',0
-%ifdef DESK_LAB
+%ifdef SELECT_LAB
+%include "x64/select.inc"
+%elifdef DESK_LAB
 %include "x64/desk.inc"
 %else
 built db 'B1=B2=B3 PROGRAM?',13,10,0

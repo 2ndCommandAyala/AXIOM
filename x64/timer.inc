@@ -236,7 +236,27 @@ receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
 %ifdef LISP_LAB
-%ifdef TEST_WINDOW_SPIN
+%ifdef TEST_SELECT_SPIN
+    cmp edi,5
+    jne .normal
+    cmp byte [LREAD+1028],4
+    je $
+.normal:
+%elifdef TEST_SELECT_FAULT
+    cmp edi,5
+    jne .normal
+    cmp byte [LREAD+1028],4
+    jne .normal
+    ud2
+.normal:
+%elifdef TEST_SELECT_STATE
+    cmp edi,5
+    jne .normal
+    cmp byte [LREAD+1028],4
+    jne .normal
+    mov byte [MODE],0
+.normal:
+%elifdef TEST_WINDOW_SPIN
     cmp edi,5
     je $
 %elifdef TEST_WINDOW_FAULT
@@ -273,6 +293,21 @@ worker_a:
     mov edi,LREAD
     mov esi,USTACK
     call .vm
+%ifdef TEST_SELECT_WRONG
+    bt rax,32
+    jnc .done
+    cmp byte [LREAD+1028],4
+    jne .done
+    xor rax,1
+.done:
+%elifdef TEST_SELECT_RANGE
+    bt rax,32
+    jnc .done
+    cmp byte [LREAD+1028],4
+    jne .done
+    mov rax,0x100000018
+.done:
+%endif
     int 32
     ud2
 .vm:

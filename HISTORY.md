@@ -43,3 +43,4 @@
 - Seed 40: a Lisp compiler that compiles itself
 - Seed 41: local Lisp workbench
 - Seed 42: protect each job while reducing missed deadlines
+- Seed 43: keyboard selection, local verification and rollback

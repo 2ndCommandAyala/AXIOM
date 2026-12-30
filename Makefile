@@ -487,3 +487,18 @@ window-check: build/window.img build/window-check.so
 window: window-check
 	python3 x64/window_test.py --trial
 	python3 workflows/window/audit.py
+
+# Volatile, operator-selected simulation. No system scheduling interface.
+build/selection.dat: workflows/window/fixture.py workflows/window/protected.lisp lisp/bootstrap.py lisp/compiler.lisp
+	mkdir -p build
+	python3 workflows/window/fixture.py
+build/select.bin: workflows/window/check.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -fstack-usage -c -o build/select.o $<
+	$(LD) --defsym=batch_entry=select_order -T x64/receipts.ld -o build/select.elf build/select.o
+	objcopy -O binary -j .text build/select.elf $@
+build/select.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc x64/select.inc x64/select_screen.inc build/lisp.bin build/bootstrap.dat build/select.bin build/selection.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: select
+select: build/select.img build/desk.img
+	python3 x64/select_test.py

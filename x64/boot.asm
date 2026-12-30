@@ -32,7 +32,11 @@ start:
 %endif
 %ifdef LISP_LAB
     ; Cylinder 0, head 1, sectors 1..8: A bytecode and B source only.
+%ifdef SELECT_LAB
+    mov ax,0x0212              ; plus qualified data and display text
+%else
     mov ax,0x0208
+%endif
     mov bx,0xc000
     mov cx,1
     mov dx,0x0100
@@ -521,6 +525,10 @@ protected:
     page 0xb8000,0x1b          ; supervisor RW, NX, uncached VGA page zero
 %endif
     page 0xc000,1
+%ifdef SELECT_LAB
+    page 0xd000,1
+    page 0xe000,1
+%endif
     page 0x115000,3
     page 0x116000,3
 %endif
@@ -946,6 +954,10 @@ contract:
 times 0x2400-($-$$) db 0
 %ifdef LISP_LAB
     incbin 'build/bootstrap.dat'
+%ifdef SELECT_LAB
+    incbin 'build/selection.dat'
+%include "x64/select_screen.inc"
+%endif
 %endif
 %ifdef VAULT_LAB
 times 0x4800-($-$$) db 0
