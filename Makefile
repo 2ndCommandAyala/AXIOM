@@ -555,3 +555,13 @@ build/ledger.img: build/flow.img x64/ledger.inc x64/ledger_ui.inc
 .PHONY: ledger
 ledger: build/ledger.img build/desk.img
 	python3 x64/ledger_test.py
+
+# Separate simulated sender and recipient, private UART relay only.
+LINK_FLAGS := -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -DINBOX_LAB=1 -DTWIN_LAB=1 -DCLOCK_LAB=1 -DFLOW_LAB=1 -DLEDGER_LAB=1 -DLINK_LAB=1
+build/send.img: build/ledger.img x64/link.inc
+	nasm $(LINK_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/peer.img: build/ledger.img x64/link.inc
+	nasm $(LINK_FLAGS) -DPEER_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: link
+link: build/send.img build/peer.img build/desk.img
+	python3 x64/link_test.py

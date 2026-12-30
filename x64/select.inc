@@ -80,6 +80,9 @@ desk_halt:
     cld
     mov esp,STACK_TOP
     mov dword [MODE],BLOCKED
+%ifdef LINK_LAB
+    jmp stop50
+%endif
 %ifdef TWIN_LAB
     jmp stop46
 %endif
@@ -127,7 +130,11 @@ select_ready:
     call local_check
     cmp eax,24
     jae desk_halt
+%ifdef LINK_LAB
+    jmp start50
+%else
     call boot45
+%endif
 %else
     movzx eax,word [COUNT]
     dec eax
@@ -221,6 +228,9 @@ display_mode:
 
 ; Require matching make and break, no chord or intervening make.
 listen43:
+%ifdef LINK_LAB
+    call poll50
+%endif
     in al,0x64
     test al,0xc0
     jnz desk_halt
@@ -247,6 +257,9 @@ listen43:
     mov byte [KEY_DOWN],0
     cmp al,0x44                  ; F10
     je desk_halt
+%ifdef LINK_LAB
+    jmp key50
+%endif
 %ifdef INBOX_LAB
 %ifdef TWIN_LAB
     cmp byte [0x117a71],0
@@ -280,6 +293,9 @@ command45:
     jmp redraw43
 listen43.cancel:
     mov byte [KEY_DOWN],0
+%ifdef LINK_LAB
+    jmp cancel50
+%endif
 %ifdef INBOX_LAB
 %ifdef TWIN_LAB
     cmp byte [0x117a71],0

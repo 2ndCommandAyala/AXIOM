@@ -4,7 +4,7 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 49 · recover local proposals without running them again
+## Seed 50 · two independent guests and a lost reply
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 

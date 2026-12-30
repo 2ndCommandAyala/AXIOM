@@ -1,6 +1,12 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
-%ifdef LEDGER_LAB
+%ifdef LINK_LAB
+%ifdef PEER_LAB
+title43 db 'AXIOM  /  LOCAL RECIPIENT                                    SEED 50',0
+%else
+title43 db 'AXIOM  /  LOCAL SENDER                                       SEED 50',0
+%endif
+%elifdef LEDGER_LAB
 title43 db 'AXIOM  /  SAVED BACKUP CHECKS + LOCAL PROPOSALS              SEED 49',0
 %elifdef FLOW_LAB
 title43 db 'AXIOM  /  BACKUP CHECKS + LOCAL NOTICE REVIEW                SEED 48',0
@@ -16,7 +22,9 @@ title43 db 'AXIOM  /  BATCH RECOVERY                                     SEED 44
 title43 db 'AXIOM  /  RULE SELECTION                                    SEED 43',0
 %endif
 boot43 db 'Checking compiler and rule...',0
-%ifdef INBOX_LAB
+%ifdef LINK_LAB
+label43 db 'Simulation only. Private serial link. No network or real accounts.',0
+%elifdef INBOX_LAB
 label43 db 'Synthetic only. ID 01-99, four duration (1-8) / deadline (01-20) pairs.',0
 %elifdef KEEP_LAB
 label43 db 'Synthetic checks. Enter commits 16 queues to a disposable test disk.',0

@@ -74,6 +74,17 @@ start:
     int 0x13
     jc disk_stop
 %endif
+%ifdef LINK_LAB
+    ; Cylinder 2 head 0, sectors 1..16, no track crossing.
+    mov ax,0x1400
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,0x0201
+    xor dx,dx
+    int 0x13
+    jc disk_stop
+%endif
     xor ax,ax
     mov es,ax
 %endif
@@ -572,6 +583,11 @@ protected:
 %ifdef LEDGER_LAB
     mov dword [PT+19*8],0x13001
     page 0x119000,3
+%ifdef LINK_LAB
+    mov dword [PT+20*8],0x14001
+    mov dword [PT+21*8],0x15001
+    page 0x11a000,3
+%endif
 %endif
 %endif
 %endif
@@ -1041,7 +1057,15 @@ times 4096-($-$$) db 0
 %include "x64/ledger_ui.inc"
 times 8192-($-$$) db 0
 %endif
+%ifdef LINK_LAB
+times 0x2400-($-$$) db 0
+section .link start=0x10c00 vstart=0x14000
+%include "x64/link.inc"
+times 8192-($-$$) db 0
+times 1474560-0x9000-($-$$) db 0
+%else
 times 1474560-0x6c00-($-$$) db 0
+%endif
 %else
 times 1474560-0x4800-($-$$) db 0
 %endif

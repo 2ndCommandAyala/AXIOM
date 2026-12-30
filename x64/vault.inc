@@ -182,6 +182,9 @@ media_check:
 ; r12d = payload sector (1 or 3); r13d = exact target; r14d = buffer.
 ; Re-identify before each write. Flush and read back before continuing.
 put_sector:
+%ifdef LINK_LAB
+    jmp .bad           ; frozen source, no queue or outcome writes
+%endif
 %ifdef COLD_LAB
     mov byte [0xda50],1          ; identify, command, transfer, flush, read, compare
     mov [0xda51],r13b
@@ -226,6 +229,9 @@ put_sector:
     jmp .issue49
 ; Separate, narrow entry. Ordinary queue writes cannot address this area.
 .ledger:
+%ifdef LINK_LAB
+    jmp .bad
+%endif
     call media_check
     jc .bad
     movzx eax,byte [SECOND46]
@@ -245,6 +251,27 @@ put_sector:
     jne .bad
     cmp edx,r14d
     jne .bad
+%ifdef LINK_LAB
+.link:
+    cmp byte [SECOND46],0
+    jne .bad
+    call media_check
+    jc .bad
+    mov eax,[0x11a200]          ; COUNT50, not from the frame
+    cmp eax,32
+    jae .bad
+    lea eax,[rax*2+65]
+    mov edx,NEW49
+    test r13b,1
+    jnz .target50
+    inc eax
+    mov edx,INV49
+.target50:
+    cmp eax,r13d
+    jne .bad
+    cmp edx,r14d
+    jne .bad
+%endif
 .issue49:
 %endif
     mov r8d,r13d
