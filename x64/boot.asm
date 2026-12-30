@@ -286,7 +286,11 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
+%ifdef BRANCH_TASK
+hello db 'AXIOM 14 / BIOS',13,10,0
+%else
 hello db 'AXIOM 13 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 12 / BIOS',13,10,0
 %endif
@@ -647,7 +651,12 @@ stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
 times 0x2300-($-$$) db 0
+%ifdef BRANCH_TASK
+proposal db branch_end-proposal-1,'(if0 x 0 (- x 1))'
+branch_end:
+%else
 proposal db 7,'(* x 2)'
+%endif
 times 0x23c0-($-$$) db 0
 ; Independent supervisor fixture. Default contract: 2 units/job.
 contract:

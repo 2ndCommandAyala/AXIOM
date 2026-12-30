@@ -16,6 +16,15 @@
     mov eax,edi
     jmp .store
 .binary:
+%ifdef BRANCH_TASK
+    cmp eax,0x30000
+    je .choose
+    cmp eax,0x40000
+    je .skip_else
+    cmp eax,0x50000
+    je .resume
+    inc r15                    ; arithmetic operations actually attempted
+%endif
     ; The parser emits exactly two subtrees before each operator.
     sub ebx,8
     mov edx,[rbx+4]
@@ -38,10 +47,16 @@
 .store:
     mov [rbx],eax
     add ebx,4
+%ifdef BRANCH_TASK
+.resume:
+%endif
     cmp esi,r12d
     jb .token
     cmp ebx,VALUES+4
     jne .syntax
+%ifdef BRANCH_TASK
+    mov eax,[VALUES]           ; skipped markers can clobber EAX
+%endif
     cmp rdi,r14
     jne .report
     mov r13d,eax
@@ -99,4 +114,41 @@
 %endif
     int 32
     ud2
+%endif
+
+%ifdef BRANCH_TASK
+; Matching markers only; never jump to an address supplied by a rule.
+.choose:
+    sub ebx,4
+    cmp dword [rbx],0
+%ifdef TEST_INVERT
+    jne .resume
+%else
+    je .resume
+%endif
+    mov r9d,0x40000
+    jmp .scan
+.skip_else:
+    mov r9d,0x50000
+.scan:
+    xor ecx,ecx
+.forward:
+    cmp esi,r12d
+    jae .syntax
+    lodsd
+    cmp eax,0x30000
+    jne .marker
+    inc ecx
+    jmp .forward
+.marker:
+    test ecx,ecx
+    jnz .inside
+    cmp eax,r9d
+    je .resume
+    jmp .forward
+.inside:
+    cmp eax,0x50000
+    jne .forward
+    dec ecx
+    jmp .forward
 %endif

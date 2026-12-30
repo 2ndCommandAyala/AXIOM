@@ -55,10 +55,22 @@ verify_stream:
     mov [BC_COUNT],rcx
     xor edx,edx
     mov esi,ACCEPTED
+%ifdef BRANCH_TASK
+    xor r8d,r8d                 ; open conditionals
+    xor r9d,r9d                 ; protected operand floor
+%endif
 .next:
     lodsd
     cmp eax,65536
     jbe .push
+%ifdef BRANCH_TASK
+    cmp eax,0x30000
+    je .ifzero
+    cmp eax,0x40000
+    je .otherwise
+    cmp eax,0x50000
+    je .merge
+%endif
     cmp eax,0x2002b
     je .binary
     cmp eax,0x2002d
@@ -66,7 +78,12 @@ verify_stream:
     cmp eax,0x2002a
     jne .bad
 .binary:
+%ifdef BRANCH_TASK
+    lea eax,[r9+2]
+    cmp edx,eax
+%else
     cmp edx,2
+%endif
     jb .bad
     dec edx
     jmp .advance
@@ -78,12 +95,54 @@ verify_stream:
     jbe .advance
     mov [PEAK],rdx
 .advance:
+%ifdef BRANCH_TASK
+    dec ecx
+    jnz .next
+    test r8d,r8d
+    jnz .bad
+%else
     loop .next
+%endif
     cmp edx,1
     jne .bad
     mov qword [CHECKED],1
     clc
     ret
+%ifdef BRANCH_TASK
+; Each frame stores the outer floor and phase. At either boundary
+; require exactly one result above the current branch floor.
+.ifzero:
+    cmp r8d,12
+    jae .bad
+    cmp edx,r9d
+    jbe .bad
+    mov [0x100e00+r8*8],r9
+    inc r8d
+    dec edx
+    mov r9d,edx
+    jmp .advance
+.otherwise:
+    test r8d,r8d
+    jz .bad
+    cmp dword [0x100e00+r8*8-4],0
+    jne .bad
+    mov dword [0x100e00+r8*8-4],1
+    dec edx
+    cmp edx,r9d
+    jne .bad
+    jmp .advance
+.merge:
+    test r8d,r8d
+    jz .bad
+    dec r8d
+    cmp dword [0x100e00+r8*8+4],1
+    jne .bad
+    lea eax,[r9+1]
+    cmp edx,eax
+    jne .bad
+    mov r9d,[0x100e00+r8*8]
+    jmp .advance
+%endif
 .source_failure:
     cmp rcx,[EVENT+112]
     jne .bad

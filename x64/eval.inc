@@ -81,6 +81,10 @@
     jae .syntax
     movzx eax,byte [rsi]
     inc esi
+%ifdef BRANCH_TASK
+    cmp al,'i'
+    je .ifzero
+%endif
     cmp al,'+'
     je .op
     cmp al,'-'
@@ -104,6 +108,36 @@
     dec ecx
     jmp .emit
 
+%ifdef BRANCH_TASK
+; The three markers occupy fewer words than the number of bytes
+; consumed by "(if0 ... )". The existing 127-word bound still holds.
+.ifzero:
+    lea eax,[rsi+2]
+    cmp eax,ebp
+    ja .syntax
+    cmp word [rsi],'f0'
+    jne .syntax
+    add esi,2
+    call .space
+    call .expr
+    mov eax,0x30000
+    stosd
+    call .space
+    call .expr
+    mov eax,0x40000
+    stosd
+    call .space
+    call .expr
+    call .spaces
+    cmp esi,ebp
+    jae .syntax
+    lodsb
+    cmp al,')'
+    jne .syntax
+    dec ecx
+    mov eax,0x50000
+    jmp .emit
+%endif
 .length:
     mov r15d,1
     jmp .abort

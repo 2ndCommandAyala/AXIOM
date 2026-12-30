@@ -93,3 +93,10 @@ build/split.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.in
 .PHONY: split
 split: build/split.img
 	python3 x64/test.py --split
+
+build/branch.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc x64/split.inc x64/emit.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -DSPLIT_TASK=1 -DBRANCH_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: branch
+branch: build/branch.img
+	python3 x64/test.py --branch

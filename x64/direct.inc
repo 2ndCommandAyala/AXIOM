@@ -8,6 +8,9 @@
 .restart:
     xor esi,esi                  ; byte offset
     xor ebp,ebp                  ; number of open lists
+%ifdef BRANCH_TASK
+    xor r10d,r10d               ; suppressed by parent?
+%endif
     xor r11d,r11d                ; sticky arithmetic rejection
 .value:
     call .skip
@@ -48,6 +51,20 @@
     jae .syntax
     movzx eax,byte [SOURCE+1+rsi]
     inc esi
+%ifdef BRANCH_TASK
+    cmp al,'i'
+    jne .basic
+    lea ecx,[rsi+2]
+    cmp ecx,r12d
+    ja .syntax
+    cmp byte [SOURCE+1+rsi],'f'
+    jne .syntax
+    cmp byte [SOURCE+2+rsi],'0'
+    jne .syntax
+    add esi,2
+    jmp .begin
+.basic:
+%endif
     cmp al,'*'
     je .begin
     cmp al,'+'
@@ -56,6 +73,9 @@
     jne .syntax
 .begin:
     mov [FRAMES+rbp*8],eax      ; clears phase byte
+%ifdef BRANCH_TASK
+    mov [FRAMES+rbp*8+4],r10b
+%endif
     inc ebp
 .space:
     cmp esi,r12d
@@ -69,6 +89,10 @@
     test ebp,ebp
     jz .root
     lea r8,[FRAMES+rbp*8-8]
+%ifdef BRANCH_TASK
+    cmp byte [r8],'i'
+    je .conditional
+%endif
     cmp byte [r8+1],0
     jne .finish
     inc byte [r8+1]
@@ -82,6 +106,15 @@
     jne .syntax
     inc esi
     dec ebp
+%ifdef BRANCH_TASK
+    cmp byte [r8],'i'
+    je .join
+    test r10b,r10b
+    jnz .reduce
+    test r11d,r11d              ; after rejection, parse only
+    jnz .reduce
+    inc r15
+%endif
     mov bx,ax
     movzx eax,word [r8+2]
     cmp byte [r8],'+'
@@ -98,6 +131,34 @@
 .minus:
     sub ax,bx
     jnc .reduce
+%ifdef BRANCH_TASK
+    jmp .overflow
+; Parse all three arguments, but mask arithmetic in an inactive arm.
+; +4 parent suppression, +5 nonzero condition, +6 first arm's value.
+.conditional:
+    cmp byte [r8+1],2
+    je .finish
+    cmp byte [r8+1],1
+    je .second
+    test ax,ax
+    setnz byte [r8+5]
+    or r10b,[r8+5]
+    inc byte [r8+1]
+    jmp .space
+.second:
+    mov [r8+6],ax
+    mov r10b,[r8+5]
+    xor r10b,1
+    or r10b,[r8+4]
+    inc byte [r8+1]
+    jmp .space
+.join:
+    mov r10b,[r8+4]
+    cmp byte [r8+5],0
+    jne .reduce
+    movzx eax,word [r8+6]
+    jmp .reduce
+%endif
 .overflow:
     ; Keep parsing: a source error takes precedence over arithmetic.
     mov r11d,1
