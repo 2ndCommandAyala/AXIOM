@@ -20,6 +20,15 @@ def run_arm(queues,disks,progress=None):
         inputs.append(('progress',0x42200000,progress))
         elf,version='build/progress-arm.elf',b'37'
     assert len(queues)==14*1024 and len(disks)==14*1048576
+    return run_image(elf,inputs,version)
+
+
+def run_motion(payload):
+    assert len(payload)==32*161
+    return run_image('build/motion-arm.elf',[('simulation',0x42000000,payload)],b'38')
+
+
+def run_image(elf,inputs,version):
     with TemporaryDirectory() as work:
         root=Path(work)
         qmp=root/'qmp'
@@ -44,9 +53,13 @@ def run_arm(queues,disks,progress=None):
                     if not block:
                         raise RuntimeError(p.stderr.read(400))
                     data+=block
-                    assert len(data)<512
-                assert re.fullmatch(b'AXIOM'+version+rb' ARM64\n([0-7]{14}\n){14}END'+version+b'\n',data),data
-                result=bytes(c-48 for row in data.splitlines()[1:-1] for c in row)
+                    assert len(data)<(8400 if version==b'38' else 512)
+                if version==b'38':
+                    assert re.fullmatch(rb'AXIOM38 ARM64\n([0-9a-f]{256}\n){32}END38\n',data),data[:64]
+                    result=bytes.fromhex(b''.join(data.splitlines()[1:-1]).decode('ascii'))
+                else:
+                    assert re.fullmatch(b'AXIOM'+version+rb' ARM64\n([0-7]{14}\n){14}END'+version+b'\n',data),data
+                    result=bytes(c-48 for row in data.splitlines()[1:-1] for c in row)
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(10)
                     sock.connect(str(qmp))

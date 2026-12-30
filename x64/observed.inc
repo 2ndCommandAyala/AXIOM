@@ -5,7 +5,9 @@
 %define OBS_RET 0x100a00
 %define OBS_EVENTS (USTACK+16)
 %define OBS_OUT (USTACK+1280)
-%ifdef STREAM_LAB
+%ifdef MOTION_LAB
+%define OBS_MAX 32
+%elifdef STREAM_LAB
 %define OBS_MAX 200
 %define TOTAL_COUNT 0xda64
 %else
@@ -37,7 +39,9 @@ obs_read:
     mov ecx,6
     xor ebx,ebx
     call .bytes
-%ifdef STREAM_LAB
+%ifdef MOTION_LAB
+    cmp dword [OBS_FRAME],'AX38'
+%elifdef STREAM_LAB
     cmp dword [OBS_FRAME],'AX31'
 %ifdef PROGRESS_LAB
     je .recognized
@@ -55,9 +59,14 @@ obs_read:
     jz fail_task
     cmp ecx,OBS_MAX
     ja fail_task
+%ifdef MOTION_LAB
+    imul ecx,ecx,5
+    inc ecx
+%else
     imul ecx,ecx,3
 %ifdef STREAM_LAB
     add ecx,6
+%endif
 %endif
     call .bytes
     call .byte
@@ -66,7 +75,9 @@ obs_read:
     call .byte
     cmp al,10
     jne fail_task
-%ifdef STREAM_LAB
+%ifdef MOTION_LAB
+    call motion_init
+%elifdef STREAM_LAB
     call stream_prepare
 %endif
     ret
@@ -90,6 +101,9 @@ obs_read:
     in al,dx
     ret
 
+%ifdef MOTION_LAB
+%include "x64/motion.inc"
+%else
 obs_stage:
 %ifdef STREAM_LAB
     mov ecx,[TOTAL_COUNT]
@@ -205,3 +219,4 @@ obs_result db 'GRADES ',0
 %else
 obs_result db 'ACTIONS ',0
 %endif
+%endif ; MOTION_LAB

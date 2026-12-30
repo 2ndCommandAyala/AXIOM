@@ -402,3 +402,30 @@ build/progress-arm.elf: $(RESTORE_SRC) workflows/triage/progress.c arm64/start.S
 .PHONY: progress-arm
 progress-arm: build/progress.img build/progress.so build/restore.so build/progress-arm.elf
 	python3 x64/test.py --progress-arm
+
+# Discrete nine-cell simulation only. No motor or sensor adapter.
+build/motion.bin: workflows/motion/step.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/motion.o $<
+	$(LD) --defsym=batch_entry=sim_step -T x64/receipts.ld -o build/motion.elf build/motion.o
+	objcopy -O binary -j .text build/motion.elf $@
+build/motion.so: workflows/motion/step.c
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+build/motion.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc x64/motion.inc x64/planner.inc build/motion.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DMOTION_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: motion motion-check
+motion-check: build/motion.img build/motion.so
+	python3 x64/test.py --motion-check
+motion: build/motion.img build/motion.so
+	python3 x64/test.py --motion
+
+build/motion-arm.elf: workflows/motion/step.c arm64/start.S arm64/motion.c arm64/restore.ld
+	mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/m-start-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c arm64/motion.c -o build/m-harness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/motion/step.c -o build/m-step-arm.o
+	$(LD_ARM) --no-undefined --defsym=check_backups=motion_main -T arm64/restore.ld -o $@ build/m-start-arm.o build/m-harness-arm.o build/m-step-arm.o
+.PHONY: motion-arm
+motion-arm: build/motion.img build/motion.so build/motion-arm.elf
+	python3 x64/test.py --motion-arm

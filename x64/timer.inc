@@ -233,7 +233,9 @@ receipt_want dq 0x13225
 receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
-%ifdef OBS_TASK
+%ifdef MOTION_LAB
+%include "x64/planner.inc"
+%elifdef OBS_TASK
     mov esi,edi
     mov edi,OBS_EVENTS
     mov edx,OBS_OUT
