@@ -59,7 +59,7 @@ class Lab:
         for i,(data,serial) in enumerate(zip(self.images,self.serial,strict=True)):
             if data is None:
                 continue
-            assert serial in SERIAL and i<4
+            assert serial in self.allowed and i<4
             path=root/f'view{i}.raw'
             with path.open('xb') as f:
                 f.write(data)
@@ -69,13 +69,15 @@ class Lab:
                          '-device',f'ide-hd,drive=read{i},bus=ide.{i//2},unit={i%2},serial={serial}'])
 
 
-def audit(disks,want,name='',ids=SERIAL):
+def audit(disks,want,name='',ids=SERIAL,*,bound=None):
     global RUNS
     d=Lab()
+    d.allowed=SERIAL if bound is None else tuple(s[:5]+'62'+s[7:] for s in SERIAL)
+    image,check,version=(IMAGE,checked,61) if bound is None else bound
     d.images,d.serial=disks,ids
     if want!=9:
-        checked(disks,want)
-    with h.p.boot(IMAGE,scratch_disk=d) as g:
+        check(disks,want)
+    with h.p.boot(image,scratch_disk=d) as g:
         limit=monotonic()+32
         while g.read(0x100104,4)!=pack('<I',0x61544c48):
             assert monotonic()<limit,(g.screen(),g.call('human-monitor-command',
@@ -84,7 +86,7 @@ def audit(disks,want,name='',ids=SERIAL):
         got=unpack('<I',g.read(0x100100,4))[0]
         r=g.screen()
         assert got==want,(hex(got),hex(want),r)
-        assert r[1].endswith('SEED 61') and r[6].startswith(LABEL[want&15]+'  /')
+        assert r[1].endswith('SEED '+str(version)) and r[6].startswith(LABEL[want&15]+'  /')
         if want not in (0,9):
             for j in range(4):
                 assert int(r[9+j][36:38].strip())==(want>>(8+5*j))&31,r[9+j]
@@ -101,7 +103,7 @@ def audit(disks,want,name='',ids=SERIAL):
         assert all(item['stats']['wr_operations']==item['stats']['wr_bytes']==0 for item in stats)
         assert all(path.read_bytes()==original for path,original in d.paths)
         print('audit',name or '-',LABEL[got&15],hex(got),'zero writes')
-    assert Path('build/reconcile.img').read_bytes()==IMAGE
+    assert Path('build/reconcile.img' if bound is None else 'build/check62.img').read_bytes()==image
     RUNS+=1
 
 

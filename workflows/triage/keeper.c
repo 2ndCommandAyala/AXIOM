@@ -13,7 +13,11 @@ static int valid(const uint8_t *s)
         if (s[i]) return 0;
     for (unsigned i = 0; i < n; ++i) {
         const uint8_t *p = s + 16*i;
+#ifdef BATCH62
+        if (p[0]!='A' || p[1]!='X' || p[2]!='6' || p[3]!='2' ||
+#else
         if (p[0]!='A' || p[1]!='X' || p[2]!='5' || p[3]!='0' ||
+#endif
             p[4]!='N' || p[5]!=1 || p[6]!=i+1 || !p[7] || p[7]>8 ||
             p[8]<'0' || p[8]>'9' || p[9]<'0' || p[9]>'9' ||
             (p[8]=='0' && p[9]=='0') || !p[10] || p[10]>4 ||

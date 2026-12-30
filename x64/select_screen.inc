@@ -1,9 +1,17 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
 %ifdef KEEPER_LAB
+%ifdef BATCH62
+title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 62',0
+%else
 title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%endif
 %elifdef HANDOFF_LAB
+%ifdef BATCH62
+title43 db 'AXIOM  /  SCHEDULED REVIEWS + LOCAL HANDOFF                 SEED 62',0
+%else
 title43 db 'AXIOM  /  SCHEDULED REVIEWS + LOCAL HANDOFF                 SEED 60',0
+%endif
 %elifdef PROGRESS59_LAB
 title43 db 'AXIOM  /  REVIEW QUEUE + SEPARATE RECORD                    SEED 59',0
 %elifdef REUSE_LAB

@@ -33,7 +33,11 @@ scan51:
     ret
 
 compare51:
+%ifdef BATCH62
+    incbin 'build/keeper62.bin'
+%else
     incbin 'build/keeper.bin'
+%endif
 
 ; Compare all 520 bytes per side, including a pending row. A replacement
 ; with the same lengths is not a reason to proceed.

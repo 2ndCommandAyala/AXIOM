@@ -93,7 +93,7 @@ class Disks:
             args.extend(['-icount','shift=3,align=off,sleep=off'])
         args.extend(['-rtc','base=2028-02-29T23:59:55,clock=vm'])
         for i,(data,serial) in enumerate(zip(self.media,self.serial,strict=True)):
-            assert i in (0,1) and serial in SERIAL+p.SERIAL
+            assert i in (0,1) and serial in SERIAL+p.SERIAL+tuple(x.replace("60","62") for x in SERIAL)
             name=root/f'disk{i}.raw'
             self.paths.append(name)
             with name.open('xb') as f:
@@ -103,12 +103,16 @@ class Disks:
 
 
 @contextmanager
-def sender(media=EMPTY,*flags,wall=False,serial=SERIAL,refuse=False):
+def sender(media=EMPTY,*flags,wall=False,serial=SERIAL,refuse=False,bound=False):
     global N
     d=Disks()
     d.media,d.wall,d.serial=media,wall,serial
     assert not wall or not flags
-    with p.boot(IMAGE if wall else fixture(*flags),scratch_disk=d) as g:
+    if bound:
+        program=Path('build/batch62.img').read_bytes() if wall else fixture('BATCH62=1',*flags)
+    else:
+        program=IMAGE if wall else fixture(*flags)
+    with p.boot(program,scratch_disk=d) as g:
         g.paths=d.paths
         g.snapshot=lambda:tuple(path.read_bytes() for path in g.paths)
         with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as wire:
@@ -129,7 +133,7 @@ def sender(media=EMPTY,*flags,wall=False,serial=SERIAL,refuse=False):
             if refuse:
                 p.stopped(g,'Shared drive')
             else:
-                assert not rows[6].startswith('STOPPED') and 'SEED 60' in rows[1],rows
+                assert not rows[6].startswith('STOPPED') and ('SEED 62' if bound else 'SEED 60') in rows[1],rows
             p.verify(g,media)
             link.quiet(g)
             yield g
@@ -196,13 +200,13 @@ def finish(g,m,n,ack):
     link.quiet(g)
 
 
-def schedule(g,wall=False,obs=BATCH,kinds=KINDS):
+def schedule(g,wall=False,obs=BATCH,kinds=KINDS,model=Model):
     for i,o in enumerate(obs):
         p.command(g,i,o+'d')
         p.check(g,i,'PAUSED')
     due=tuple(row[1] for row in p.states(g))
-    m=Model(obs,kinds,due)
-    p.verify(g,Model(obs,(1,)*4,due).sender())
+    m=model(obs,kinds,due)
+    p.verify(g,model(obs,(1,)*4,due).sender())
     link.quiet(g)
     for i in reversed(range(4)):
         p.command(g,i,'a' if kinds[i]==3 else 'c')

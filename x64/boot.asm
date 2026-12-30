@@ -1059,7 +1059,11 @@ contract:
 %endif
 times 0x2400-($-$$) db 0
 %ifdef RECONCILE61
+%ifdef BATCH62
+    incbin 'build/check62.bin'
+%else
     incbin 'build/reconcile.bin'
+%endif
     times 0x4400-($-$$) db 0
 %endif
 %ifdef LISP_LAB

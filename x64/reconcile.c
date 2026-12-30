@@ -64,11 +64,20 @@ __attribute__((section(".text.entry")))
 void boot61(void)
 {
     for(unsigned i=0;i<2000;++i) VGA[i]=0x0720;
+#ifdef BATCH62
+    text(1,3,11,"AXIOM  /  RECEIPT RECONCILIATION                            SEED 62");
+#else
     text(1,3,11,"AXIOM  /  RECEIPT RECONCILIATION                            SEED 61");
+#endif
     text(3,3,7,"Offline simulation. Four virtual drives. Read-only inspection.");
     unsigned r=9;
+#ifdef BATCH62
+    if (load(0,"AXIOM62-WORK-0000001") && load(1,"AXIOM62-TEST-0000001") &&
+        load(2,"AXIOM62-PEER-0000001") && load(3,"AXIOM62-KEEP-0000001")) {
+#else
     if (load(0,"AXIOM60-WORK-0000001") && load(1,"AXIOM60-TEST-0000001") &&
         load(2,"AXIOM51-PEER-0000001") && load(3,"AXIOM51-KEEP-0000001")) {
+#endif
         volatile uint64_t *pt=(volatile uint64_t *)0x4000;
         for (unsigned i=0x110;i<0x154;++i) pt[i]&=~(uint64_t)2;
         __asm__ volatile ("mov %%cr3,%%rax; mov %%rax,%%cr3":::"rax","memory");

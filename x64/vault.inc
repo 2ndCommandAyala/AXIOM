@@ -2,6 +2,11 @@
 ; with IF clear, after the Seed 10 shadow trial and user page teardown.
 %ifdef KEEP_LAB
 %define IO_BUF 0x117800
+%ifdef BATCH62
+; Supervisor page zeroed once by start50. Outside both scratch buffers.
+%define RUN62  0x11af80
+%define JOBS62 0x11ae00
+%endif
 %ifdef TWIN_LAB
 %define SECOND46 0x117a70
 %ifdef SHARED_LAB
@@ -184,9 +189,25 @@ media_check:
 .marker_ok:
 %endif
     mov edi,IO_BUF
+%ifdef BATCH62
+    mov ecx,126
+    repe cmpsd
+    jne .fail
+    mov rax,[rdi]
+    test rax,rax
+    jz .fail
+    cmp qword [RUN62],0
+    je .pin
+    cmp rax,[RUN62]
+    jne .fail
+.pin:
+    mov [RUN62],rax
+    xor eax,eax
+%else
     mov ecx,128
     repe cmpsd
     jne .fail
+%endif
     clc
     ret
 .fail:

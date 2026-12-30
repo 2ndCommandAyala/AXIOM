@@ -20,6 +20,16 @@ enter60:
     mov ecx,256
     rep stosq
     call recheck60
+%ifdef BATCH62
+    mov edi,JOBS62
+%assign src62 LEFT56
+%rep 4
+    mov esi,src62
+    movsq
+    movsq
+%assign src62 src62+64
+%endrep
+%endif
     xor r8d,r8d
     mov edi,REF50
 .slot:
@@ -35,7 +45,7 @@ enter60:
     cmp byte [rbp+rcx+12],'3'
     jne .skip
     inc dword [TOTAL50]
-    mov dword [rdi],'AX50'
+    mov dword [rdi],NOTICE50
     mov word [rdi+4],0x014e
     mov al,[TOTAL50]
     mov [rdi+6],al

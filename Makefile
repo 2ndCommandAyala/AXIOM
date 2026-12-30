@@ -667,3 +667,34 @@ build/reconcile-arm.elf: $(RECON61) arm64/start.S arm64/reconcile.c arm64/restor
 .PHONY: reconcile
 reconcile: build/reconcile.img build/reconcile-arm.elf build/reconcile.so build/handoff.img build/keeper.img build/peer.img build/desk.img
 	python3 -u x64/reconcile_test.py
+
+# Seed 62: exact batch correlation only; no authentication or live network.
+BATCH62_CFLAGS = $(RECEIPT_CFLAGS) -DBATCH62 -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone
+build/descriptor62.bin: workflows/triage/batch62.c x64/receipts.ld
+	@mkdir -p build
+	$(CC) $(BATCH62_CFLAGS) -c -o build/descriptor62.o $<
+	$(LD) --defsym=batch_entry=check62 -T x64/receipts.ld -o build/descriptor62.elf build/descriptor62.o
+	objcopy -O binary -j .text build/descriptor62.elf $@
+build/keeper62.bin: workflows/triage/keeper.c x64/receipts.ld
+	@mkdir -p build
+	$(CC) $(BATCH62_CFLAGS) -c -o build/keeper62.o $<
+	$(LD) --defsym=batch_entry=keeper_check -T x64/receipts.ld -o build/keeper62.elf build/keeper62.o
+	objcopy -O binary -j .text build/keeper62.elf $@
+build/batch62.img: build/handoff.img x64/link.inc x64/vault.inc x64/select_screen.inc x64/twin.inc
+	nasm $(LINK_FLAGS) -DIDLE_LAB=1 -DPAIR_LAB=1 -DSHARED_LAB=1 -DREUSE_LAB=1 -DPROGRESS59_LAB=1 -DHANDOFF_LAB=1 -DBATCH62=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/accept62.img: build/keeper.img build/descriptor62.bin build/keeper62.bin x64/batch62.inc x64/link.inc x64/vault.inc x64/twin.inc x64/select_screen.inc
+	nasm $(LINK_FLAGS) -DPEER_LAB=1 -DKEEPER_LAB=1 -DBATCH62=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/check62.so: $(RECON61)
+	@mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -DBATCH62 -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+build/check62.bin: $(RECON61) x64/reconcile.c x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -DBATCH62 -fno-pie -fno-asynchronous-unwind-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c $(RECON61) -o build/compare62.o
+	$(CC) $(RECEIPT_CFLAGS) -DBATCH62 -fno-pie -fno-asynchronous-unwind-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c x64/reconcile.c -o build/read62.o
+	$(LD) -T x64/reconcile.ld -o build/read62.elf build/read62.o build/compare62.o
+	objcopy -O binary -j .text build/read62.elf $@
+build/check62.img: x64/boot.asm build/check62.bin
+	nasm -DRECONCILE61=1 -DBATCH62=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: batch62
+batch62: build/batch62.img build/accept62.img build/check62.img build/check62.so build/reconcile.img build/reconcile.so build/keeper.img build/desk.img
+	python3 -u x64/batch62_test.py

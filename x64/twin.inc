@@ -230,18 +230,38 @@ ahead46 db 'Record beyond work history. Check for an old work disk.',0
 %include "x64/clock.inc"
 %endif
 %ifdef KEEPER_LAB
+%ifdef BATCH62
+lab_serial db 'AXIOM62-PEER-0000001'
+lab_marker db 'AXIOM62 PEER DISPOSABLE QEMU ONLY'
+%else
 lab_serial db 'AXIOM51-PEER-0000001'
 lab_marker db 'AXIOM51 PEER DISPOSABLE QEMU ONLY'
+%endif
 times 512-($-lab_marker) db 0
+%ifdef BATCH62
+serial46 db 'AXIOM62-KEEP-0000001'
+marker46 db 'AXIOM62 KEEP DISPOSABLE QEMU ONLY'
+%else
 serial46 db 'AXIOM51-KEEP-0000001'
 marker46 db 'AXIOM51 KEEP DISPOSABLE QEMU ONLY'
+%endif
 times 512-($-marker46) db 0
 %elifdef HANDOFF_LAB
+%ifdef BATCH62
+lab_serial db 'AXIOM62-WORK-0000001'
+lab_marker db 'AXIOM62 WORK DISPOSABLE QEMU ONLY'
+%else
 lab_serial db 'AXIOM60-WORK-0000001'
 lab_marker db 'AXIOM60 WORK DISPOSABLE QEMU ONLY'
+%endif
 times 512-($-lab_marker) db 0
+%ifdef BATCH62
+serial46 db 'AXIOM62-TEST-0000001'
+marker46 db 'AXIOM62 TEST DISPOSABLE QEMU ONLY'
+%else
 serial46 db 'AXIOM60-TEST-0000001'
 marker46 db 'AXIOM60 TEST DISPOSABLE QEMU ONLY'
+%endif
 times 512-($-marker46) db 0
 %elifdef PROGRESS59_LAB
 lab_serial db 'AXIOM59-WORK-0000001'

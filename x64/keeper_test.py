@@ -64,7 +64,7 @@ class Devices:
         if not self.wall:
             args.extend(['-icount','shift=3,align=off,sleep=off'])
         for unit,(body,name) in enumerate(zip(self.media,self.ids,strict=True)):
-            assert unit<2 and name in tuple(map(serial,ROLES))+(link.serial('PEER'),)
+            assert unit<2 and name in tuple(map(serial,ROLES))+(link.serial('PEER'),)+tuple(serial(r).replace('51','62') for r in ROLES)
             if body is None:
                 self.paths.append(None)
                 continue
@@ -239,8 +239,10 @@ def trial():
     return wire
 
 
-def variant(cut):
+def variant(cut,bound=False):
     flags='USER_TASK TIMER_TASK OBS_TASK LISP_LAB DESK_LAB SELECT_LAB KEEP_LAB INBOX_LAB TWIN_LAB CLOCK_LAB FLOW_LAB LEDGER_LAB LINK_LAB PEER_LAB KEEPER_LAB'
+    if bound:
+        flags+=' BATCH62'
     with TemporaryDirectory() as root:
         p=Path(root)/'cut.img'
         subprocess.run(['nasm',*['-D'+k+'=1' for k in flags.split()],'-DTEST_KEEPER_CUT='+str(cut),

@@ -17,7 +17,15 @@
 %define READY50  (LOG50+1675)
 %define ITEM50   (LOG50+1696)
 %define WIRE50   (LOG50+1728)
+%ifdef BATCH62
+%define STATUS50 (LOG50+1904)
+%define FRAME50 176
+%define NOTICE50 'AX62'
+%else
 %define STATUS50 (LOG50+1792)
+%define FRAME50 32
+%define NOTICE50 'AX50'
+%endif
 
 %ifdef HANDOFF_LAB
 %include "x64/handoff.inc"
@@ -141,7 +149,7 @@ stable50:
 ; position. Queue identifiers cannot be reused across rounds.
 validate50:
 %ifndef HANDOFF_LAB
-    cmp dword [rsi],'AX50'
+    cmp dword [rsi],NOTICE50
     jne bad50
     cmp word [rsi+4],0x014e
     jne bad50
@@ -240,26 +248,46 @@ pack50:
     rep stosq
 %ifdef PEER_LAB
 %ifdef KEEPER_LAB
+%ifdef BATCH62
+    mov rax,'AX62RX01'
+%else
     mov rax,'AX51RX01'
+%endif
     cmp byte [SECOND46],0
     je .kind51
+%ifdef BATCH62
+    mov rax,'AX62KP01'
+%else
     mov rax,'AX51KP01'
+%endif
 .kind51:
 %else
     mov rax,'AX50RX01'
 %endif
 %else
 %ifdef HANDOFF_LAB
+%ifdef BATCH62
+    mov rax,'AX62TX01'
+%else
     mov rax,'AX60TX01'
+%endif
 %else
     mov rax,'AX50TX01'
 %endif
 %endif
     mov [NEW49],rax
+%ifdef BATCH62
+    mov rax,[RUN62]
+    mov [NEW49+8],rax
+%endif
     mov edi,NEW49+16
     movsq
     movsq
-%ifdef HANDOFF_LAB
+%ifdef BATCH62
+    mov esi,JOBS62
+    mov ecx,8
+    rep movsq
+%elifdef HANDOFF_LAB
 %assign src60 LEFT56
 %rep 4
     mov esi,src60
@@ -314,6 +342,13 @@ read50:
     mov eax,[SLOT50]
     cmp eax,[COUNT50]
     jne bad50
+%ifdef BATCH62
+%ifdef PEER_LAB
+    mov edi,PAY45+16
+    mov esi,PAY45+32
+    call bind62
+%endif
+%endif
     mov esi,PAY45+16
     call validate50
     call pack50
@@ -434,15 +469,22 @@ transmit50:
 %ifdef PEER_LAB
     mov byte [WIRE50+4],'A'
 %endif
+%ifdef BATCH62
+    mov rax,[RUN62]
+    stosq
+    mov esi,JOBS62
+    mov ecx,8
+    rep movsq
+%endif
     mov esi,WIRE50
-    mov ecx,2
+    mov ecx,FRAME50/16
 .mirror:
     lodsq
     not rax
     stosq
     loop .mirror
     mov esi,WIRE50
-    mov ecx,32
+    mov ecx,FRAME50
 .byte:
     mov ebx,1000000
     mov dx,0x3fd
@@ -474,19 +516,19 @@ poll50:
     cmp byte [MODE50],1
     jne .done                   ; idle data does not arm or confirm anything
     movzx edi,byte [LEN50]
-    cmp edi,32
+    cmp edi,FRAME50
     jae bad50
     mov [WIRE50+rdi],al
     inc byte [LEN50]
-    cmp byte [LEN50],32
+    cmp byte [LEN50],FRAME50
     je .check
 .done:
     ret
 .check:
     mov byte [READY50],0
     mov esi,WIRE50
-    mov edi,WIRE50+16
-    mov ecx,2
+    mov edi,WIRE50+FRAME50/2
+    mov ecx,FRAME50/16
 .verify:
     lodsq
     not rax
@@ -494,6 +536,22 @@ poll50:
     jne bad50
     loop .verify
     call stable50
+%ifdef BATCH62
+    mov rax,[RUN62]
+    cmp rax,[WIRE50+16]
+    jne bad50
+%ifdef PEER_LAB
+    mov edi,WIRE50
+    mov esi,WIRE50+24
+    call bind62
+%else
+    mov esi,WIRE50+24
+    mov edi,JOBS62
+    mov ecx,8
+    repe cmpsq
+    jne bad50
+%endif
+%endif
 %ifdef PEER_LAB
     mov esi,WIRE50
     mov edi,ITEM50
@@ -598,8 +656,18 @@ key50:
 
 reset50:
     mov dword [MODE50],0
+%ifdef BATCH62
+%ifdef PEER_LAB
+    cmp dword [COUNT50],0
+    jne .pinned
+    cmp byte [DIRTY50],0
+    jne .pinned
+    mov byte [JOBS62],0
+.pinned:
+%endif
+%endif
     mov edi,ITEM50
-    mov ecx,8
+    mov ecx,(32+FRAME50)/8
     xor eax,eax
     rep stosq
     mov dx,0x3fa
@@ -698,6 +766,23 @@ show50:
     mov ah,0x0e
     call text43
 .info:
+%ifdef BATCH62
+    mov edi,AT(15)
+    mov esi,msg62
+    mov ah,0x0e
+    call text43
+    mov esi,RUN62
+    mov ecx,8
+.hex:
+    lodsb
+    mov dl,al
+    shr al,4
+    call digit62
+    mov al,dl
+    and al,15
+    call digit62
+    loop .hex
+%endif
     mov edi,AT(18)
     mov esi,limit50
     mov ah,7
@@ -751,7 +836,23 @@ halt50 db 'STOPPED  /  Link closed. Check both histories before retrying.',0
 reason50 db 'No further operation. A missing reply means unknown, not rejected.',0
 %ifdef KEEPER_LAB
 %include "x64/keeper.inc"
+%ifdef BATCH62
+%include "x64/batch62.inc"
+%endif
 %endif
 %ifdef ROUTE_LAB
 %include "x64/route.inc"
+%endif
+
+%ifdef BATCH62
+digit62:
+    cmp al,10
+    jb .digit
+    add al,7
+.digit:
+    add al,'0'
+    mov ah,0x0b
+    stosw
+    ret
+msg62 db 'Full simulated schedule travels both ways. Run: ',0
 %endif
