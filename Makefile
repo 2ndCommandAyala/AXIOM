@@ -502,3 +502,12 @@ build/select.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc x64/selec
 .PHONY: select
 select: build/select.img build/desk.img
 	python3 x64/select_test.py
+
+# QEMU harness only. Requires a new, marked throwaway primary ATA file.
+build/keep.dat: build/selection.dat workflows/window/keep.py workflows/window/score.py workflows/window/seeds.json
+	python3 workflows/window/keep.py
+build/keep.img: build/select.img build/keep.dat x64/vault.inc x64/keep.inc
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: keep
+keep: build/keep.img build/desk.img
+	python3 x64/keep_test.py

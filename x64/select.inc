@@ -4,6 +4,10 @@
 %define TABLE 0xd540
 %define COUNT 0xd600
 %define RECORDS (COUNT+2)
+%ifdef KEEP_LAB
+%define DONE44 0x117a00
+%define ROWS44 16
+%endif
 %define MODE 0x100230
 %define KEY_DOWN 0x100231
 %define READY_OUTPUT 0x100232
@@ -130,8 +134,17 @@ select_ready:
     ja desk_halt
     dec edx
     jnz .job
+%ifdef KEEP_LAB
+    cmp byte [rsi],1
+    jne desk_halt
+%endif
     inc esi
     loop .row
+%ifdef KEEP_LAB
+    cmp word [COUNT],256
+    jne desk_halt
+    call recover44
+%endif
     jmp arrival43_mode
 
 clear43:
@@ -156,6 +169,9 @@ redraw43:
     call clear43
     call display_mode
     label43_at 9,empty43,7
+%ifdef KEEP_LAB
+    call report44
+%endif
     jmp listen43
 
 display_mode:
@@ -237,6 +253,10 @@ listen43:
     jmp listen43
 
 run43:
+%ifdef KEEP_LAB
+    cmp dword [DONE44],16
+    jae listen43
+%endif
     call clear43
     call display_mode
     label43_at 9,work43,0x0e
@@ -259,6 +279,10 @@ next43:
 
 get_row:
     imul esi,[CUR],9
+%ifdef KEEP_LAB
+    imul eax,[DONE44],144
+    add esi,eax
+%endif
     add esi,RECORDS
     ret
 
@@ -301,11 +325,18 @@ record43:
     mov ecx,[CUR]
     mov [TEMP+rcx*4],eax
     inc dword [CUR]
+%ifdef KEEP_LAB
+    mov eax,ROWS44
+%else
     movzx eax,word [COUNT]
+%endif
     cmp eax,[CUR]
     jne next43
 
 publish43:
+%ifdef KEEP_LAB
+    call append44
+%endif
     mov edi,OUTPUT
     mov esi,TEMP
     mov ecx,128
@@ -327,7 +358,11 @@ publish43:
     loop .first
     label43_at 13,counts43,7
     mov edi,AT(13)+16
+%ifdef KEEP_LAB
+    mov eax,ROWS44
+%else
     movzx eax,word [COUNT]
+%endif
     call number43
     mov edi,AT(13)+52
     mov eax,[CHANGED]
@@ -335,6 +370,9 @@ publish43:
     mov edi,AT(13)+102
     mov eax,[SKIPPED]
     call number43
+%ifdef KEEP_LAB
+    call report44
+%endif
     ; Publish the visible completion message only after all counters.
     label43_at 9,batch43,0x0a
     mov byte [READY_OUTPUT],1

@@ -44,3 +44,4 @@
 - Seed 41: local Lisp workbench
 - Seed 42: protect each job while reducing missed deadlines
 - Seed 43: keyboard selection, local verification and rollback
+- Seed 44: work survives, permission does not

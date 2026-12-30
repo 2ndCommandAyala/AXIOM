@@ -1,5 +1,8 @@
 ; Emulator-only, polled ATA primary master. All callers run in ring 0
 ; with IF clear, after the Seed 10 shadow trial and user page teardown.
+%ifdef KEEP_LAB
+%define IO_BUF 0x117800
+%else
 %define PAY 0xd000
 %define SEAL 0xd200
 %define NEW 0xd400
@@ -8,6 +11,7 @@
 %define GEN 0xda00
 %define CHOICE 0xda08
 %define ENABLED 0xda10
+%endif
 %define ATA_DATA 0x1f0
 %define ATA_STATUS 0x1f7
 
@@ -139,8 +143,24 @@ put_sector:
     call media_check
     jc .bad
     lea eax,[r13-1]
+%ifdef KEEP_LAB
+    ; Only the two sectors at the verified end of this append-only log.
+    cmp eax,31
+    ja .bad
+    shr eax,1
+    cmp eax,[DONE44]
+    jne .bad
+    mov eax,0x117400
+    test r13b,1
+    jnz .target
+    add eax,512
+.target:
+    cmp eax,r14d
+    jne .bad
+%else
     cmp eax,3
     ja .bad
+%endif
 %ifdef PAUSE_LAB
     jmp .issue
 ; Distinct entry. The decision writer still cannot address sectors 5/6.
@@ -204,6 +224,9 @@ put_sector:
     stc
     ret
 
+%ifdef KEEP_LAB
+%include "x64/keep.inc"
+%else
 %ifdef STREAM_LAB
 %include "x64/stream.inc"
 %elifdef COLD_LAB
@@ -465,3 +488,4 @@ lab_marker db 'AXIOM29 DISPOSABLE QEMU ONLY'
 lab_marker db 'AXIOM11 DISPOSABLE QEMU ONLY'
 %endif
 times 512-($-lab_marker) db 0
+%endif

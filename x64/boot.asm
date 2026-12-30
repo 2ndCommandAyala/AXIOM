@@ -43,6 +43,19 @@ start:
     int 0x13
     jc disk_stop
 %endif
+%ifdef KEEP_LAB
+    ; Cylinder 1 head 0 sectors 1..8 -> dedicated supervisor RX page.
+    mov ax,0x1000
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0208
+    mov cx,0x0101
+    xor dx,dx
+    int 0x13
+    jc disk_stop
+    xor ax,ax
+    mov es,ax
+%endif
     jmp 0:entry
 disk_stop:
     mov ax,0x0e45
@@ -528,6 +541,10 @@ protected:
 %ifdef SELECT_LAB
     page 0xd000,1
     page 0xe000,1
+%ifdef KEEP_LAB
+    mov dword [PT+16*8],0x10001
+    page 0x117000,3
+%endif
 %endif
     page 0x115000,3
     page 0x116000,3
@@ -955,7 +972,11 @@ times 0x2400-($-$$) db 0
 %ifdef LISP_LAB
     incbin 'build/bootstrap.dat'
 %ifdef SELECT_LAB
+%ifdef KEEP_LAB
+    incbin 'build/keep.dat'
+%else
     incbin 'build/selection.dat'
+%endif
 %include "x64/select_screen.inc"
 %endif
 %endif
@@ -968,5 +989,12 @@ times 0x5400-($-$$) db 0
 section .workers
 times 1474560-0x4c00-($-$$) db 0
 %else
+%ifdef KEEP_LAB
+section .journal start=0xc400 vstart=0x10000
+%include "x64/vault.inc"
+times 4096-($-$$) db 0
+times 1474560-0x4800-($-$$) db 0
+%else
 times 1474560-($-$$) db 0
+%endif
 %endif

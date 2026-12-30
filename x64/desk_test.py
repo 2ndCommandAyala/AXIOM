@@ -60,7 +60,7 @@ class Console(Guest):
 
 
 @contextmanager
-def boot(blob=ORIGINAL):
+def boot(blob=ORIGINAL,*,scratch_disk=None):
     with TemporaryDirectory() as tmp:
         root=Path(tmp)
         qmp=root/'qmp'
@@ -77,6 +77,8 @@ def boot(blob=ORIGINAL):
         for env,flag in [('SEABIOS','-bios'),('QEMU_DATA','-L')]:
             if env in os.environ:
                 args.extend([flag,os.environ[env]])
+        if scratch_disk is not None:
+            scratch_disk.attach(root,args)
         with subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL) as p:
             try:
                 limit=monotonic()+5
