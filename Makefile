@@ -1372,3 +1372,25 @@ two97: ready97
 earlier97: ready97
 	python3 -B x64/device97.py > build/earlier97.jsonl
 	python3 -I workflows/window/earlier97.py build/earlier97.jsonl
+
+# Read-only comparison in second sealed review only.
+build/compare98.img: build/two97.img x64/boot.asm x64/recover82.inc x64/compare98.inc
+	nasm $(RETURN86_FLAGS) -DREVIEWER83=1 -DBRAKE93=1 -DCRITICAL88=1 -DCOMPARE98=1 -DJOURNAL88='"build/review93.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK98 = build/compare98.img workflows/window/pack98.py
+build/history98.img: $(PACK98) build/two97.img
+	python3 -I workflows/window/pack98.py two
+$(foreach c,$(CUTS97),build/$(c)98.img): build/%98.img: build/%97.img $(PACK98)
+	python3 -I workflows/window/pack98.py $*
+.PHONY: ready98
+ready98: ready97 build/history98.img $(foreach c,$(CUTS97),build/$(c)98.img)
+.PHONY: history98 regression98
+history98: ready98
+	python3 -B x64/history98_test.py > build/history98.jsonl
+	python3 -I workflows/window/audit98.py build/history98.jsonl
+	python3 -B x64/keyboard98.py > build/keyboard98.jsonl
+	python3 -I workflows/window/keyboard_audit98.py build/keyboard98.jsonl
+regression98: ready98
+	python3 -B x64/device98.py pairs > build/pairs98.jsonl
+	python3 -I workflows/window/pairs98.py build/pairs98.jsonl
+	python3 -B x64/device98.py earlier > build/earlier98.jsonl
+	python3 -I workflows/window/earlier98.py build/earlier98.jsonl

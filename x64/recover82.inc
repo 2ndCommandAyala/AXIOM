@@ -240,7 +240,11 @@ held83 db 'HOLD. No eligible partial review. F10 stops.',0
 partial84 db '   At boot: ',0
 of84 db '/4   Interrupted or restored: history unknown.',0
 %else
+%ifdef COMPARE98
+recorded83 db 'Already accepted. C compares sealed shifts. F10 stops.',0
+%else
 recorded83 db 'Already accepted. No further work. F10 stops.',0
+%endif
 held83 db 'HOLD. Incomplete work or acceptance. F10 stops.',0
 %endif
 setname83 db 'Set: ',0
@@ -250,9 +254,16 @@ offer83:
     mov byte [MODE77],4
     mov esi,ready83
     jmp screen77
+%ifdef COMPARE98
+%include "x64/compare98.inc"
+%endif
 keyboard83:
     cmp byte [MODE77],6
+%ifdef COMPARE98
+    je compare98
+%else
     je screen77.wait
+%endif
     cmp byte [MODE77],9
     je .answer
     cmp al,19
