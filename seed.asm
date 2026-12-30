@@ -13,7 +13,11 @@ start:
     cld
     sti
     mov bx, 0x7e00
+%ifdef LAB_JOURNAL
+    mov ax, 0x0211     ; 18 sectors including boot, end just below 0xa000
+%else
     mov ax, 0x020f
+%endif
     mov cx, 2
     xor dh, dh
     int 0x13
@@ -47,6 +51,10 @@ main:
     mov dx, 0x3fb
     mov al, 3
     out dx, al
+%ifdef LAB_JOURNAL
+    jmp journal_boot
+boot_ready:
+%endif
     mov si, banner
     call puts
 repl:
@@ -168,6 +176,10 @@ define:
     mov si, installed
     jmp report
 error:
+%ifdef LAB_JOURNAL
+    cmp byte [recovering], 0
+    jne replay_failed
+%endif
     ; No syntax/transport error may leave an approvable stale proposal.
     call discard_trial
     mov si, bad
@@ -418,7 +430,12 @@ getc:
 %include "guard.inc"
 %include "screen.inc"
 
+%ifdef LAB_JOURNAL
+%include "journal.inc"
+banner db 'AXIOM seed 2 / journal lab',0
+%else
 banner db 'AXIOM seed 1 / x86 serial',0
+%endif
 prompt db 13,10,'> ',0
 bad db 'ERR',0
 restored db 'RESTORED',0
@@ -434,5 +451,9 @@ scratch times 400 db 0
 candidate times 416 db 0
 slot_a times 416 db 0
 slot_b times 416 db 0
+%ifdef LAB_JOURNAL
+times 18*512-($-$$) db 0
+%else
 times 16*512-($-$$) db 0
+%endif
 times 1474560-($-$$) db 0

@@ -21,6 +21,9 @@ find_form:
 .found:
     ret
 forms:
+%ifdef LAB_JOURNAL
+    dw save_word,checkpoint, disk_word,disk_status
+%endif
     dw kw_def,define, kw_undo,undo, k_stage,stage_rule, k_activate,activate
     dw k_revert,revert, k_status,status, k_inspect,inspect, k_trace,trace
     dw k_quota,quota, k_shadow,shadow, k_policy,policy, 0
@@ -114,6 +117,10 @@ trace:
     call close
     call endline
 trace_show:
+%ifdef LAB_JOURNAL
+    cmp byte [recovering], 0
+    jne replay_result
+%endif
     call render_trace
     jmp repl
 render_trace:

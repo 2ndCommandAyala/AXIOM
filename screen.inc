@@ -120,7 +120,11 @@ ink db 0
 sample_in dw 0
 sample_out dw 0
 sample_id dw 0
+%ifdef LAB_JOURNAL
+heading db 'AXIOM  /  SEED 02                 RECOVERY LAB     /  SYNTHETIC QUEUE',0
+%else
 heading db 'AXIOM  /  SEED 01                 RUNTIME MONITOR  /  SYNTHETIC QUEUE',0
+%endif
 active_txt db 'LIVE       ',0
 staged_txt db 'STAGED     ',0
 prior_txt db 'ROLLBACK   ',0

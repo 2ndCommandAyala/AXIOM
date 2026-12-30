@@ -4,6 +4,10 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
+## Seed 2 · guest recovery after interrupted updates
+
+[Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
+
 ## Try the experiment
 
 On Linux, install NASM, Make, Python 3 and QEMU x86 with SeaBIOS and standard VGA firmware. Run `make test` with Python assertions enabled. The host runs the tests and boots a read-only floppy image. The guest has no host OS, network, external runtime or AI model. The reference image was built with NASM 3.01 and tested with QEMU 11.1.4. No physical device is required.
@@ -35,9 +39,5 @@ Use `(status)`, `(inspect)`, `(policy)` and `(trace)` to inspect the running sys
 ## Seed 0 · change a function without rebooting
 
 The original scratch console supports a single function and one rollback slot. Try `(defun step (x) (+ x 1))`, `(step 6)`, `(defun step (x) (* x 2))`, then `(rollback)`. This unguarded scratch function uses wrapping arithmetic and cannot modify the guarded queue slot. The initial milestone passed 148 checks across two boots.
-
-## Research boundaries
-
-Human-written rules only. A passing finite contract is not a general proof of safety. There is no memory isolation, authentication or durable guest state. The test harness replays saved rules on a fresh boot; the guest cannot yet recover independently. Use an emulator only. The next experiment is recovery after an interrupted update on disposable virtual storage. Protected execution, local inference, ARM hardware, robotics and federated public-service applications are future research, not deployed capabilities.
 
 Public research source. No open-source license has been granted.
