@@ -8,12 +8,19 @@ keys86 db 'D new  W learned  G direct  R resume  F4 manual AB  F9 menu  F10 stop
 %else
 keys86 db 'D new   V first   W second   R resume   F4 manual AB   F9 menu   F10 stop',0
 %endif
+%ifdef MENU96
+%include "x64/leave96.inc"
+%endif
 keyboard86:
     cmp al,0x44
     je F10_TARGET
 %ifdef BRAKE93
     cmp al,0x43
     je return86
+%ifdef MENU96
+    cmp byte [LEAVE96],0
+    jne parkKey96
+%endif
 %ifdef PAUSE94
     cmp byte [PAUSED94],1
     je pausedKey94
@@ -25,6 +32,14 @@ keyboard86:
     jbe screen77.continue86
 .control:
     call 0x13800
+%ifdef MENU96
+    ; An ambiguous Enter/F9 chord cannot start a new shift.
+    cmp byte [MODE77],3
+    jne .ok96
+    cmp byte [LEAVE96],0
+    jne F10_TARGET
+.ok96:
+%endif
     jmp screen77.continue86
 %else
     cmp al,0x43

@@ -24,8 +24,23 @@ poll93:
 %ifdef RUN95
     ; Leave P latched through both writes and the user return. Continue
     ; scanning for F10, which always overrides the recoverable pause.
+%ifdef MENU96
+    cmp al,0x43
+    je .menu
+%endif
     cmp al,25
     jne .skip
+%ifdef MENU96
+    jmp .role
+.menu:
+    cmp byte [0x100211],5
+    je .capture
+    cmp byte [0x100211],3
+    jne .skip
+.capture:
+    mov byte [0x100362],1
+.role:
+%endif
     cmp byte [0x100211],5
     je .remember
     cmp byte [0x100211],3

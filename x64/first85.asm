@@ -50,7 +50,9 @@ failed:
 .halt:
     hlt
     jmp .halt
-%ifdef SELECT95
+%ifdef SELECT96
+msg db 'AXIOM 96: BOOT REFUSED',0
+%elifdef SELECT95
 msg db 'AXIOM 95: BOOT REFUSED',0
 %elifdef SELECT94
 msg db 'AXIOM 94: BOOT REFUSED',0

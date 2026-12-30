@@ -1,6 +1,10 @@
 ; Supervisor only. P is a checkpoint between grants, not a timer
 ; interrupt. A paused session can never fall through to ordinary input.
 pause94:
+%ifdef MENU96
+    cmp byte [LEAVE96],0
+    jne park96
+%endif
 %ifdef RUN95
     mov byte [MODE77],0
     mov word [LATCH95],0
@@ -84,6 +88,10 @@ recheck94:
 ; Preserve the visible prefix and the original decision banner.
 ; Always distinguish a manual remainder from the initial proposal.
 legends94:
+%ifdef MENU96
+    cmp byte [LEAVE96],0
+    jne parkLegend96
+%endif
     cmp byte [PAUSED94],0
     jne .paused
     cmp byte [MODE77],5

@@ -1277,3 +1277,46 @@ run95: ready95
 	python3 -I workflows/window/budget95.py
 	python3 -B x64/run95_test.py > build/run95.jsonl
 	python3 -I workflows/window/audit95.py build/run95.jsonl
+
+# Only the dispatcher handles in-progress menu requests.
+build/work96.brake: x64/brake93.asm
+	nasm -DRUN95=1 -DMENU96=1 -f bin -Werror -o $@ $<
+build/work96.bin: build/work93.bin build/work96.brake
+	head -c 6144 $< > $@
+	cat build/work96.brake >> $@
+	test "$$(wc -c < $@)" = 8192
+build/work96.img: build/run95.img build/work96.bin x64/boot.asm x64/pause94.inc x64/run95.inc x64/leave96.inc x64/constrain77.inc x64/arrival80.inc x64/return86.inc x64/recover82.inc
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DBRAKE93=1 -DPAUSE94=1 -DRUN95=1 -DMENU96=1 -DCRITICAL88=1 -DJOURNAL88='"build/work96.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK96 = workflows/window/pack96.py workflows/window/layout85.py build/work96.img build/run95.img
+build/slots96.dat: $(PACK96)
+	python3 -I workflows/window/pack96.py table
+build/menu96.bin: build/slots96.dat x64/menu85.asm x64/check85.inc
+	nasm -DSELECT96=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first96.bin: build/menu96.bin x64/first85.asm x64/check85.inc $(PACK96)
+	crc=$$(python3 -I workflows/window/pack96.py menu-crc) && nasm -DSELECT96=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/leave96.img: build/first96.bin build/menu96.bin $(PACK96)
+	python3 -I workflows/window/pack96.py image
+.PHONY: ready96
+ready96: ready95 build/leave96.img
+.PHONY: leave96
+leave96: ready96
+	python3 -B x64/leave96_test.py > build/leave96.jsonl
+	python3 -I workflows/window/audit96.py build/leave96.jsonl
+
+# Independent second candidate. Keep the signed first image and tests.
+PAIR96 = workflows/window/pair96.py workflows/window/split96.py
+build/paired96.c: build/journal93.c $(PAIR96)
+	python3 -I workflows/window/pair96.py journal
+build/pair96.bin: build/paired96.c build/prefix88.bin x64/witness92.h x64/journal82.ld
+	$(CC) $(WS63_CFLAGS) -Ix64 -DSET83=1 -DPREVIEW90=1 -DADVICE89=1 -c $< -o $@.o
+	$(LD) -T x64/journal82.ld -o $@.elf $@.o build/prefix88.o
+	objcopy -O binary -j .text $@.elf $@
+build/paired96.img: build/leave96.img build/pair96.bin $(PAIR96)
+	python3 -I workflows/window/pair96.py image
+.PHONY: paired-ready96
+paired-ready96: ready96 build/paired96.img
+	python3 -I workflows/window/pair96.py matrix
+.PHONY: paired96
+paired96: paired-ready96
+	python3 -B x64/paired96_test.py > build/paired96.jsonl
+	python3 -I workflows/window/paired_audit96.py build/paired96.jsonl

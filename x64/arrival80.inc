@@ -270,8 +270,17 @@ advance80:
 grant80:
 %ifdef RUN95
     call 0x13800
+%ifdef MENU96
+    cmp byte [UNIT80],0
+    jne .continue96
+    cmp byte [LEAVE96],0
+    jne F10_TARGET
+    jmp .clear
+.continue96:
+%else
     cmp byte [UNIT80],0
     je .clear
+%endif
     cmp byte [LATCH95],0
     jne pause94
 %else

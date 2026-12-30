@@ -146,8 +146,17 @@ drain82:
     jmp notice77
 
 finished82:
+%ifdef MENU96
+    call 0x13800
+    cmp byte [LEAVE96],0
+    jne park96
+%endif
     mov esi,complete82
 seal82:
+%ifdef MENU96
+    ; Refusal, timeout and other unresolved states take precedence.
+    mov byte [LEAVE96],0
+%endif
 %ifdef RUN95
     mov word [LATCH95],0
     mov byte [LEFT95],0
