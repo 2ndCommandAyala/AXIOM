@@ -153,6 +153,7 @@ exit47:
 .end:
     ret
 
+%ifndef WORKSPACE63
 report47:
     call clear43
     call blank46
@@ -193,3 +194,4 @@ late47 db 'Return refused: expired or inconsistent timer.',0
 phase47 db 'Stage: ',0
 count47 db ' of 5     Timer limit in ticks: ',0
 nothing47 db 'No startup result released. No journal write.',0
+%endif

@@ -55,7 +55,9 @@
 %endif
 ; Keep the pre-Seed 8 diagnostic images byte-stable. New workers must
 ; prime the PIT and tear down even a partially staged dispatch.
-%ifdef RULE_TASK
+%ifdef WORKSPACE63
+%define GUARDED_DISPATCH 1
+%elifdef RULE_TASK
 %define GUARDED_DISPATCH 1
 %elifdef OBS_TASK
 %define GUARDED_DISPATCH 1
@@ -366,6 +368,9 @@ record_frame:
     jne fail_task
     test dword [EVENT+32],0x3000
     jnz fail_task
+%ifdef WORKSPACE63
+    jmp finish63
+%endif
 %ifdef TIMER_TASK
     cmp qword [EVENT],40
     je timed_out
@@ -549,6 +554,14 @@ task_log:
     jmp park
 %ifdef GUARDED_DISPATCH
 revoke_user:
+%ifdef WORKSPACE63
+    page DATA63,3
+    call flush
+    mov edi,DATA63
+    mov ecx,512
+    xor eax,eax
+    rep stosq
+%endif
 %ifdef LISP_LAB
     call close_lisp
 %endif
@@ -599,7 +612,11 @@ fail_task:
 %endif
 %endif
 %endif
-%ifdef DESK_LAB
+%ifdef WORKSPACE63
+    mov edi,2
+    xor esi,esi
+    jmp console63
+%elifdef DESK_LAB
     jmp desk_halt
 %endif
     mov rdi,invalid_text

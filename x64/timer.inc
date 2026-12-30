@@ -27,6 +27,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
+%ifdef WORKSPACE63
+    jmp start63
+%endif
 %ifdef OBS_TASK
 %ifdef PAUSE_LAB
     call operator_gate
@@ -238,8 +241,13 @@ receipt_frame:
 receipt_want dq 0x13225
 receipt_ok db 'USER MATCH VECTOR=',0
 %endif
+%ifdef WORKSPACE63
+%include "x64/workspace.inc"
+%endif
 worker_a:
-%ifdef LISP_LAB
+%ifdef WORKSPACE63
+%include "x64/plan63.inc"
+%elifdef LISP_LAB
 %ifdef TEST_CLOCK_SPIN
     cmp edi,TEST_CLOCK_SPIN
     je $

@@ -698,3 +698,19 @@ build/check62.img: x64/boot.asm build/check62.bin
 .PHONY: batch62
 batch62: build/batch62.img build/accept62.img build/check62.img build/check62.so build/reconcile.img build/reconcile.so build/keeper.img build/desk.img
 	python3 -u x64/batch62_test.py
+
+# Seed 63: selected fictional snapshot -> one-use metadata projection.
+build/check62.bin build/reconcile.bin: x64/ata_read.h
+WS63_FLAGS := -DRECONCILE61=1 -DUSER_TASK=1 -DTIMER_TASK=1 -DDESK_LAB=1 -DCLOCK_LAB=1 -DWORKSPACE63=1
+WS63_CFLAGS = $(RECEIPT_CFLAGS) -fno-pie -fno-asynchronous-unwind-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone
+build/workspace.bin: x64/workspace.c x64/ata_read.h workflows/workspace/view.c x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c x64/workspace.c -o build/workspace.o
+	$(CC) $(WS63_CFLAGS) -c workflows/workspace/view.c -o build/view63.o
+	$(LD) -T x64/reconcile.ld -o build/workspace.elf build/workspace.o build/view63.o
+	objcopy -O binary -j .text build/workspace.elf $@
+build/workspace.img: x64/boot.asm x64/task.inc x64/timer.inc x64/workspace.inc x64/clock.inc x64/plan63.inc build/workspace.bin
+	nasm $(WS63_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: workspace63
+workspace63: build/workspace.img build/desk.img
+	python3 -u x64/workspace_test.py

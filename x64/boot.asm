@@ -581,11 +581,16 @@ protected:
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001
     page 0xb8000,0x1b
+%ifdef WORKSPACE63
+    page 0x114000,3
+    page 0x115000,3
+%else
 %assign addr61 0x110000
 %rep 68
     page addr61,3
 %assign addr61 addr61+4096
 %endrep
+%endif
 %endif
 %ifdef LISP_LAB
 %ifdef DESK_LAB
@@ -1059,7 +1064,9 @@ contract:
 %endif
 times 0x2400-($-$$) db 0
 %ifdef RECONCILE61
-%ifdef BATCH62
+%ifdef WORKSPACE63
+    incbin 'build/workspace.bin'
+%elifdef BATCH62
     incbin 'build/check62.bin'
 %else
     incbin 'build/reconcile.bin'
