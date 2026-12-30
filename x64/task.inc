@@ -569,6 +569,9 @@ fail_task:
 %endif
 %endif
 %endif
+%ifdef DESK_LAB
+    jmp desk_halt
+%endif
     mov rdi,invalid_text
     call puts64
     jmp park

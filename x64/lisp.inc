@@ -17,6 +17,9 @@ obs_clear:
     mov qword [LSIG],0
     ret
 obs_read:
+%ifdef DESK_LAB
+    call desk_start
+%endif
     mov edi,BUILDS
     mov ecx,1024
     xor eax,eax
@@ -61,6 +64,12 @@ obs_stage:
     add esi,BUILDS
 .code:
     movzx ecx,word [rsi]
+%ifdef DESK_LAB
+    test ecx,ecx
+    jz fail_task
+    cmp ecx,640
+    ja fail_task
+%endif
     mov [LREAD],cx
     cmp esi,LBOOT
     jne .generated
@@ -146,12 +155,27 @@ obs_finish:
     mov esi,EVENT
     mov ecx,16
     rep movsq
+%ifdef DESK_LAB
+    cmp qword [EVENT],40
+    jne .check_proof
+    cmp dword [INPUT],5
+    je desk_timeout
+    jmp desk_compile_timeout
+.check_proof:
+%endif
     cmp byte [PROOF],1
     jne fail_task
     mov rcx,[EVENT+56]
     mov eax,[INPUT]
     cmp eax,5
     je .result
+%ifdef DESK_LAB
+    cmp eax,3
+    jne .check_length
+    test rcx,rcx
+    jz desk_syntax
+.check_length:
+%endif
     test rcx,rcx
     jz fail_task
     cmp rcx,640
@@ -196,7 +220,11 @@ obs_finish:
     call obs_clear
     cmp dword [INPUT],2
     jne .next
+%ifdef DESK_LAB
+    jmp desk_ready
+%else
     call read_program
+%endif
 .next:
     inc dword [INPUT]
     page UTEXT,3
@@ -204,10 +232,17 @@ obs_finish:
     call flush
     jmp launch_user
 .result:
+%ifdef DESK_LAB
+    test rcx,rcx
+    jz desk_runtime
+%endif
     mov rax,rcx
     shr rax,32
     cmp rax,1
     jne fail_task
+%ifdef DESK_LAB
+    jmp desk_value
+%else
     mov [LSIG],rcx
     mov edi,answer
     call puts64
@@ -261,6 +296,11 @@ read_program:
     mov dx,0x3f8
     in al,dx
     ret
+%endif
 vm_return db 'USER VM VECTOR=',0
+%ifdef DESK_LAB
+%include "x64/desk.inc"
+%else
 built db 'B1=B2=B3 PROGRAM?',13,10,0
 answer db 'VALUE ',0
+%endif

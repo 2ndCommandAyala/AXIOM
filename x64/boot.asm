@@ -78,6 +78,26 @@ entry:
     mov ds,ax
     mov es,ax
     cld
+%ifdef DESK_LAB
+    mov ax,3
+    int 0x10
+    mov ax,0x0100
+    mov cx,0x2000              ; software caret
+    int 0x10
+    cli
+    cld
+    xor ax,ax
+    mov ds,ax
+    mov es,ax
+    cmp byte [0x449],3
+    jne disk_stop
+    cmp word [0x44a],80
+    jne disk_stop
+    cmp byte [0x462],0
+    jne disk_stop
+    cmp word [0x463],0x3d4
+    jne disk_stop
+%else
     mov dx,0x3fb
     mov al,0x80
     out dx,al
@@ -90,6 +110,7 @@ entry:
     mov dx,0x3fb
     mov al,3
     out dx,al
+%endif
     mov si,hello
     call tx16
 
@@ -340,6 +361,9 @@ stop16:
     hlt
     jmp .hang
 tx16:
+%ifdef DESK_LAB
+    ret
+%else
     lodsb
     test al,al
     jz .done
@@ -355,6 +379,7 @@ tx16:
     jmp tx16
 .done:
     ret
+%endif
 %ifdef USER_TASK
 %ifdef TIMER_TASK
 %ifdef MAIL_TASK
@@ -490,6 +515,9 @@ protected:
     page 0x1f000,3
     page 0x100000,3
 %ifdef LISP_LAB
+%ifdef DESK_LAB
+    page 0xb8000,0x1b          ; supervisor RW, NX, uncached VGA page zero
+%endif
     page 0xc000,1
     page 0x115000,3
     page 0x116000,3
@@ -748,6 +776,9 @@ fault:
     cmp qword [rsp+24],0x33
     je user_denied
 %endif
+%ifdef DESK_LAB
+    jmp desk_halt
+%endif
     mov rdi,fault_tag
     call puts64
     mov rax,[rsp]
@@ -792,6 +823,9 @@ puts64:
 .done:
     ret
 put64:
+%ifdef DESK_LAB
+    ret
+%else
     mov ah,al
     mov dx,0x3fd
 .wait:
@@ -802,6 +836,7 @@ put64:
     mov dx,0x3f8
     out dx,al
     ret
+%endif
 %ifdef LIBRARY_LAB
 %include "x64/library.inc"
 %endif

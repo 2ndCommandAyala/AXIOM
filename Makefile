@@ -466,3 +466,10 @@ lisp-check: build/lisp.img
 	python3 x64/lisp_test.py --check
 lisp: build/lisp.img
 	python3 x64/lisp_test.py
+
+# Standalone PS/2 + VGA exercise; no serial port or writable disk.
+build/desk.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc x64/desk.inc build/lisp.bin build/bootstrap.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: desk
+desk: build/desk.img
+	python3 x64/desk_test.py
