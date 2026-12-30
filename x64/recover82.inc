@@ -11,6 +11,18 @@ open82:
     mov [0x10023c],al
     test eax,eax
     jz fail82
+%ifdef SET83
+    cmp eax,6
+    je known83
+    mov esi,held83
+    cmp eax,7
+    je seal82
+%ifdef REVIEWER83
+    cmp eax,5
+    je offer83
+    jmp fail82
+%endif
+%endif
     mov esi,idle77
     cmp eax,1
     je notice77
@@ -120,6 +132,9 @@ drain82:
     je stop77
     test al,0x80
     jnz drain82
+%ifdef REVIEWER83
+    jmp offer83
+%endif
     cmp byte [MODE77],1
     jne locked82
     mov esi,cancel77
@@ -139,6 +154,16 @@ fail82:
     mov esi,refuse82
     jmp seal82
 badge82:
+%ifdef SET83
+    mov edi,0xb8000+1760
+    mov esi,setname83
+    call paint77
+    mov esi,0x114000
+    call paint77
+    mov edi,0xb8000+1440
+    mov esi,local83
+    jmp paint77
+%endif
     mov edi,0xb8000+1440
     mov esi,media82
     cmp byte [0x10023f],0
@@ -164,3 +189,40 @@ budget82 db 'Budget exhausted. No new intent or grant. F10 stops.',0
 media82 db 'Single disposable pair   /   No delivery',0
 restarted82 db 'Restarted   /   Completed grants retained   /   No delivery',0
 manualtext82 db 'Manual AB remainder   /   Timings may change   /   No delivery',0
+%ifdef SET83
+known83:
+    mov esi,recorded83
+    jmp seal82
+recorded83 db 'Already accepted. No further work. F10 stops.',0
+held83 db 'HOLD. Incomplete work or acceptance. F10 stops.',0
+setname83 db 'Set: ',0
+local83 db 'One synthetic shift   /   No delivery',0
+%ifdef REVIEWER83
+offer83:
+    mov byte [MODE77],4
+    mov esi,ready83
+    jmp screen77
+keyboard83:
+    cmp byte [MODE77],6
+    je screen77.wait
+    cmp byte [MODE77],9
+    je .answer
+    cmp al,19
+    jne screen77.wait
+    mov byte [MODE77],9
+    mov esi,ask83
+    jmp screen77
+.answer:
+    cmp al,21
+    jne offer83
+    mov edi,5
+    call 0x12000
+    test eax,eax
+    jz fail82
+    mov esi,accepted83
+    jmp seal82
+ready83 db 'Verified shift. R reviews local acceptance. F10 stops.',0
+ask83 db 'Accept this complete set locally? Y confirms. Esc cancels.',0
+accepted83 db 'Accepted locally. No delivery. F10 stops.',0
+%endif
+%endif

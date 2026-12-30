@@ -252,11 +252,15 @@ checker77: incbin 'build/gate77.bin'
 %endif
 
 launch77:
+%ifdef REVIEWER83
+    jmp stop77
+%else
     mov esp,STACK_TOP
     page UTEXT,3
     page USTACK,3
     call flush
     jmp launch_user
+%endif
 
 notice77:
     mov byte [MODE77],0
@@ -341,6 +345,9 @@ screen77:
     jnz .wait
     cmp al,0x44
     je stop77
+%ifdef REVIEWER83
+    jmp keyboard83
+%endif
 %ifdef WORK78
 %ifdef JOURNAL82
     cmp byte [MODE77],6
@@ -509,7 +516,11 @@ count79:
 pending79 db 'Proposal',0
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef JOURNAL82
+%ifdef REVIEWER83
+title77 db 'AXIOM   /   LOCAL ACCEPTANCE ONLY                        SEED 83',0
+%elifdef SET83
+title77 db 'AXIOM   /   DISPATCH ONLY                                SEED 83',0
+%elifdef JOURNAL82
 title77 db 'AXIOM   /   INTERRUPTED INCIDENT REVIEW                  SEED 82',0
 %elifdef REVIEW81
 title77 db 'AXIOM   /   PROTECTED INCIDENT REVIEW                    SEED 81',0
@@ -544,7 +555,9 @@ stopped77 db 'STOPPED. Cold boot required.',0
 %ifdef WORK78
 %ifdef REPLACE79
 %ifdef ARRIVAL80
-%ifdef JOURNAL82
+%ifdef REVIEWER83
+key77 db 'R review   Y confirm   Esc cancel   F10 stop',0
+%elifdef JOURNAL82
 key77 db 'D new   V first   W second   R resume   F4 manual AB   F10 stop',0
 %else
 key77 db 'D shift   V first   W second   X mixed   F4 restore   F10 stop',0
@@ -558,4 +571,8 @@ key77 db 'D enter pair   V propose   F4 restore   F10 stop',0
 %else
 key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
 %endif
+%ifdef REVIEWER83
+controls77 db 'Local record only   /   No model, dispatch or delivery',0
+%else
 controls77 db 'C harmful   M malformed   S short   T timeout   /   simulation only',0
+%endif

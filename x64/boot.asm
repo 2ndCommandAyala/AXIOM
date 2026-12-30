@@ -571,7 +571,9 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
-%ifdef JOURNAL82
+%ifdef SET83
+hello db 'AXIOM 83 / BIOS',13,10,0
+%elifdef JOURNAL82
 hello db 'AXIOM 82 / BIOS',13,10,0
 %elifdef REVIEW81
 hello db 'AXIOM 81 / BIOS',13,10,0
@@ -1306,7 +1308,13 @@ section .incident start=0xa000 vstart=0x10000
 %ifdef JOURNAL82
 %include "x64/recover82.inc"
 times 0x2400-($-$$) db 0
+%ifdef REVIEWER83
+incbin 'build/accept83.bin'
+%elifdef SET83
+incbin 'build/dispatch83.bin'
+%else
 incbin 'build/journal82.bin'
+%endif
 times 0x4400-($-$$) db 0
 %else
 times 8192-($-$$) db 0

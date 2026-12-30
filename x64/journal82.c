@@ -11,6 +11,9 @@ enum { N=2, FRONT=3, UNITS=4, TRIES=5, INDEX=6, FIRST=7, LAST=8, LEVEL=10,
 #define LIVE ((byte *)0x1002a0)
 #define RAM ((byte *)0x100000)
 typedef struct {
+#ifdef SET83
+    byte label[9]; /* first in the supervisor cache for local inspection */
+#endif
     byte wire[MAX][512],io[512],sector[512],s[WIDTH],order[10];
     unsigned used,manual,cut;
 } Book;
@@ -39,15 +42,31 @@ static int blank(const byte *d)
 }
 static int medium(unsigned unit)
 {
+#ifdef SET83
+    if(unit>3) return 0;
+    const char *id=unit==0?"AXIOM83-BASE-0000001":unit==2?"AXIOM83-KEEP-0000001":
+                   unit==1?"AXIOM83-DESK-0000001":"AXIOM83-COPY-0000001";
+#else
     if(unit!=0 && unit!=2) return 0;
     const char *id=unit==0?"AXIOM82-BASE-0000001":"AXIOM82-KEEP-0000001";
+#endif
     byte *buf=B->io;
     if(!read_sector(unit,0,1,buf) || buf[120] || buf[121]!=8 || buf[122] || buf[123]) return 0;
     for(unsigned i=0;i<20;i++) if(buf[20+(i^1)]!=id[i]) return 0;
     for(unsigned i=0;i<40;i++) if(buf[54+(i^1)]!=(i<13?"QEMU HARDDISK"[i]:' ')) return 0;
     if(!read_sector(unit,0,0,buf)) return 0;
+#ifdef SET83
+    for(unsigned i=0;i<512;i++) {
+        if(i>=44 && i<52) {
+            if(!((buf[i]>='0' && buf[i]<='9') || (buf[i]>='A' && buf[i]<='F'))) return 0;
+        } else if(buf[i]!=(i<20?id[i]:i<44?" DISPOSABLE QEMU ONLY 83"[i-20]:0)) return 0;
+    }
+    if(!B->label[0] && !unit) copy(B->label,buf+44,8);
+    if(!equal(buf+44,B->label,8)) return 0;
+#else
     for(unsigned i=0;i<512;i++)
         if(buf[i]!=(i<20?id[i]:i<44?" DISPOSABLE QEMU ONLY 82"[i-20]:0)) return 0;
+#endif
     return 1;
 }
 static int scan(int initial)
@@ -152,7 +171,12 @@ static void encode(void)
 {
     byte *s=B->sector;
     clear(s,512);
+#ifdef SET83
+    copy(s,(const byte *)"AX83LOG1",8);
+    copy(s+192,B->label,8);
+#else
     copy(s,(const byte *)"AX82LOG1",8);
+#endif
     s[8]=B->used+1; s[9]=B->manual; s[10]=X[INDEX]; s[11]=X[UNITS];
     copy(s+12,B->order,10);
     copy(s+24,X,WIDTH);
@@ -188,9 +212,19 @@ static int recover(void)
 /* The drill build parks after a verified sector, before any later step. */
 static int write_one(unsigned u,unsigned lba)
 {
+#ifdef REVIEWER83
+    if((u!=1 && u!=3) || lba>2) return 0;
+#elif defined(SET83)
+    if(u!=0 && u!=2) return 0;
+#endif
     if(lba<1 || lba>MAX || !medium(u) || !read_sector(u,lba,0,B->io) || !blank(B->io)) return 0;
+#ifdef REVIEWER83
+    unsigned port=u==3?0x170:0x1f0;
+    out(port+6,0xf0);
+#else
     unsigned port=u?0x170:0x1f0;
     out(port+6,0xe0);
+#endif
     for(unsigned i=0;i<4;i++) (void)in(port+0x206);
     if(!ready(port,0)) return 0;
     out(port+2,1); out(port+3,lba); out(port+4,0); out(port+5,0); out(port+7,0x30);
@@ -209,14 +243,28 @@ static int write_one(unsigned u,unsigned lba)
     return 1;
 }
 
+#ifdef SET83
+#include "review83.h"
+#endif
+
 __attribute__((section(".text.entry")))
 unsigned journal82(unsigned op,unsigned cut)
 {
     if(!op) {
         unsigned status=recover();
         B->cut=cut;
+#ifdef SET83
+        return open83(status);
+#else
         return status;
+#endif
     }
+#ifdef REVIEWER83
+    return op==5 ? accept83() : 0;
+#else
+#ifdef SET83
+    if(progress83(0)!=0) return 0;
+#endif
     if(!scan(0)) return 0;
     if(op==3 || op==4) {
         if(!B->used || B->used%2 || X[0]!=1 || !equal(X,LIVE,WIDTH)) return 0;
@@ -238,5 +286,9 @@ unsigned journal82(unsigned op,unsigned cut)
     if(!write_one(0,lba) || !write_one(2,lba)) return 0;
     copy(B->wire[B->used],B->sector,512);
     B->used++;
+#ifdef SET83
+    if(progress83(0)!=0) return 0;
+#endif
     return scan(0);
+#endif
 }

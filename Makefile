@@ -982,3 +982,21 @@ build/cut82_%.img: $(JOURNAL82_FILES)
 recover82: build/recover82.img build/cut82_5.img build/cut82_6.img build/cut82_7.img build/cut82_8.img build/desk.img build/triage.so
 	python3 -B x64/recover82_test.py > build/recover82.jsonl
 	python3 -I workflows/window/audit82.py build/recover82.jsonl
+
+SET83_FILES = build/recover82.img x64/journal82.c x64/ata_read.h x64/review83.h x64/journal82.ld workflows/window/prefix81.c
+build/dispatch83.bin build/accept83.bin: $(SET83_FILES)
+	$(CC) $(WS63_CFLAGS) -DSET83=1 $(if $(filter build/accept83.bin,$@),-DREVIEWER83=1) -c x64/journal82.c -o $@.o
+	$(CC) $(WS63_CFLAGS) -c workflows/window/prefix81.c -o $@.guard.o
+	$(LD) -T x64/journal82.ld -o $@.elf $@.o $@.guard.o
+	objcopy -O binary -j .text $@.elf $@
+build/dispatch83.img: build/dispatch83.bin
+	nasm $(JOURNAL82_FLAGS) -DSET83=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/accept83.img: build/accept83.bin
+	nasm $(JOURNAL82_FLAGS) -DSET83=1 -DREVIEWER83=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/park83_%.img: build/accept83.bin
+	nasm $(JOURNAL82_FLAGS) -DSET83=1 -DREVIEWER83=1 -DCUT82=$* -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: accept83
+accept83: build/dispatch83.img build/accept83.img build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img build/desk.img build/triage.so
+	python3 -I workflows/window/preflight83.py
+	python3 -B x64/accept83_test.py > build/accept83.jsonl
+	python3 -I workflows/window/audit83.py build/accept83.jsonl
