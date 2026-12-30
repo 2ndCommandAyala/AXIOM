@@ -27,6 +27,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
+%ifdef CONSTRAIN77
+    jmp start77
+%endif
 %ifdef WORKSPACE63
     jmp start63
 %endif

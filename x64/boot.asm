@@ -547,7 +547,11 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
+%ifdef CONSTRAIN77
+hello db 'AXIOM 77 / BIOS',13,10,0
+%else
 hello db 'AXIOM 06 / BIOS',13,10,0
+%endif
 %endif
 %endif
 %else
@@ -605,6 +609,9 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef CONSTRAIN77
+    page 0xb8000,0x1b
+%endif
 %ifdef RECONCILE61
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001

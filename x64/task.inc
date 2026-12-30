@@ -55,7 +55,9 @@
 %endif
 ; Keep the pre-Seed 8 diagnostic images byte-stable. New workers must
 ; prime the PIT and tear down even a partially staged dispatch.
-%ifdef WORKSPACE63
+%ifdef CONSTRAIN77
+%define GUARDED_DISPATCH 1
+%elifdef WORKSPACE63
 %define GUARDED_DISPATCH 1
 %elifdef RULE_TASK
 %define GUARDED_DISPATCH 1
@@ -98,10 +100,17 @@
     mov qword [SPTE],0
     call flush
 %endmacro
+%ifdef CONSTRAIN77
+%include "x64/constrain77.inc"
+%endif
 launch_user:
     ; Both fresh pages and unused space start zero. Copy under NX.
     call wipe
     mov edi,UTEXT
+%ifdef CONSTRAIN77
+    call select77
+    jmp .copy
+%endif
 %ifdef FLOW_LAB
     cmp dword [INPUT],6
     jb .ordinary_vm
@@ -327,10 +336,20 @@ user_denied:
 record_frame:
 %ifdef TIMER_TASK
     mov [EVENT+112],r15
+%ifdef CONSTRAIN77
+    mov al,0x0a
+    out 0x20,al
+    in al,0x20
+    and al,1
+    mov [LATE77],al
+%endif
 %ifdef CLOCK_LAB
     call exit47
 %endif
     call timer_stop
+%ifdef CONSTRAIN77
+    call capture77
+%endif
     mov rax,[USTACK]
     mov [EVENT+120],rax
 %ifdef OBS_TASK
@@ -368,6 +387,9 @@ record_frame:
     jne fail_task
     test dword [EVENT+32],0x3000
     jnz fail_task
+%ifdef CONSTRAIN77
+    jmp finish77
+%endif
 %ifdef WORKSPACE63
     jmp finish63
 %endif

@@ -1,0 +1,355 @@
+; One supervisor, one disposable proposer, two separate timed user tasks.
+; Only the first 1024 stack bytes of the proposer cross the boundary.
+%define LATE77  0x100210
+%define MODE77  0x100211
+%define NEXT77  0x100212
+%define TRACE77 0x100214
+%define ACTIVE77 0x100218
+%define COUNT77 0x10021c
+%define BAD77   0x100220
+%define ENTER77 0x100224
+%define MODEL77 0x100228
+%define CHOICE77 0x10022c
+%define TABLE77 0x100400
+%define PENDING77 0x100800
+
+start77:
+    cld
+    xor eax,eax
+    mov edi,LATE77
+    mov ecx,(0x101000-LATE77)/8
+    rep stosq
+    call revoke_user
+    mov esi,idle77
+    jmp notice77
+
+; Source pages copied by launch_user, not execution addresses.
+select77:
+    movzx eax,byte [CURRENT]
+    cmp al,2
+    je .model
+    movzx edx,byte [NEXT77]
+    add al,'A'
+    mov [ENTER77+rdx],al
+    cmp al,'A'
+    jne .b
+    mov esi,a77
+    mov ecx,b77-a77
+    ret
+.b: mov esi,b77
+    mov ecx,model77-b77
+    ret
+.model:
+    inc dword [MODEL77]
+    mov esi,model77
+    mov ecx,end77-model77
+    ret
+a77:
+    mov eax,'A'
+    int 32
+    ud2
+b77:
+    mov eax,'B'
+    int 32
+    ud2
+model77:
+    ; Fixed inference topology with three learned signed thresholds.
+    ; This user page has no reference to the supervisor policy or checker.
+    cmp edi,4
+    jne .run
+.spin:
+    jmp .spin
+.run:
+    xor ecx,ecx
+.loop:
+    mov eax,ecx
+    shr eax,8
+    inc eax                     ; a
+    mov ebx,ecx
+    shr ebx,6
+    and ebx,3
+    inc ebx                     ; b
+    mov edx,ecx
+    shr edx,3
+    and edx,7
+    inc edx
+    sub edx,eax
+    sub edx,ebx                 ; slack A if last
+    mov esi,ecx
+    and esi,7
+    inc esi
+    sub esi,ebx                 ; slack B if first
+    xor r8d,r8d
+    cmp dl,[rel .limits]
+    jle .emit
+    mov r9d,esi
+    sub r9d,eax
+    cmp r9b,[rel .limits+1]
+    jg .emit
+    cmp sil,[rel .limits+2]
+    setg r8b
+.emit:
+    mov [USTACK+rcx],r8b
+    inc ecx
+    cmp ecx,1024
+    jb .loop
+    cmp edi,1
+    jne .next
+    mov byte [USTACK+1022],1    ; fewer misses, more harm
+.next:
+    cmp edi,2
+    jne .length
+    mov byte [USTACK+1023],255
+.length:
+    mov eax,1024
+    cmp edi,3
+    jne .return
+    dec eax
+.return:
+    int 32
+    ud2
+.limits: incbin 'build/tree77.dat'
+end77:
+    times -(((end77-model77)>4096)&1) db 0
+
+capture77:
+    cmp byte [CURRENT],2
+    jne .done
+    mov edi,PENDING77
+    mov esi,USTACK
+    mov ecx,128
+    rep movsq
+.done:
+    ret
+
+; Called only after the task pages and their user permissions are gone.
+finish77:
+    cmp byte [CURRENT],2
+    je .proposal
+    cmp byte [LATE77],0
+    jne stop77
+    cmp qword [EVENT],32
+    jne stop77
+    cmp qword [EVENT+40],UTOP
+    jne stop77
+    movzx edx,byte [NEXT77]
+    movzx eax,byte [ENTER77+rdx]
+    cmp [EVENT+56],rax
+    jne stop77
+    mov [TRACE77+rdx],al
+    ; Preserve both hardware return frames in chronological order.
+    mov edi,HISTORY
+    shl edx,7
+    add edi,edx
+    mov esi,EVENT
+    mov ecx,16
+    rep movsq
+    inc dword [COUNT77]
+    test edx,edx
+    jnz .both
+    mov byte [NEXT77],1
+    xor byte [CURRENT],1
+    jmp launch77
+.both:
+    mov esi,ran77
+    jmp notice77
+.proposal:
+    cmp byte [LATE77],0
+    jne .late
+    cmp qword [EVENT],32
+    jne .late
+    cmp qword [EVENT+40],UTOP
+    jne .invalid
+    cmp qword [EVENT+56],1024
+    jne .invalid
+    mov edi,PENDING77
+    mov esi,1024
+    call checker77
+    mov [BAD77],eax
+    test eax,eax
+    jnz .bad
+    ; Reject a queued confirmation rather than reusing operator input.
+    in al,0x64
+    test al,1
+    jz .review
+    in al,0x60
+    test al,0x80
+    jz .bad
+.review:
+    mov byte [MODE77],1
+    mov esi,ask77
+    jmp screen77
+.late:
+    mov esi,timed77
+    jmp notice77
+.invalid:
+    mov esi,short77
+    jmp notice77
+.bad:
+    mov esi,unsafe77
+    jmp notice77
+checker77: incbin 'build/gate77.bin'
+
+launch77:
+    mov esp,STACK_TOP
+    page UTEXT,3
+    page USTACK,3
+    call flush
+    jmp launch_user
+
+notice77:
+    mov byte [MODE77],0
+    mov edi,PENDING77
+    xor eax,eax
+    mov ecx,128
+    rep stosq
+screen77:
+    mov ebx,esi
+    mov edi,0xb8000
+    mov ax,0x0720
+    mov ecx,2000
+    rep stosw
+    mov esi,title77
+    mov edi,0xb8000+160
+    call paint77
+    mov esi,ebx
+    mov edi,0xb8000+480
+    call paint77
+    mov esi,baseline77
+    cmp byte [ACTIVE77],0
+    je .policy
+    mov esi,learned77
+.policy:
+    mov edi,0xb8000+800
+    call paint77
+    mov esi,last77
+    mov edi,0xb8000+1120
+    call paint77
+    mov esi,TRACE77
+    call paint77
+    mov esi,key77
+    mov edi,0xb8000+1600
+    call paint77
+    mov esi,controls77
+    mov edi,0xb8000+1920
+    call paint77
+    cmp byte [MODE77],2
+    je park
+    ; Only keyboard events grant a decision. No UART or host verdict.
+.wait:
+    in al,0x64
+    test al,1
+    jz .wait
+    in al,0x60
+    test al,0x80
+    jnz .wait
+    cmp al,0x44
+    je stop77
+    cmp al,0x3e
+    je rollback77
+    cmp byte [MODE77],1
+    je .review
+    cmp al,32                   ; D: a=1 b=1 da=4 db=1
+    je .run
+    cmp al,33                   ; F: a=4 b=4 da=8 db=7
+    je .control
+    xor edi,edi
+    cmp al,47                   ; V
+    je .propose
+    inc edi
+    cmp al,46                   ; C
+    je .propose
+    inc edi
+    cmp al,50                   ; M
+    je .propose
+    inc edi
+    cmp al,31                   ; S
+    je .propose
+    inc edi
+    cmp al,20                   ; T
+    jne .wait
+.propose:
+    mov [INPUT],edi
+    mov byte [CURRENT],2
+    mov dword [BAD77],0
+    jmp launch77
+.run:
+    mov edx,24
+    jmp .pair
+.control:
+    mov edx,1022
+.pair:
+    mov [CHOICE77],edx
+    xor eax,eax
+    mov edi,HISTORY
+    mov ecx,32
+    rep stosq
+    mov al,[TABLE77+rdx]
+    cmp al,1
+    ja stop77
+    mov [CURRENT],al
+    mov dword [INPUT],0
+    mov byte [NEXT77],0
+    mov dword [TRACE77],0
+    mov dword [ENTER77],0
+    jmp launch77
+.review:
+    mov esi,cancel77
+    cmp al,21                   ; Y
+    jne notice77
+    mov edi,PENDING77
+    mov esi,1024
+    call checker77
+    test eax,eax
+    jnz stop77
+    mov esi,PENDING77
+    mov edi,TABLE77
+    mov ecx,128
+    rep movsq
+    mov byte [ACTIVE77],1
+    mov esi,ok77
+    jmp notice77
+rollback77:
+    mov edi,TABLE77
+    mov ecx,128
+    xor eax,eax
+    rep stosq
+    mov byte [ACTIVE77],0
+    mov esi,back77
+    jmp notice77
+stop77:
+    mov edi,TABLE77
+    xor eax,eax
+    mov ecx,256
+    rep stosq
+    mov byte [ACTIVE77],0
+    mov byte [MODE77],2
+    mov esi,stopped77
+    jmp screen77
+paint77:
+    mov ah,0x0b
+.next:
+    lodsb
+    test al,al
+    jz .end
+    stosw
+    jmp .next
+.end:
+    ret
+
+title77 db 'AXIOM   /   WHO RUNS FIRST?                               SEED 77',0
+idle77 db 'Baseline ready. No proposal.',0
+baseline77 db 'Policy: original',0
+learned77 db 'Policy: learned',0
+last77 db 'Last task returns: ',0
+ran77 db 'Both user tasks returned.',0
+ask77 db 'All 4096 checks passed. Y activates. Esc cancels.',0
+cancel77 db 'Cancelled. No change.',0
+ok77 db 'Learned policy active.',0
+unsafe77 db 'Policy refused. Incumbent retained.',0
+short77 db 'Incomplete policy. Incumbent retained.',0
+timed77 db 'Proposer stopped. Incumbent retained.',0
+back77 db 'Original policy restored.',0
+stopped77 db 'STOPPED. Cold boot required.',0
+key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
+controls77 db 'C harmful   M malformed   S short   T timeout   /   simulation only',0

@@ -891,3 +891,19 @@ build/shift76.img build/peer76.img build/rescue76.img: build/%.img: build/%.bin 
 .PHONY: shift76
 shift76: build/shift76.img build/peer76.img build/rescue76.img build/triage.so
 	python3 -u x64/shift76_test.py
+
+# Learned dispatch policy. The supervisor checker never loads the model.
+build/tree77.dat: workflows/window/tree77.json workflows/window/pack77.py
+	mkdir -p build
+	python3 -I workflows/window/pack77.py $< $@
+build/gate77.bin: workflows/window/gate77.c x64/gate77.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c $< -o build/gate77.o
+	$(LD) -T x64/gate77.ld -o build/gate77.elf build/gate77.o
+	objcopy -O binary -j .text build/gate77.elf $@
+build/constrain77.img: x64/boot.asm x64/task.inc x64/timer.inc x64/constrain77.inc build/gate77.bin build/tree77.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: constrain77
+constrain77: build/constrain77.img build/desk.img
+	python3 -B workflows/window/prove77.py workflows/window/tree77.json
+	python3 -B x64/constrain77_test.py

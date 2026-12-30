@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**First experiment:** [Can an untrusted model change which job runs first?](workflows/window/HYPOTHESIS.md) The model proposes a policy. The kernel must reject unsafe changes independently, even if they improve the overall score. The operator can restore the old behavior without the model. This is a test plan, not a claim of success.
+**[Try the constrained dispatch demo](workflows/window/DEMO77.md)** · Run `make constrain77`. Watch two user tasks return AB, then BA after a learned proposal passes the kernel check and an operator approves it. A better-scoring replacement is refused. Restore AB without calling the model.
 
-![Seed 1 runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
+The guest dispatches two example workloads. Separately, the host comparison found 318 missed deadlines versus 352 on 512 held-out queues. The rejected alternative would have missed 317 but could increase one job’s lateness. These are modeled deadlines, not physical time measurements.
 
-## Seed 76 · recover a lost reply without accepting the same notice twice
+## Seed 77 · let an untrusted model change dispatch under an independent kernel check
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 76 reference
+### Reproduce the Seed 77 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed76.sha256)
-    sha256sum -c reference/seed76.sha256
+    make -j1 $(awk '{print $2}' reference/seed77.sha256)
+    sha256sum -c reference/seed77.sha256
 
 ## Try the experiment
 
