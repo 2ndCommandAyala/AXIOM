@@ -4,7 +4,7 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 38 · Stop the simulated robot when the planner fails
+## Seed 39 · Can a neighborhood say no?
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 

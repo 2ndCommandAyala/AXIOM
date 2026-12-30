@@ -429,3 +429,23 @@ build/motion-arm.elf: workflows/motion/step.c arm64/start.S arm64/motion.c arm64
 .PHONY: motion-arm
 motion-arm: build/motion.img build/motion.so build/motion-arm.elf
 	python3 x64/test.py --motion-arm
+
+# Independent synthetic library branches. Local keys are not serial opcodes.
+build/library.bin: workflows/library/branch.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/library.o $<
+	$(LD) --defsym=batch_entry=branch_step -T x64/receipts.ld -o build/library.elf build/library.o
+	objcopy -O binary -j .text build/library.elf $@
+build/library.img: x64/boot.asm x64/library.inc build/library.bin
+	nasm -DLIBRARY_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+build/library-arm.elf: workflows/library/branch.c arm64/start.S arm64/library.c arm64/restore.ld
+	mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/l-start-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c arm64/library.c -o build/l-harness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/library/branch.c -o build/l-step-arm.o
+	$(LD_ARM) --no-undefined --defsym=check_backups=library_main -T arm64/restore.ld -o $@ build/l-start-arm.o build/l-harness-arm.o build/l-step-arm.o
+.PHONY: library library-arm
+library: build/library.img
+	python3 x64/library_test.py
+library-arm: build/library.img build/library-arm.elf
+	python3 x64/library_test.py --arm

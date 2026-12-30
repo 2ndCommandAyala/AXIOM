@@ -53,9 +53,11 @@ def run_image(elf,inputs,version):
                     if not block:
                         raise RuntimeError(p.stderr.read(400))
                     data+=block
-                    assert len(data)<(8400 if version==b'38' else 512)
-                if version==b'38':
-                    assert re.fullmatch(rb'AXIOM38 ARM64\n([0-9a-f]{256}\n){32}END38\n',data),data[:64]
+                    assert len(data)<(33000 if version==b'39' else 8400 if version==b'38' else 512)
+                if version in (b'38',b'39'):
+                    rows=b'128' if version==b'39' else b'32'
+                    pattern=b'AXIOM'+version+rb' ARM64\n([0-9a-f]{256}\n){'+rows+b'}END'+version+b'\n'
+                    assert re.fullmatch(pattern,data),data[:64]
                     result=bytes.fromhex(b''.join(data.splitlines()[1:-1]).decode('ascii'))
                 else:
                     assert re.fullmatch(b'AXIOM'+version+rb' ARM64\n([0-7]{14}\n){14}END'+version+b'\n',data),data

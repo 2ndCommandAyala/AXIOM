@@ -39,3 +39,4 @@
 - Seed 36: Restore a pair, not two plausible files
 - Seed 37: Matching is not the same as current
 - Seed 38: Stop the simulated robot when the planner fails
+- Seed 39: Can a neighborhood say no?

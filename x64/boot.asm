@@ -427,7 +427,11 @@ hello db 'AXIOM 06 / BIOS',13,10,0
 hello db 'AXIOM 05 / BIOS',13,10,0
 %endif
 %else
+%ifdef LIBRARY_LAB
+hello db 'AXIOM 39 / BIOS',13,10,0
+%else
 hello db 'AXIOM 04 / BIOS',13,10,0
+%endif
 %endif
 no_cpu db 'HALT CPUID',13,10,0
 no_pae db 'HALT PAE/MSR',13,10,0
@@ -695,6 +699,9 @@ long_entry:
     jmp launch_user
 %endif
 %endif
+%ifdef LIBRARY_LAB
+    jmp library_start
+%endif
     mov rdi,ready
     call puts64
 park:
@@ -779,6 +786,9 @@ put64:
     mov dx,0x3f8
     out dx,al
     ret
+%ifdef LIBRARY_LAB
+%include "x64/library.inc"
+%endif
 %ifdef USER_TASK
 %include "x64/task.inc"
 %ifdef BUNDLE_TASK
