@@ -32,6 +32,7 @@
 read_sector:
     mov ax, 0x0201
     jmp io_sector
+%ifndef RECOVERY_CONSOLE
 write_sector:
     cmp cx, 2
     jb .deny
@@ -59,6 +60,7 @@ write_sector:
 .deny:
     stc
     ret
+%endif
 io_sector:
     pusha
     push ds
@@ -135,6 +137,9 @@ journal_boot:
     mov cx, 4
     call read_record
     mov byte [online], 1
+%ifdef RECOVERY_CONSOLE
+    jmp preview_first
+%endif
     mov bx, REC_A
     mov di, REC_B
     mov ax, [bx+GEN]
@@ -147,7 +152,13 @@ journal_boot:
 unavailable:
     mov sp, 0x7c00
     mov byte [online], 0
+%ifdef RECOVERY_CONSOLE
+    mov word [REC_A+GEN], 0
+    mov word [REC_B+GEN], 0
+    jmp choices
+%else
     jmp boot_ready
+%endif
 try_record:
     cmp word [bx+GEN], 0
     je reset_builtin
@@ -197,6 +208,10 @@ replay_result:
     cmp byte [recovering], 1
     je replay_live
     mov byte [recovering], 0
+%ifdef RECOVERY_CONSOLE
+    cmp byte [previewing], 0
+    jne preview_ok
+%endif
     mov word [live], pending
     mov word [previous], spare
     mov word [trial], builtin
@@ -212,6 +227,10 @@ replay_result:
 replay_failed:
     mov sp, 0x7c00
     mov byte [testing], 0
+%ifdef RECOVERY_CONSOLE
+    cmp byte [previewing], 0
+    jne preview_bad
+%endif
     mov bx, [other]
     mov word [other], 0
     test bx, bx
@@ -226,6 +245,9 @@ reset_builtin:
     jmp boot_ready
 
 ; A save is deliberately distinct from activation and never captures staging.
+%ifdef RECOVERY_CONSOLE
+checkpoint equ error
+%else
 checkpoint:
     call close
     call endline
@@ -291,6 +313,7 @@ save_text:
     jnz .copy
 .done:
     ret
+%endif
 disk_status:
     call close
     call endline

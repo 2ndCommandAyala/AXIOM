@@ -12,3 +12,10 @@ build/lab.img: seed.asm guard.inc screen.inc journal.inc
 .PHONY: recovery
 recovery: build/lab.img
 	python3 recovery.py
+
+build/console.img: seed.asm guard.inc screen.inc journal.inc console.inc
+	mkdir -p build
+	nasm -DLAB_JOURNAL=1 -DRECOVERY_CONSOLE=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: console
+console: build/console.img build/lab.img
+	python3 console_test.py

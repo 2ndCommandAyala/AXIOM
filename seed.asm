@@ -39,6 +39,10 @@ main:
     xor ax, ax
     mov ds, ax
     mov es, ax
+%ifdef RECOVERY_CONSOLE
+    cmp word [0x400], 0x3f8
+    jne journal_boot
+%endif
     mov dx, 0x3fb
     mov al, 0x80
     out dx, al
@@ -55,6 +59,9 @@ main:
     jmp journal_boot
 boot_ready:
 %endif
+%ifdef RECOVERY_CONSOLE
+    mov byte [input_source], 0
+%endif
     mov si, banner
     call puts
 repl:
@@ -63,12 +70,24 @@ repl:
     mov si, prompt
     call puts
     mov di, line
+%ifdef RECOVERY_CONSOLE
+    mov byte [input_source], 0
+%endif
 .read:
     call getc
     cmp al, 10
     je .done
     cmp al, 13
     je .done
+%ifdef RECOVERY_CONSOLE
+    cmp al, 8
+    jne .ascii
+    cmp di, line
+    je .read
+    dec di
+    jmp .echo
+.ascii:
+%endif
     cmp al, 32
     jb .drop
     cmp al, 126
@@ -76,6 +95,11 @@ repl:
     cmp di, line+127
     jae .drop
     stosb
+%ifdef RECOVERY_CONSOLE
+.echo:
+    mov byte [di], 0
+    call echo_line
+%endif
     jmp .read
 .drop:
     call getc
@@ -407,6 +431,12 @@ puts:
 putc:
     cmp byte [screen], 0
     jne screen_char
+%ifdef RECOVERY_CONSOLE
+    cmp word [0x400], 0x3f8
+    je .serial
+    ret
+.serial:
+%endif
     push ax
     mov dx, 0x3fd
 .wait:
@@ -418,6 +448,9 @@ putc:
     out dx, al
     ret
 getc:
+%ifdef RECOVERY_CONSOLE
+    jmp input_char
+%else
     mov dx, 0x3fd
 .wait:
     in al, dx
@@ -427,12 +460,18 @@ getc:
     in al, dx
     ret
 
+%endif
 %include "guard.inc"
 %include "screen.inc"
 
 %ifdef LAB_JOURNAL
 %include "journal.inc"
+%ifdef RECOVERY_CONSOLE
+%include "console.inc"
+banner db 'AXIOM seed 3 / read only',0
+%else
 banner db 'AXIOM seed 2 / journal lab',0
+%endif
 %else
 banner db 'AXIOM seed 1 / x86 serial',0
 %endif

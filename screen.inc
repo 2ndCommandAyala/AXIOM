@@ -81,6 +81,13 @@ dashboard:
     panel_at 20,3,0x17
     mov si, guide2
     call puts
+%ifdef RECOVERY_CONSOLE
+    panel_at 18,3,0x1e
+    mov si, gen_label
+    call puts
+    mov ax, [generation]
+    call decimal
+%endif
     panel_at 22,3,0x1b
     mov si, footer
     call puts
@@ -121,7 +128,11 @@ sample_in dw 0
 sample_out dw 0
 sample_id dw 0
 %ifdef LAB_JOURNAL
+%ifdef RECOVERY_CONSOLE
+heading db 'AXIOM  /  SEED 03                 READ ONLY        /  SYNTHETIC QUEUE',0
+%else
 heading db 'AXIOM  /  SEED 02                 RECOVERY LAB     /  SYNTHETIC QUEUE',0
+%endif
 %else
 heading db 'AXIOM  /  SEED 01                 RUNTIME MONITOR  /  SYNTHETIC QUEUE',0
 %endif
@@ -133,4 +144,8 @@ sample_txt db 'LAST QUERY ',0
 version_txt db 'id=',0
 guide1 db 'Inspect:  (status)  (inspect)  (trace)  (policy)',0
 guide2 db 'Compare:  (quota 6)  (shadow 6)      Restore:  (revert)',0
+%ifdef RECOVERY_CONSOLE
+footer db 'PS/2 + COM1   /   CHECKPOINTS READ ONLY    /    VOLATILE SESSION',0
+%else
 footer db 'COM1 115200 8N1   /   DISPLAY ONLY   /   NO ACTUATORS',0
+%endif

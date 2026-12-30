@@ -3,3 +3,4 @@
 - Seed 0: boot and reversible changes
 - Seed 1: validate before switching
 - Seed 2: guest recovery after interrupted updates
+- Seed 3: read-only recovery console
