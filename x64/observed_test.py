@@ -23,6 +23,9 @@ def encode(rows):
 
 class Exchange:
     """One frame. No label, injection name or expected decision in this object."""
+    ready = 'OBS READY'
+    prefix = 'ACTIONS '
+
     def __init__(self, message):
         self.message = message
         self.sent = False
@@ -30,13 +33,13 @@ class Exchange:
         self.reason = None
 
     def drive(self, pipe, data):
-        if not self.sent and data.endswith(b'OBS READY\r\n'):
+        if not self.sent and data.endswith(self.ready.encode()+b'\r\n'):
             assert pipe.write(self.message) == len(self.message)
             pipe.flush()
             self.sent = True
 
     def verify(self, lines, field, mem):
-        assert self.sent and lines[4] == 'OBS READY', lines[:5]
+        assert self.sent and lines[4] == self.ready, lines[:5]
         assert field('RSP') == 0x20000 and field('CR0') & 8
         assert mem(0x110000,4096) == mem(0x112000,4096) == bytes(4096)
         assert mem(0x100000,8) == pack('<Q',0x4158494f4d363421)
@@ -45,7 +48,7 @@ class Exchange:
         assert [i for i in range(41) if gates[16*i+5] & 0x60] == [32]
         assert gates[40*16+5] == 0x8e
         if lines[-1] == 'HALT TASK':
-            assert len(lines) in (6,7) and not any(s.startswith('ACTIONS') for s in lines)
+            assert len(lines) in (6,7) and not any(s.startswith(('ACTIONS','GRADES')) for s in lines)
             assert mem(0x100208,1) == b'\0'
             assert mem(0x100500,1680) == bytes(1680)
             if len(lines) == 6:
@@ -56,8 +59,8 @@ class Exchange:
         else:
             assert lines[-1] == 'KERNEL READY64' and len(lines)==8, lines[:6]
             assert lines[5] == 'USER FRAME VECTOR=0000000000000020 ERROR=0000000000000000'
-            assert lines[6].startswith('ACTIONS ') and mem(0x100208,1) == b'\1'
-            result = lines[6][8:].encode('ascii')
+            assert lines[6].startswith(self.prefix) and mem(0x100208,1) == b'\1'
+            result = lines[6][len(self.prefix):].encode('ascii')
             count = int.from_bytes(self.message[4:6], 'little')
             assert 1 <= count <= 400 and len(result) == count and set(result) <= set(b'012345')
             assert mem(0x100500,len(self.message)-2) == self.message[:-2]

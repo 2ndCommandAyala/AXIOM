@@ -33,3 +33,4 @@
 - Seed 30: Decisions without a guest answer table
 - Seed 31: Persistent decisions without an embedded answer table
 - Seed 32: Check both decisions before writing
+- Seed 33: Local inference works; this ranking does not qualify

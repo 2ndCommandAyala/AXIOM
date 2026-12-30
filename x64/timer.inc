@@ -239,6 +239,8 @@ worker_a:
     inc eax
 %elifdef TEST_OBS_BAD
     mov byte [OBS_OUT],'?'
+%elifdef TEST_RANK_WRONG
+    xor byte [OBS_OUT],1         ; within the alphabet, numerically wrong
 %elifdef TEST_OBS_VALID
     mov byte [OBS_OUT],'0'     ; legal shape, intentionally incorrect action
 %elifdef TEST_NEW_LAST
@@ -256,7 +258,11 @@ worker_a:
     int 32
     ud2
 .entry:
+%ifdef RANK_LAB
+    incbin 'build/rank.bin'
+%else
     incbin 'build/observed.bin'
+%endif
 %elifdef RESUME_TASK
     mov r15,CANARY
     mov [USTACK],r15

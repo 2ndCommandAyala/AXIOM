@@ -315,3 +315,24 @@ witness: build/witness.img witness-host
 	python3 x64/test.py --witness
 witness-check: build/witness.img
 	python3 x64/test.py --witness-check
+
+# Separate read-only ranking experiment. NumPy only needed to retrain.
+RANK = workflows/triage/rank
+build/rank_params.h: $(RANK).py $(RANK)_weights.json workflows/triage/backup_trial/trial.py
+	mkdir -p build
+	python3 $(RANK).py --header >$@.tmp && mv $@.tmp $@
+build/rank.bin: $(RANK).c build/rank_params.h x64/receipts.ld
+	$(CC) $(RECEIPT_CFLAGS) -Ibuild -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/rank.o $<
+	$(LD) --defsym=batch_entry=rank_batch -T x64/receipts.ld -o build/rank.elf build/rank.o
+	objcopy -O binary -j .text build/rank.elf $@
+build/rank.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc build/rank.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DRANK_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: rank-train rank-check rank
+rank-train:
+	mkdir -p build
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 $(RANK).py --train >build/rank_fit.json
+	cmp build/rank_fit.json $(RANK)_weights.json
+rank-check: build/rank.img
+	python3 x64/test.py --rank-check
+rank: build/rank.img
+	python3 x64/test.py --rank

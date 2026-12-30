@@ -399,7 +399,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef WITNESS_LAB
+%ifdef RANK_LAB
+hello db 'AXIOM 33 / BIOS',13,10,0
+%elifdef WITNESS_LAB
 hello db 'AXIOM 32 / BIOS',13,10,0
 %elifdef STREAM_LAB
 hello db 'AXIOM 31 / BIOS',13,10,0

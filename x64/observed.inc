@@ -39,6 +39,8 @@ obs_read:
     call .bytes
 %ifdef STREAM_LAB
     cmp dword [OBS_FRAME],'AX31'
+%elifdef RANK_LAB
+    cmp dword [OBS_FRAME],'AX33'
 %else
     cmp dword [OBS_FRAME],'AX30'
 %endif
@@ -187,6 +189,14 @@ obs_finish:
     mov esp,STACK_TOP
     jmp park
 
+%ifdef RANK_LAB
+obs_ready db 'RANK READY',13,10,0
+%else
 obs_ready db 'OBS READY',13,10,0
+%endif
 obs_shape db 'USER FRAME VECTOR=',0
+%ifdef RANK_LAB
+obs_result db 'GRADES ',0
+%else
 obs_result db 'ACTIONS ',0
+%endif
