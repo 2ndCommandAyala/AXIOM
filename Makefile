@@ -845,3 +845,33 @@ build/cycle74.img: build/unique73.img build/cycle74.bin x64/boot.asm
 .PHONY: cycle74
 cycle74: build/cycle74.img build/triage.so
 	python3 -u x64/cycle74_test.py
+
+# Standalone recovery: replace the rule drive with an offline archive.
+build/archive75.bin: build/cycle74.bin x64/archive75.h
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -DFRESH72 -DUNIQUE73 -DCYCLE74 -DARCHIVE75 -c x64/note66.c -o build/archive75.o
+	$(LD) -T x64/history71.ld -o build/archive75.elf build/archive75.o
+	objcopy -O binary -j .text build/archive75.elf $@
+build/archive75.img: build/cycle74.img build/archive75.bin x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -DUNIQUE73=1 -DCYCLE74=1 -DARCHIVE75=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: archive75
+archive75: build/archive75.img build/triage.so
+	python3 -u x64/archive75_test.py
+
+build/direct75.img: build/archive75.bin x64/boot.asm x64/lisp.inc x64/note66.inc x64/timer.inc x64/clock.inc
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -DUNIQUE73=1 -DCYCLE74=1 -DARCHIVE75=1 -DDIRECT75=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: direct75
+direct75: build/direct75.img build/archive75.img build/triage.so
+	python3 -u x64/direct75_test.py
+
+# Candidate recovery image. The two earlier diagnostic builds are retained.
+build/clean75.bin: build/archive75.bin x64/archive75.h
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -DFRESH72 -DUNIQUE73 -DCYCLE74 -DARCHIVE75 -DCLEAN75 -c x64/note66.c -o build/clean75.o
+	$(LD) -T x64/history71.ld -o build/clean75.elf build/clean75.o
+	objcopy -O binary -j .text build/clean75.elf $@
+build/clean75.img: build/clean75.bin build/direct75.img x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -DUNIQUE73=1 -DCYCLE74=1 -DARCHIVE75=1 -DDIRECT75=1 -DCLEAN75=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: clean75
+clean75: build/clean75.img build/archive75.img build/triage.so
+	python3 -u x64/clean75_test.py

@@ -86,7 +86,11 @@ static void erase68(void)
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef CYCLE74
+#ifdef ARCHIVE75
+    text(0,2,11,"AXIOM   /   OFFLINE INCIDENT RECOVERY                       SEED 75");
+    text(23,2,7,"Disposable volumes only. No operations or notifications.");
+    text(2,2,14,s);
+#elif defined(CYCLE74)
     text(0,2,11,"AXIOM   /   INCIDENT CYCLES                                SEED 74");
     text(23,2,7,"Synthetic events. No sending. Cycle 9 never wraps to cycle 0.");
     text(2,2,14,s);
@@ -179,9 +183,16 @@ static unsigned page68(unsigned p,unsigned n)
     text(19,2,7,"Dim $ = line break. Arrow = tab. Esc cancels. F10 stops.");
     return p;
 }
+#ifdef ARCHIVE75
+#include "archive75.h"
+#endif
 __attribute__((section(".text.entry")))
 int boot61(unsigned event,unsigned result)
 {
+#ifdef ARCHIVE75
+    /* This build never dispatches a compiler or an operational rule. */
+    return event?stop68("Recovery unavailable."):archive75();
+#endif
 #ifdef POLICY70
     if (event>=7) return policy70(event,result);
     BUTTON[6]=0;

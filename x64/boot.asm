@@ -620,7 +620,9 @@ protected:
 %ifdef DESK_LAB
     page 0xb8000,0x1b          ; supervisor RW, NX, uncached VGA page zero
 %endif
+%ifndef DIRECT75
     page 0xc000,1
+%endif
 %ifdef NOTE66
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001
@@ -674,9 +676,11 @@ protected:
     page 0x10000,1
 %endif
 %elifdef USER_TASK
+%ifndef DIRECT75
     ; Freshly initialized as supervisor-only data. See launch_user.
     page 0x110000,3
     page 0x112000,3
+%endif
 %endif
     mov dword [PT+8*8],0x8001
     mov dword [PT+9*8],0x9001
@@ -844,6 +848,24 @@ long_entry:
     call hex64
     mov rdi,eol
     call puts64
+%ifdef DIRECT75
+%ifndef ARCHIVE75
+    %error DIRECT75 requires the recovery-only supervisor
+%endif
+    ; Recovery is selected by the boot medium, never an agent's exit.
+    ; IDT, read-only tables, guarded kernel stack and NX are in force.
+    cli
+    cld
+    xor eax,eax
+    mov edi,0x115000
+    mov ecx,6*4096/8
+    rep stosq
+    xor edi,edi
+    xor esi,esi
+    mov eax,0x10000
+    call rax
+    jmp park
+%endif
 %ifdef BUNDLE_TASK
     call validate_components
     jc invalid_components
@@ -1115,11 +1137,17 @@ times 0x2400-($-$$) db 0
     times 0x4400-($-$$) db 0
 %endif
 %ifdef LISP_LAB
+%ifndef DIRECT75
     incbin 'build/bootstrap.dat'
+%endif
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
 %ifdef HISTORY71
-%ifdef CYCLE74
+%ifdef CLEAN75
+    %define INCIDENT_BIN 'build/clean75.bin'
+%elifdef ARCHIVE75
+    %define INCIDENT_BIN 'build/archive75.bin'
+%elifdef CYCLE74
     %define INCIDENT_BIN 'build/cycle74.bin'
 %elifdef UNIQUE73
     %define INCIDENT_BIN 'build/unique73.bin'
