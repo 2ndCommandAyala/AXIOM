@@ -67,8 +67,12 @@ desk_start:
     mov dword [MODE],0
     ret
 
-desk_syntax:
 desk_compile_timeout:
+%ifdef TWIN_LAB
+    mov byte [0x117a72],8
+    jmp desk_halt
+%endif
+desk_syntax:
 desk_runtime:
 desk_value:
 desk_halt:
@@ -76,6 +80,9 @@ desk_halt:
     cld
     mov esp,STACK_TOP
     mov dword [MODE],BLOCKED
+%ifdef TWIN_LAB
+    jmp stop46
+%endif
     call clear43
     label43_at 6,halt43,0x0c
     jmp park
@@ -241,6 +248,10 @@ listen43:
     cmp al,0x44                  ; F10
     je desk_halt
 %ifdef INBOX_LAB
+%ifdef TWIN_LAB
+    cmp byte [0x117a71],0
+    jne recovery_key46
+%endif
     jmp key45
 command45:
 %endif
@@ -270,6 +281,10 @@ command45:
 listen43.cancel:
     mov byte [KEY_DOWN],0
 %ifdef INBOX_LAB
+%ifdef TWIN_LAB
+    cmp byte [0x117a71],0
+    jne prompt46
+%endif
     jmp cancel45
 %endif
     cmp byte [MODE],PREVIEW

@@ -116,9 +116,15 @@ def run(g,mode,rows,valid=True):
 
 
 def stopped(g):
-    rows=g.wait(lambda r:r[6].startswith('STOPPED'))
-    sleep(.03)
-    assert 'HLT=1' in g.call('human-monitor-command',**{'command-line':'info registers'})
+    # A prefix of the VGA message can precede the final stores. Compare
+    # post-halt frames only, and require the entire expected text.
+    g.wait(lambda r:r[6].startswith('STOPPED'))
+    limit=monotonic()+6
+    while 'HLT=1' not in g.call('human-monitor-command',**{'command-line':'info registers'}):
+        assert monotonic()<limit,g.screen()
+        sleep(.01)
+    rows=g.screen()
+    assert rows[6]=='STOPPED   /   no further output; reboot to restart',rows
     assert g.read(0x100500,2048)==bytes(2048) and not g.read(0x100232,1)[0]
     clean(g,False)
     g.type('py\n')

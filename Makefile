@@ -520,3 +520,10 @@ build/inbox.img: build/select.img build/inbox.dat x64/vault.inc x64/inbox.inc x6
 .PHONY: inbox
 inbox: build/inbox.img build/desk.img
 	python3 x64/inbox_test.py
+
+# Two distinct VM-only media. Never attach existing drives.
+build/twin.img: build/inbox.img x64/twin.inc
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -DINBOX_LAB=1 -DTWIN_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: twin
+twin: build/twin.img build/desk.img
+	python3 x64/twin_test.py

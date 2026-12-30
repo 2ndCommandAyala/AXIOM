@@ -1,6 +1,8 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
-%ifdef INBOX_LAB
+%ifdef TWIN_LAB
+title43 db 'AXIOM  /  LOCAL QUEUE + SEPARATE RECEIPTS                    SEED 46',0
+%elifdef INBOX_LAB
 title43 db 'AXIOM  /  LOCAL QUEUE                                        SEED 45',0
 %elifdef KEEP_LAB
 title43 db 'AXIOM  /  BATCH RECOVERY                                     SEED 44',0

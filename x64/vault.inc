@@ -2,6 +2,12 @@
 ; with IF clear, after the Seed 10 shadow trial and user page teardown.
 %ifdef KEEP_LAB
 %define IO_BUF 0x117800
+%ifdef TWIN_LAB
+%define SECOND46 0x117a70
+%define GATE46   0x117a71
+%define REASON46 0x117a72
+%define WORK46   0x117a78
+%endif
 %else
 %define PAY 0xd000
 %define SEAL 0xd200
@@ -60,6 +66,18 @@ ata_wait:
 ata_issue:
     mov dx,0x1f6
     mov al,0xe0
+%ifdef TWIN_LAB
+    cmp byte [SECOND46],0
+    je .role
+    cmp byte [SECOND46],1
+    jne .invalid
+    mov al,0xf0
+    jmp .role
+.invalid:
+    stc
+    ret
+.role:
+%endif
     out dx,al
     mov dx,0x3f6
     in al,dx
@@ -112,6 +130,12 @@ media_check:
     jne .fail
     mov esi,IO_BUF+20
     mov edi,lab_serial
+%ifdef TWIN_LAB
+    cmp byte [SECOND46],0
+    je .serial_ok
+    mov edi,serial46
+.serial_ok:
+%endif
     mov ecx,10
 .serial:
     lodsw
@@ -123,6 +147,12 @@ media_check:
     call ata_read
     jc .fail
     mov esi,lab_marker
+%ifdef TWIN_LAB
+    cmp byte [SECOND46],0
+    je .marker_ok
+    mov esi,marker46
+.marker_ok:
+%endif
     mov edi,IO_BUF
     mov ecx,128
     repe cmpsd

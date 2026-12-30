@@ -171,7 +171,11 @@ note45:
     cmp byte [AGAIN45],0
     je .save
     repe cmpsq
+%ifdef TWIN_LAB
+    jne difference46
+%else
     jne desk_halt
+%endif
     jmp .row
 .save:
     rep movsq
@@ -189,9 +193,18 @@ boot45:
     mov ecx,512
     xor eax,eax
     rep stosq
+%ifdef TWIN_LAB
+    jmp start46
+%endif
 scan45:
+%ifdef TWIN_LAB
+    mov byte [REASON46],1
+%endif
     call media_check
     jc desk_halt
+%ifdef TWIN_LAB
+    mov byte [REASON46],2
+%endif
     xor eax,eax
     mov [DONE44],rax
     mov [SCAN45],eax
@@ -240,6 +253,11 @@ scan45:
 
 ; Save an input or an output, never both in response to one command.
 write45:
+%ifdef TWIN_LAB
+    call recheck46
+    jc stale46
+    mov rax,[DONE44]
+%else
     push qword [DONE44]
     mov byte [AGAIN45],1
     call scan45
@@ -247,6 +265,7 @@ write45:
     pop rax
     cmp rax,[DONE44]
     jne desk_halt
+%endif
     cmp eax,MAX45
     jae desk_halt
     test al,1
@@ -270,6 +289,9 @@ write45:
     jne desk_halt
 .encode:
     call pair45
+%ifdef TWIN_LAB
+    mov byte [REASON46],3
+%endif
     mov r13d,[DONE44]
     lea r13d,[r13*2+1]
     mov r14d,NEW45
@@ -285,10 +307,18 @@ write45:
 %ifdef TEST_INBOX_SEAL
     jmp desk_halt
 %endif
+%ifdef TWIN_LAB
+    call store46
+    mov byte [REASON46],0
+%endif
     jmp note45
 
 %include "x64/editor.inc"
 format45 db '00 0 00 0 00 0 00 0 00 0'
+%ifdef TWIN_LAB
+%include "x64/twin.inc"
+%else
 lab_serial db 'AXIOM45-TEST-0000001'
 lab_marker db 'AXIOM45 DISPOSABLE QEMU ONLY'
 times 512-($-lab_marker) db 0
+%endif
