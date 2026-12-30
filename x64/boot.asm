@@ -327,7 +327,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef TRANSLATE_TASK
+%ifdef NESTED_TASK
+hello db 'AXIOM 19 / BIOS',13,10,0
+%elifdef TRANSLATE_TASK
 hello db 'AXIOM 18 / BIOS',13,10,0
 %elifdef GENERATE_TASK
 hello db 'AXIOM 17 / BIOS',13,10,0
@@ -727,7 +729,10 @@ stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
 times 0x2300-($-$$) db 0
-%ifdef TRANSLATE_TASK
+%ifdef NESTED_TASK
+proposal db nested_end-proposal-1,'(if0 x r (if0 p 0 (if0 q (if0 (- 120 p) 1 (- p 43)) (if0 (- p 42) 4 (if0 (- p 43) 2 3)))))'
+nested_end:
+%elifdef TRANSLATE_TASK
 proposal db translator_end-proposal-1,'(if0 x 3 (if0 (- x 1) (if0 (- 120 p) 1 (- p 43)) (if0 (- x 2) (if0 (- 120 q) 1 (- q 43)) (if0 (- x 3) (if0 (- r 42) 4 (if0 (- r 43) 2 3)) 0))))'
 translator_end:
 %elifdef GENERATE_TASK
@@ -749,7 +754,9 @@ component_lengths dd end_a-worker_a, end_b-worker_b, vm_end-vm_only
 component_crcs times 3 dd 0      ; filled by pack.py, never by the guest
 %endif
 times 0x23c0-($-$$) db 0
-%ifdef TRANSLATE_TASK
+%ifdef NESTED_TASK
+expression db 13,'(- (* x 2) 3)'
+%elifdef TRANSLATE_TASK
 expression db 7,'(* x 2)'
     times 8 db 0
 %else

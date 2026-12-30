@@ -20,7 +20,22 @@
     mov eax,edi
     jmp .store
 .binary:
-%ifdef TRANSLATE_TASK
+%ifdef NESTED_TASK
+    cmp eax,65539
+    ja .ordinary
+    je .how_many
+    mov edx,eax
+    movzx eax,byte [ORDERED+rdi]
+    cmp edx,65537
+    je .store
+    cmp eax,'0'
+    setb al
+    jmp .store
+.how_many:
+    movzx eax,byte [ORDERED]
+    jmp .store
+.ordinary:
+%elifdef TRANSLATE_TASK
     cmp eax,65539
     ja .ordinary
     mov edx,2

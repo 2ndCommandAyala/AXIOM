@@ -25,8 +25,13 @@ prepare_generated:
     inc dword [FIRST+24]
 %endif
 %ifdef TEST_INPUT_BOTH
+%ifdef NESTED_TASK
+    mov dword [FIRST+36],2
+    mov dword [SECOND+36],2
+%else
     mov dword [FIRST+28],2
     mov dword [SECOND+28],2
+%endif
 %endif
     mov esi,FIRST
     mov edi,SECOND

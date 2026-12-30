@@ -1,3 +1,6 @@
+%ifdef NESTED_TASK
+%include "x64/nested.inc"
+%else
 ; Exactly seven ASCII bytes plus an explicit length and zero tail.
 validate_expression:
     cmp word [expression],0x2807
@@ -34,6 +37,7 @@ validate_expression:
 .bad:
     stc
     ret
+%endif
 invalid_expression:
     mov edi,expression_bad
     call puts64
@@ -54,7 +58,11 @@ install_expression:
     rep stosq
     mov esi,expression
     mov edi,TEXT_INPUT
+%ifdef NESTED_TASK
+    mov ecx,8
+%else
     mov ecx,2
+%endif
     rep movsq
 %ifdef TEST_INPUT_COPY
     inc byte [TEXT_INPUT+4]
@@ -63,7 +71,11 @@ install_expression:
     call flush
     mov esi,expression
     mov edi,TEXT_INPUT
+%ifdef NESTED_TASK
+    mov ecx,8
+%else
     mov ecx,2
+%endif
     repe cmpsq
     jne fail_task
     ret
@@ -92,6 +104,7 @@ remove_expression:
 .done:
     ret
 
+%ifndef NESTED_TASK
 ; Check the three generated words against the original expression,
 ; not a second reading of the worker's copy. Never correct a bad word.
 verify_translation:
@@ -151,3 +164,4 @@ expression_reference:
 .input:
     mov eax,ecx
     ret
+%endif

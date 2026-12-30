@@ -309,21 +309,37 @@ vm_only:
 %ifdef GENERATE_TASK
     ; Control images only: default generator has more than 3 words.
 %ifdef TEST_GEN_SPIN
+%ifdef NESTED_TASK
+    test esi,esi
+%else
     cmp edi,3
+%endif
     je $
 %elifdef TEST_GEN_WRITE
+%ifdef NESTED_TASK
+    test esi,esi
+%else
     cmp edi,3
+%endif
     jne .normal_vm
     mov byte [BCPAGE],0
 .normal_vm:
 %elifdef TEST_GEN_EXEC
+%ifdef NESTED_TASK
+    test esi,esi
+%else
     cmp edi,3
+%endif
     jne .normal_vm
     mov eax,BCPAGE
     jmp rax
 .normal_vm:
 %elifdef TEST_GEN_EARLY
+%ifdef NESTED_TASK
+    test esi,esi
+%else
     cmp edi,3
+%endif
     jne .normal_vm
     xor eax,eax
     int 32
@@ -336,10 +352,20 @@ vm_only:
     mov eax,TEXT_INPUT
     jmp rax
 %elifdef TEST_INPUT_REUSE
+%ifdef NESTED_TASK
+    test esi,esi
+%else
     cmp edi,3
+%endif
     jne .normal_input
     movzx eax,byte [TEXT_INPUT+2]
 .normal_input:
+%endif
+%ifdef NESTED_TASK
+    test esi,esi
+    jz .no_walk
+%include "x64/walk.inc"
+.no_walk:
 %endif
     lea edi,[BCPAGE+rdi*4]
     %include "x64/run.inc"

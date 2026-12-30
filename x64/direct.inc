@@ -11,6 +11,11 @@
     cmp r12d,127
 %endif
     ja .length
+%ifdef NESTED_TASK
+%define WALK_DIRECT 1
+%include "x64/walk.inc"
+%undef WALK_DIRECT
+%endif
     xor edi,edi
 .restart:
     xor esi,esi                  ; byte offset
@@ -29,7 +34,25 @@
     je .open
     cmp al,'x'
     je .x
-%ifdef TRANSLATE_TASK
+%ifdef NESTED_TASK
+    cmp al,'p'
+    je .token_char
+    cmp al,'q'
+    je .token_type
+    cmp al,'r'
+    jne .ordinary
+    movzx eax,byte [ORDERED]
+    jmp .reduce
+.token_char:
+    movzx eax,byte [ORDERED+rdi]
+    jmp .reduce
+.token_type:
+    xor eax,eax
+    cmp byte [ORDERED+rdi],'0'
+    setb al
+    jmp .reduce
+.ordinary:
+%elifdef TRANSLATE_TASK
     cmp al,'p'
     je .lhs
     cmp al,'q'

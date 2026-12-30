@@ -13,6 +13,12 @@
 %define WORK 34
 %ifdef TRANSLATE_TASK
 %define TEXT_INPUT 0x115000
+%ifdef NESTED_TASK
+%define ORDERED (USTACK+1408)
+%define PENDING_OP (USTACK+1472)
+%define REF_COUNT 0x100700
+%define REF_WORDS 0x100708
+%endif
 %define TEXT_PTE (PT+((TEXT_INPUT>>12)*8))
 %define TEXT_FLAGS 0x100650
 %endif
@@ -197,6 +203,14 @@ launch_user:
     xor r15d,r15d
 %ifdef TIMER_TASK
     mov edi,[INPUT]
+%ifdef NESTED_TASK
+    ; Explicit translator VM mode, never inferred from token count.
+    cmp byte [CURRENT],0
+    jne .mode_ready
+    cmp qword [PHASE],0
+    sete sil
+.mode_ready:
+%endif
 %ifdef TEST_DIRTY_REGISTER
     mov r12d,1
 %endif
