@@ -1,0 +1,17 @@
+arrival,job,sequence,signal,expected
+1,A,1,verified,quiet
+2,A,2,failed,open
+3,A,2,failed,replay
+4,A,3,failed,quiet
+5,A,4,finished,hold
+6,B,1,failed,open
+7,A,5,critical,escalate
+8,A,0,verified,replay
+9,A,6,critical,quiet
+10,B,2,verified,recover
+11,A,7,verified,recover
+12,A,7,verified,replay
+13,A,8,verified,quiet
+14,B,3,failed,open
+15,B,4,finished,hold
+16,B,2,verified,replay

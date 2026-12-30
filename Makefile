@@ -201,3 +201,19 @@ module-check: build/module.img
 	python3 x64/test.py --module
 module-shapes: build/module.img
 	python3 x64/test.py --module-shapes
+
+build/retry-core.raw: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc x64/split.inc x64/emit.inc x64/bundle.inc x64/pack.py x64/generate.inc x64/translate.inc x64/nested.inc x64/scan.inc x64/cursor.inc x64/order.inc x64/module.inc x64/retry.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -DSPLIT_TASK=1 -DBRANCH_TASK=1 -DBIND_TASK=1 -DBUNDLE_TASK=1 -DGENERATE_TASK=1 -DTRANSLATE_TASK=1 -DNESTED_TASK=1 -DREADER_TASK=1 -DCURSOR_TASK=1 -DORDER_TASK=1 -DMODULE_TASK=1 -DRETRY_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+
+build/retry.img: build/retry-core.raw x64/source_module.py x64/retry_image.py x64/translator.lisp x64/candidate.lisp x64/pack.py
+	python3 x64/retry_image.py $< $@
+.PHONY: retry
+retry: build/retry.img
+	python3 x64/test.py --retry
+	python3 x64/test.py --retry-shapes
+.PHONY: retry-check retry-shapes
+retry-check: build/retry.img
+	python3 x64/test.py --retry
+retry-shapes: build/retry.img
+	python3 x64/test.py --retry-shapes

@@ -145,7 +145,11 @@ compare_generated:
     cmp ecx,51
     jb .loop
     mov qword [PHASE],3
+%ifdef RETRY_TASK
+    ret                         ; only the cleanup gate can announce success
+%else
     mov edi,output_ok
+%endif
 .say:
     jmp puts64
 .mismatch:

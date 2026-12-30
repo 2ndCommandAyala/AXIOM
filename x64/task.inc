@@ -166,7 +166,14 @@ launch_user:
     ; Only compiler and direct reader reach .source. No writable copy.
     cmp qword [MODULE_PTE],0
     jne fail_task
+%ifdef RETRY_TASK
+    mov eax,[SELECTED]
+    or eax,5
+    mov [MODULE_PTE],eax
+    mov dword [MODULE_PTE+4],0x80000000
+%else
     page MODULE_BASE,5
+%endif
 %else
     mov esi,proposal
     mov edi,SOURCE
@@ -239,6 +246,13 @@ launch_user:
     cmp qword [PHASE],0
     sete sil
 .mode_ready:
+%endif
+%ifdef TEST_RETRY_SPIN
+    mov r11d,[ATTEMPTS]         ; only instrumented generated VM fixtures
+%elifdef TEST_RETRY_FAULT
+    mov r11d,[ATTEMPTS]
+%elifdef TEST_RETRY_WRONG
+    mov r11d,[ATTEMPTS]
 %endif
 %ifdef TEST_DIRTY_REGISTER
     mov r12d,1
@@ -429,6 +443,9 @@ task_log:
 .generated_done:
     call compare_generated
 .done:
+%ifdef RETRY_TASK
+    jmp retry_done
+%endif
 %endif
 %endif
 %ifdef SWITCH_TASK

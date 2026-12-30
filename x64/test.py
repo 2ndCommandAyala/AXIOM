@@ -8,8 +8,10 @@ task = sys.argv[1:] == ['--task']
 vault = sys.argv[1:] == ['--vault']
 switch = vault or sys.argv[1:] == ['--switch']
 review = switch or sys.argv[1:] == ['--review']
+retry_shapes = sys.argv[1:] == ['--retry-shapes']
+retry = retry_shapes or sys.argv[1:] == ['--retry']
 module_shapes = sys.argv[1:] == ['--module-shapes']
-module = module_shapes or sys.argv[1:] == ['--module']
+module = retry or module_shapes or sys.argv[1:] == ['--module']
 order_shapes = sys.argv[1:] == ['--order-shapes']
 order = module or order_shapes or sys.argv[1:] == ['--order']
 cursor_shapes = sys.argv[1:] == ['--cursor-shapes']
@@ -29,10 +31,12 @@ rule = dual or review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
-if module:
+if retry:
+    assert not any(original[0x4400:0x4c00]) and not any(original[0x8c00:])
+elif module:
     assert not any(original[0x2400:0x4c00]) and not any(original[0x8c00:])
 elif bundle:
     assert not any(original[0x2400:0x4c00]) and not any(original[0x7c00:])
@@ -45,6 +49,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if retry: options.append('-DRETRY_TASK=1')
     if module: options.append('-DMODULE_TASK=1')
     if order: options.append('-DORDER_TASK=1')
     if cursor: options.append('-DCURSOR_TASK=1')
@@ -66,7 +71,10 @@ def build(dest, inject):
     if timer or task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
-    if module:
+    if retry:
+        from retry_image import default
+        dest.write_bytes(default(dest.read_bytes()))
+    elif module:
         from source_module import assemble,read_source
         dest.write_bytes(assemble(dest.read_bytes(),read_source()))
     elif bundle:
@@ -119,7 +127,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -191,6 +199,8 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         if bundle:
                             for page in (12,13,14):
                                 want[1536+page]=nx|(page<<12)|1
+                        if retry:
+                            want[1536+16]=0x10001|(nx if lines[-1]=='HALT COMPONENT' else 0)
                         if vault:
                             want[1536+12] = 0xc001
                             want[1536+13] = nx|0xd003
@@ -200,6 +210,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         elif review:
                             from review_test import check_review
                             check_review(case,probe,inject,lines,field,mem)
+                        elif retry:
+                            from retry_test import check_retry
+                            check_retry(before,probe,inject,lines,field,mem)
                         elif module:
                             from module_test import check_module
                             check_module(before,probe,inject,lines,field,mem)
@@ -311,6 +324,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if retry:
+    from retry_test import run
+    run(session,retry_shapes,original)
+    print(len(passed),'retry boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if module:
     from module_test import run
     run(session,module_shapes,original)

@@ -444,6 +444,15 @@
     cmp edi,51
     jb .restart
 .ok:
+%ifdef TEST_RETRY_DIRECT
+    cmp word [SOURCE-1],242
+    je $
+%elifdef TEST_RETRY_CRASH
+    cmp word [SOURCE-1],242
+    jne .not_candidate
+    ud2
+.not_candidate:
+%endif
 %ifdef TEST_EMIT_STALL
     jmp $
 %elifdef TEST_EMIT_CRASH

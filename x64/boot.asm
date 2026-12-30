@@ -43,6 +43,13 @@ dw 0xaa55
 times 512 db 0
 ; physical memory: 1000..4fff paging, 5000..55ff E820, 7000..7bff
 ; bootstrap stack, 8000..9fff RX, a000..afff IDT, 1f000..1ffff stack.
+%ifdef RETRY_TASK
+%define AUDIT 0x100f00
+%define SELECTED AUDIT
+%define ATTEMPTS (AUDIT+4)
+%define WINNER (AUDIT+8)
+%define ARMS (AUDIT+12)
+%endif
 %define MAP 0x5000
 %define PML4 0x1000
 %define PT 0x4000
@@ -178,6 +185,24 @@ entry:
     call tx16
 
 %ifdef BUNDLE_TASK
+%ifdef RETRY_TASK
+    ; Cylinder 0, head 1, sectors 1..16 -> extension and prior source.
+    mov ax,0x1000
+    mov es,ax
+    xor di,di
+    mov ax,0xa5a5
+    mov cx,4096
+    rep stosw
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,1
+    mov dx,0x0100
+    sti
+    int 0x13
+    cli
+    jc bundle_io_error
+    cld
+%endif
     ; QEMU floppy 0 only. Poison a checked RAM window before reading
     ; cylinder 1 heads 0 and 1. No BIOS transaction crosses a track.
     xor ax,ax
@@ -338,7 +363,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef MODULE_TASK
+%ifdef RETRY_TASK
+hello db 'AXIOM 24 / BIOS',13,10,0
+%elifdef MODULE_TASK
 hello db 'AXIOM 23 / BIOS',13,10,0
 %elifdef ORDER_TASK
 hello db 'AXIOM 22 / BIOS',13,10,0
@@ -434,6 +461,9 @@ protected:
     page 0xc000,1
     page 0xd000,1
     page 0xe000,1
+%ifdef RETRY_TASK
+    page 0x10000,1
+%endif
 %elifdef USER_TASK
     ; Freshly initialized as supervisor-only data. See launch_user.
     page 0x110000,3
@@ -604,7 +634,15 @@ long_entry:
     jmp rax
 %endif
 %ifdef TRANSLATE_TASK
-%ifdef MODULE_TASK
+%ifdef RETRY_TASK
+    mov esi,0x10000
+    call validate_components.crc_page
+    cmp eax,[manager_crc]
+    jne invalid_components
+    mov dword [PT+16*8+4],0    ; RX only after successful check
+    call flush
+    jmp retry_start
+%elifdef MODULE_TASK
     call validate_module
 %endif
     call validate_expression
@@ -724,7 +762,15 @@ put64:
 %ifdef BUNDLE_TASK
 %include "x64/bundle.inc"
 %ifdef MODULE_TASK
+%ifdef RETRY_TASK
+section .recovery start=0xa000 vstart=0x10000
+%include "x64/retry.inc"
+%endif
 %include "x64/module.inc"
+%ifdef RETRY_TASK
+times 4096-($-$$) db 0
+section .text
+%endif
 %endif
 %endif
 gdtr64 dw 63
@@ -792,6 +838,9 @@ times 0x2390-($-$$) db 0
 component_lengths dd end_a-worker_a, end_b-worker_b, vm_end-vm_only
     db 'AX16'
 component_crcs times 3 dd 0      ; filled by pack.py, never by the guest
+%ifdef RETRY_TASK
+manager_crc dd 0
+%endif
 %endif
 times 0x23c0-($-$$) db 0
 %ifdef NESTED_TASK

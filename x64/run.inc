@@ -193,6 +193,27 @@
     jne .normal_evaluation
 %include "x64/scan.inc"
 .normal_evaluation:
+%ifdef TEST_RETRY_SPIN
+    cmp r11d,1
+    jne .resume_test
+    cmp edi,34
+    je $
+.resume_test:
+%elifdef TEST_RETRY_FAULT
+    cmp r11d,1
+    jne .resume_test
+    cmp edi,34
+    jne .resume_test
+    movzx eax,byte [SOURCE+1]
+.resume_test:
+%elifdef TEST_RETRY_WRONG
+    cmp r11d,1
+    jne .resume_test
+    cmp edi,50
+    jne .resume_test
+    xor eax,1
+.resume_test:
+%endif
 %endif
 %ifdef TEST_VM_WRONG
     cmp edi,50

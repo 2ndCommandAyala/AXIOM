@@ -11,7 +11,11 @@ split_init:
     mov byte [CURRENT],2
     xor eax,eax
     mov edi,COMP_FRAME
+%ifdef RETRY_TASK
+    mov ecx,(AUDIT-COMP_FRAME)/8    ; preserve supervisor retry record
+%else
     mov ecx,160
+%endif
     rep stosq
 %ifdef GENERATE_TASK
 %ifdef MODULE_TASK

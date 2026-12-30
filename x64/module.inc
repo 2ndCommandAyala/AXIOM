@@ -1,7 +1,14 @@
-; A single data page at disk offset 7c00, mapped only during validation
+; One selected data page (Seed 23: 7c00), mapped only during validation
 ; and the two source readers. CRC detects damage, not malicious changes.
 validate_module:
+%ifdef RETRY_TASK
+    mov eax,[SELECTED]
+    or eax,1
+    mov [MODULE_PTE],eax
+    mov dword [MODULE_PTE+4],0x80000000
+%else
     page MODULE_BASE,1
+%endif
     call flush
     cmp dword [MODULE_BASE],'AXS1'
     jne .bad
@@ -46,12 +53,23 @@ validate_module:
     cmp eax,[MODULE_BASE+8]
     jne .bad
     mov qword [MODULE_PTE],0
+%ifdef RETRY_TASK
+    call flush
+    clc
+    ret
+%else
     jmp flush
+%endif
 .bad:
     mov qword [MODULE_PTE],0
     call flush
+%ifdef RETRY_TASK
+    stc
+    ret
+%else
     mov edi,module_bad
     call puts64
     mov esp,STACK_TOP
     jmp park
 module_bad db 'HALT MODULE',13,10,0
+%endif

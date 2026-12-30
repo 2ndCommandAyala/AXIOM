@@ -26,6 +26,11 @@ validate_components:
     repe scasb
     jne .bad
 .crc:
+%ifdef RETRY_TASK
+    call .crc_page
+    jmp .compare
+.crc_page:
+%endif
     ; Standard reflected CRC-32, same convention as zlib.crc32.
     ; Checks accidental corruption only, not authenticity.
     mov eax,-1
@@ -43,6 +48,10 @@ validate_components:
     jnz .bit
     loop .byte
     not eax
+%ifdef RETRY_TASK
+    ret
+.compare:
+%endif
     cmp eax,[component_crcs+rbx*4]
     jne .bad
     inc ebx
