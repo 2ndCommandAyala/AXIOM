@@ -67,3 +67,4 @@
 - Seed 64: mark one fictional task complete
 - Seed 65: checking a restored workspace
 - Seed 66: persistent Lisp notebook
+- Seed 67: multiline source without activation

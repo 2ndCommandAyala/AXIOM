@@ -39,7 +39,11 @@ static int blank(const byte *a,unsigned n)
 }
 static int media(void)
 {
+#ifdef EDIT67
+    const char *id="AXIOM67-FILE-0000001";
+#else
     const char *id="AXIOM66-TEXT-0000001";
+#endif
     if (!read_sector(0,0,1,IO) || IO[120] || IO[121]!=8 || IO[122] || IO[123]) return 0;
     for (unsigned i=0;i<20;++i)
         if (IO[20+(i^1)]!=id[i]) return 0;
@@ -47,10 +51,15 @@ static int media(void)
         if (IO[54+(i^1)]!=(i<13?"QEMU HARDDISK"[i]:' ')) return 0;
     if (!read_sector(0,0,0,IO)) return 0;
     for (unsigned i=0;i<512;++i)
+#ifdef EDIT67
+        if (IO[i]!=(i<20?id[i]:i<44?" DISPOSABLE QEMU ONLY 67"[i-20]:0)) return 0;
+#else
         if (IO[i]!=(i<20?id[i]:i<44?" DISPOSABLE QEMU ONLY 66"[i-20]:0)) return 0;
+#endif
     return 1;
 }
 
+#ifndef EDIT67
 static int valid(const byte *p,unsigned slot)
 {
     if (!same(p,(const byte *)"AX66TEXT",8) || p[8]!=slot+1 ||
@@ -89,10 +98,15 @@ static int scan(int compare)
     return (int)n;
 }
 
+#endif
 static int put(unsigned used,const byte *src)
 {
     unsigned lba=used+1;
+#ifdef EDIT67
+    if (used>=6*COUNT || !media() || !read_sector(0,lba,0,IO) || !blank(IO,512))
+#else
     if (used>=2*COUNT || !media() || !read_sector(0,lba,0,IO) || !blank(IO,512))
+#endif
         return 0;
     unsigned p=0x1f0;
     out(p+6,0xe0);
@@ -105,6 +119,12 @@ static int put(unsigned used,const byte *src)
     if (!ready(p,0)) return 0;
     out(p+7,0xe7);
     if (!ready(p,0) || !read_sector(0,lba,0,IO)) return 0;
+#ifdef TEST67_VERIFY
+    if (used%6+1==TEST67_VERIFY) IO[23]^=1;
+#endif
+#ifdef TEST67_CUT
+    if (used%6+1==TEST67_CUT) return 0;
+#endif
 #ifdef TEST66_VERIFY
     if (used%2+1==TEST66_VERIFY) IO[23]^=1;
 #endif
@@ -113,6 +133,7 @@ static int put(unsigned used,const byte *src)
 #endif
     return same(IO,CHECK,512);
 }
+#ifndef EDIT67
 static int save(unsigned n)
 {
     if (n>=2*COUNT || scan(1)!=(int)n || !valid(NEXT,n/2)) return 0;
@@ -129,6 +150,7 @@ static int save(unsigned n)
     return put(n,CHECK) && scan(1)==(int)n+1;
 }
 
+#endif
 static void text(unsigned y,unsigned x,unsigned col,const char *s)
 {
     while (*s && x<80) VGA[y*80+x++]=(byte)(*s++)+col*256;
@@ -140,6 +162,7 @@ static void num(unsigned y,unsigned x,unsigned v)
         v/=10;
     } while (v);
 }
+#ifndef EDIT67
 static void draw(const char *msg,unsigned n,unsigned rev,unsigned result,int value)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
@@ -162,20 +185,41 @@ static void draw(const char *msg,unsigned n,unsigned rev,unsigned result,int val
     text(21,3,7,"Example:   40 (+ x 2)");
 }
 
+#endif
 /* Only a completed press/release produces an event. Repeats or chords
  * cannot confirm a preview. Shift is a modifier, not an action. */
+#ifdef EDIT67
+#define KEY_MASK (~128u)
+#else
+#define KEY_MASK 127
+#endif
 static unsigned key(unsigned state)
 {
     unsigned held=0,shift=0,bad=0;
+#ifdef EDIT67
+    unsigned extended=0;
+#endif
     BUTTON[0]=state;
     for (;;) {
         unsigned s=in(0x64);
         if (!(s&1)) { __asm__ volatile("pause"); continue; }
         unsigned b=in(0x60);
         if ((s&0xe0) || b==0xe1) { BUTTON[0]=0; return STOP; }
+#ifdef EDIT67
+        if (b==0xe0) {
+            if (extended) bad=1;
+            extended=256;
+            continue;
+        }
+        if (extended) {
+            b+=extended;
+            extended=0;
+        }
+#else
         if (b==0xe0) { bad=1; continue; }
+#endif
         if (b==STOP) { BUTTON[0]=0; return b; }
-        if ((b&127)==42 || (b&127)==54) {
+        if ((b&KEY_MASK)==42 || (b&KEY_MASK)==54) {
             if (b&128) {
                 if (held) bad=1;
                 shift=0;
@@ -190,7 +234,7 @@ static unsigned key(unsigned state)
             held=b;
         } else if (held) {
             BUTTON[0]=0;
-            return !bad && (b&127)==held ? held+shift : 0;
+            return !bad && (b&KEY_MASK)==held ? held+shift : 0;
         }
     }
 }
@@ -203,6 +247,9 @@ static byte character(unsigned k)
     byte c=(k&128?upper:lower)[k&127];
     return c=='.'?0:c;
 }
+#ifdef EDIT67
+#include "edit67.h"
+#else
 static int parse(unsigned n)
 {
     uint64_t x=0;
@@ -315,3 +362,4 @@ int boot61(unsigned event,unsigned result)
         msg="Editing. Nothing submitted.";
     }
 }
+#endif

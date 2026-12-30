@@ -614,6 +614,11 @@ protected:
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001
     page 0x117000,3
+%ifdef EDIT67
+    page 0x118000,3
+    page 0x119000,3
+    page 0x11a000,3
+%endif
 %endif
 %ifdef SELECT_LAB
     page 0xd000,1
@@ -1099,7 +1104,11 @@ times 0x2400-($-$$) db 0
     incbin 'build/bootstrap.dat'
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
+%ifdef EDIT67
+    incbin 'build/edit67.bin'
+%else
     incbin 'build/note66.bin'
+%endif
 times 0x6800-($-$$) db 0
 %endif
 %ifdef SELECT_LAB

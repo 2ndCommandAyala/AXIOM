@@ -753,3 +753,15 @@ build/note66.img: build/desk.img build/clock-vm.bin build/note66.bin x64/note66.
 .PHONY: note66
 note66: build/note66.img
 	python3 -u x64/note66_test.py
+
+# Seed 67: editor only. A draft cannot become a running application.
+build/edit67.bin: x64/note66.c x64/edit67.h x64/ata_read.h x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -c x64/note66.c -o build/edit67.o
+	$(LD) -T x64/reconcile.ld -o build/edit67.elf build/edit67.o
+	objcopy -O binary -j .text build/edit67.elf $@
+build/edit67.img: build/note66.img build/edit67.bin
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: edit67
+edit67: build/edit67.img
+	python3 -u x64/edit67_test.py
