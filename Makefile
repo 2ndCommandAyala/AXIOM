@@ -19,3 +19,11 @@ build/console.img: seed.asm guard.inc screen.inc journal.inc console.inc
 .PHONY: console
 console: build/console.img build/lab.img
 	python3 console_test.py
+
+# Separate diagnostic image: never attach a writable drive.
+build/x64.img: x64/boot.asm
+	mkdir -p build
+	nasm -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: x64
+x64: build/x64.img
+	python3 x64/test.py

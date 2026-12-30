@@ -1,0 +1,491 @@
+; AXIOM Seed 4. Read-only legacy BIOS boot experiment. QEMU only.
+; Firmware places sector 1 at 7c00. Skip padding sector 2; load 3..18 at 8000.
+bits 16
+org 0x7c00
+    jmp 0:start
+start:
+    cli
+    cld
+    xor ax,ax
+    mov ds,ax
+    mov es,ax
+    mov ss,ax
+    mov sp,0x7c00
+    sti
+    int 0x12
+    cmp ax,128                 ; require 128 KiB conventional memory
+    jb disk_stop
+    mov ax,0x0210
+    mov bx,0x8000
+    mov cx,3
+    xor dh,dh
+    int 0x13
+    jc disk_stop
+    jmp 0:entry
+disk_stop:
+    mov ax,0x0e45
+    int 0x10
+    cli
+    hlt
+    jmp disk_stop
+times 510-($-$$) db 0
+dw 0xaa55
+; Pad the first sector in memory by loading from sector 3.
+times 512 db 0
+; physical memory: 1000..4fff paging, 5000..55ff E820, 7000..7bff
+; bootstrap stack, 8000..9fff RX, a000..afff IDT, 1f000..1ffff stack.
+%define MAP 0x5000
+%define PML4 0x1000
+%define PT 0x4000
+%define IDT_BASE 0xa000
+%define GDT_COPY 0xb000
+%define TSS 0xb100
+%define IST_END 0x1d000
+%define TSS_SEL 0x20
+%define STACK_TOP 0x20000
+%define DATA 0x10
+%define CODE64 0x18
+%define EFER 0xc0000080
+
+entry:
+    cli
+    xor ax,ax
+    mov ds,ax
+    mov es,ax
+    cld
+    mov dx,0x3fb
+    mov al,0x80
+    out dx,al
+    mov dx,0x3f8
+    mov al,1
+    out dx,al
+    inc dx
+    xor al,al
+    out dx,al
+    mov dx,0x3fb
+    mov al,3
+    out dx,al
+    mov si,hello
+    call tx16
+
+    ; Detect CPUID by testing EFLAGS.ID. Restore old flags.
+    pushfd
+    pop eax
+    mov ebx,eax
+    xor eax,1<<21
+    push eax
+    popfd
+    pushfd
+    pop eax
+    push ebx
+    popfd
+    xor eax,ebx
+    mov si,no_cpu
+    test eax,1<<21
+    jz stop16
+    xor eax,eax
+    cpuid
+    cmp eax,1
+    jb stop16
+    mov eax,1
+    cpuid
+    mov si,no_pae
+    and edx,(1<<5)|(1<<6)
+    cmp edx,(1<<5)|(1<<6)
+    jne stop16
+    mov eax,0x80000000
+    cpuid
+    mov si,no_lm
+    cmp eax,0x80000001
+    jb stop16
+    mov eax,0x80000001
+    cpuid
+    test edx,1<<29
+    jz stop16
+    mov si,no_nx
+    test edx,1<<20
+    jz stop16
+    mov si,cpu_ok
+    call tx16
+
+    ; Bounded E820 collection. Extension bit 0 clear means disabled.
+    mov di,MAP
+    xor ebx,ebx
+    xor bp,bp
+.next:
+    cmp bp,64
+    jae bad_map
+    mov eax,0xe820
+    mov edx,0x534d4150
+    mov ecx,24
+    mov dword [di+20],1
+    push bp
+    push di
+    sti
+    int 0x15
+    cli
+    pop di
+    pop bp
+    jc bad_map
+    cmp eax,0x534d4150
+    jne bad_map
+    cmp ecx,20
+    je .legacy
+    cmp ecx,24
+    jne bad_map
+    jmp .accepted
+.legacy:
+    mov dword [di+20],1
+.accepted:
+    add di,24
+    inc bp
+    test ebx,ebx
+    jnz .next
+    mov [map_count],bp
+%ifdef TEST_CONFLICT
+    cmp bp,64
+    jae bad_map
+    mov dword [di],0x100000
+    mov dword [di+4],0
+    mov dword [di+8],4096
+    mov dword [di+12],0
+    mov dword [di+16],2
+    mov dword [di+20],1
+    inc word [map_count]
+%endif
+%ifdef TEST_WRAP
+    mov dword [MAP],0xfffffff0
+    mov dword [MAP+4],0xffffffff
+    mov dword [MAP+8],4096
+    mov dword [MAP+12],0
+%endif
+    mov ebx,0x1000
+    mov ebp,STACK_TOP
+    call require_ram
+    mov ebx,0x100000
+    mov ebp,0x200000
+    call require_ram
+    mov si,map_ok
+    call tx16
+
+    ; Fast A20 enable, verify the two validated RAM locations don't alias.
+    in al,0x92
+    and al,0xfe
+    or al,2
+    out 0x92,al
+    mov ax,0xffff
+    mov es,ax
+    mov al,[0x1000]
+    mov ah,[es:0x1010]
+    mov byte [0x1000],0
+    mov byte [es:0x1010],0xff
+    cmp byte [0x1000],0
+    mov [es:0x1010],ah
+    mov [0x1000],al
+    mov si,no_a20
+    jne stop16
+    xor ax,ax
+    mov es,ax
+    lgdt [gdtr]
+    mov eax,cr0
+    or eax,1
+    mov cr0,eax
+    jmp 0x08:protected
+
+; Require one ordinary RAM descriptor spanning [EBX,EBP) with no
+; overlapping non-RAM entries. Reject 64-bit wrap even outside our range.
+require_ram:
+    mov cx,[map_count]
+    mov di,MAP
+    xor si,si
+.loop:
+    test byte [di+20],1
+    jz .advance
+    mov eax,[di+8]
+    mov edx,[di+12]
+    test eax,eax
+    jnz .sum
+    test edx,edx
+    jz .advance
+.sum:
+    add eax,[di]
+    adc edx,[di+4]
+    jc bad_map
+    cmp dword [di+4],0
+    jne .advance
+    cmp dword [di],ebp
+    jae .advance
+    test edx,edx
+    jnz .overlap
+    cmp eax,ebx
+    jbe .advance
+.overlap:
+    cmp dword [di+16],1
+    jne bad_map
+    cmp dword [di],ebx
+    ja .advance
+    test edx,edx
+    jnz .found
+    cmp eax,ebp
+    jb .advance
+.found:
+    mov si,1
+.advance:
+    add di,24
+    loop .loop
+    test si,si
+    jz bad_map
+    ret
+bad_map:
+    mov si,no_ram
+stop16:
+    call tx16
+    cli
+.hang:
+    hlt
+    jmp .hang
+tx16:
+    lodsb
+    test al,al
+    jz .done
+    mov ah,al
+    mov dx,0x3fd
+.wait:
+    in al,dx
+    test al,32
+    jz .wait
+    mov al,ah
+    mov dx,0x3f8
+    out dx,al
+    jmp tx16
+.done:
+    ret
+hello db 'AXIOM 04 / BIOS',13,10,0
+no_cpu db 'HALT CPUID',13,10,0
+no_pae db 'HALT PAE/MSR',13,10,0
+no_lm db 'HALT LONG_MODE',13,10,0
+no_nx db 'HALT NX',13,10,0
+no_ram db 'HALT E820',13,10,0
+no_a20 db 'HALT A20',13,10,0
+cpu_ok db 'CPU PAE MSR LM NX',13,10,0
+map_ok db 'E820 OK',13,10,0
+map_count dw 0
+align 8
+gdt:
+    dq 0, 0x00cf9b000000ffff, 0x00cf93000000ffff, 0x00af9b000000ffff
+gdtr:
+    dw $-gdt-1
+    dd gdt
+
+bits 32
+; Four-level paging, 4KiB leaves. Intermediate pages never grant user access.
+%macro page 2
+    mov dword [PT+((%1)>>12)*8],(%1)|(%2)
+    mov dword [PT+((%1)>>12)*8+4],0x80000000
+%endmacro
+protected:
+    mov ax,DATA
+    mov ds,ax
+    mov es,ax
+    mov ss,ax
+    mov esp,STACK_TOP
+    xor eax,eax
+    mov edi,PML4
+    mov ecx,4096
+    rep stosd
+    mov dword [PML4],0x2003
+    mov dword [0x2000],0x3003
+    mov dword [0x3000],PT|3
+    page 0x1000,3
+    page 0x2000,3
+    page 0x3000,3
+    page 0x4000,3
+    page MAP,1
+    page IDT_BASE,3
+    page GDT_COPY,3
+    page 0x1c000,3
+    page 0x1f000,3
+    page 0x100000,3
+    mov dword [PT+8*8],0x8001
+    mov dword [PT+9*8],0x9001
+    mov eax,cr4
+    or eax,1<<5
+    mov cr4,eax
+    mov eax,PML4
+    mov cr3,eax
+    mov ecx,EFER
+    rdmsr
+    or eax,(1<<8)|(1<<11)
+    wrmsr
+    mov eax,cr0
+    or eax,(1<<31)|(1<<16)
+    mov cr0,eax
+    jmp CODE64:long_entry
+
+bits 64
+default abs
+long_entry:
+    mov rsp,STACK_TOP
+    xor ebp,ebp
+    ; LTR marks the TSS descriptor busy: use a private data page, not
+    ; the original RX bootstrap descriptors. IST1 has its own guard page.
+    cld
+    mov esi,gdt
+    mov edi,GDT_COPY
+    mov ecx,4
+    rep movsq
+    mov rax,0x0000890000000067 | (TSS << 16)
+    stosq
+    xor eax,eax
+    stosq
+    mov edi,TSS
+    mov ecx,13
+    rep stosq
+    mov qword [TSS+4],STACK_TOP
+    mov qword [TSS+36],IST_END
+    mov word [TSS+102],104
+    lgdt [rel gdtr64]
+    mov ax,TSS_SEL
+    ltr ax
+    ; Gates 0..31 use IST1 and stop on the first exception. No resume.
+    mov edi,IDT_BASE
+    mov esi,stubs
+    mov ecx,32
+.gate:
+    mov eax,esi
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0x8e01
+    stosw
+    xor eax,eax              ; handlers all below 64 KiB
+    stosw
+    stosq
+    add esi,16
+    loop .gate
+    lidt [rel idtr]
+    ; Freeze the descriptor tables after installing the gates and TSS.
+    and dword [PT+10*8],~2
+    and dword [PT+11*8],~2
+    mov rax,cr3
+    mov cr3,rax
+    mov rax,0x4158494f4d363421
+    mov [0x100000],rax
+    cmp [0x100000],rax
+    jne fail64
+    mov rdi,msg64
+    call puts64
+    movzx eax,word [rel map_count]
+    call hex64
+    mov rdi,eol
+    call puts64
+%ifdef TEST_UD
+    ud2
+%elifdef TEST_GUARD
+    mov rax,[0x1eff8]
+%elifdef TEST_STACK
+    mov esp,0x1f000
+    push rax
+%elifdef TEST_CODE
+    mov byte [0x8000],0
+%elifdef TEST_NX
+    mov byte [0x100000],0xc3
+    mov eax,0x100000
+    call rax
+%endif
+    mov rdi,ready
+    call puts64
+park:
+    cli
+    hlt
+    jmp park
+fail64:
+    mov rdi,mem_error
+    call puts64
+    jmp park
+
+align 16
+stubs:
+%assign v 0
+%rep 32
+%if v!=8 && v!=10 && v!=11 && v!=12 && v!=13 && v!=14 && v!=17 && v!=21 && v!=29 && v!=30
+    push byte 0
+%endif
+    push byte v
+    jmp near fault
+    align 16,db 0x90
+%assign v v+1
+%endrep
+fault:
+    cli
+    cld
+    mov rdi,fault_tag
+    call puts64
+    mov rax,[rsp]
+    call hex64
+    mov rdi,err_tag
+    call puts64
+    mov rax,[rsp+8]
+    call hex64
+    mov rdi,rip_tag
+    call puts64
+    mov rax,[rsp+16]
+    call hex64
+    cmp qword [rsp],14
+    jne .finish
+    mov rdi,cr2_tag
+    call puts64
+    mov rax,cr2
+    call hex64
+.finish:
+    mov rdi,stopped
+    call puts64
+    jmp park
+
+hex64:
+    mov ecx,16
+    mov r8,rax
+.next:
+    rol r8,4
+    mov eax,r8d
+    and eax,15
+    mov al,[digits+rax]
+    call put64
+    loop .next
+    ret
+puts64:
+    mov al,[rdi]
+    inc rdi
+    test al,al
+    jz .done
+    call put64
+    jmp puts64
+.done:
+    ret
+put64:
+    mov ah,al
+    mov dx,0x3fd
+.wait:
+    in al,dx
+    test al,32
+    jz .wait
+    mov al,ah
+    mov dx,0x3f8
+    out dx,al
+    ret
+gdtr64 dw 47
+    dq GDT_COPY
+idtr dw 32*16-1
+    dq IDT_BASE
+digits db '0123456789ABCDEF'
+msg64 db 'LONG64 RAM64 OK E820_COUNT=',0
+eol db 13,10,0
+ready db 'READY64',13,10,0
+mem_error db 'HALT RAM64',13,10,0
+fault_tag db 'FAULT VECTOR=',0
+err_tag db ' ERROR=',0
+rip_tag db ' RIP=',0
+cr2_tag db ' CR2=',0
+stopped db ' HALTED',13,10,0
+times 0x2400-($-$$) db 0
+times 1474560-($-$$) db 0
