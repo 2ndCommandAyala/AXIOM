@@ -98,3 +98,4 @@
 - Seed 94: pause and withdraw the learned order without replay
 - Seed 95: limit one approval to four additional reports
 - Seed 96: leave a running shift without carrying approval across roles
+- Seed 97: two shifts on the same five disks

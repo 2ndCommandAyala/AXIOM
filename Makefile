@@ -1320,3 +1320,55 @@ paired-ready96: ready96 build/paired96.img
 paired96: paired-ready96
 	python3 -B x64/paired96_test.py > build/paired96.jsonl
 	python3 -I workflows/window/paired_audit96.py build/paired96.jsonl
+
+# Two explicit groups of three roles. Same 6144-byte journal limit.
+build/area97.c: build/journal93.c $(PAIR96) workflows/window/area97.py x64/witness92.h
+	python3 -I workflows/window/area97.py
+define area97
+build/$(1)97.bin: build/area97.c build/prefix88.bin x64/area97.h x64/journal82.ld
+	$$(CC) $$(WS63_CFLAGS) -Ix64 -DSET83=1 $(2) -c $$< -o $$@.o
+	$$(LD) -T x64/journal82.ld -o $$@.elf $$@.o build/prefix88.o
+	objcopy -O binary -j .text $$@.elf $$@
+	test "$$$$(wc -c < $$@)" -le 6144
+endef
+WORK97 = -DPREVIEW90=1 -DADVICE89=1
+REVIEW97 = -DREVIEWER83=1
+REPAIR97 = $(REVIEW97) -DREPAIR84=1
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area97,first$(r),$($(r)97))))
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area97,next$(r),-DSECOND97=1 $($(r)97))))
+$(foreach n,1 2 3 4,$(eval $(call area97,workCut$(n),-DSECOND97=1 -DCUT97=$(n) $(WORK97))))
+$(foreach n,1 2 3 4 5,$(eval $(call area97,reviewCut$(n),-DSECOND97=1 -DCUT97=$(n) $(REVIEW97))))
+CORES97 = $(foreach p,first next,$(foreach r,WORK REVIEW REPAIR,build/$(p)$(r)97.bin))
+.PHONY: cores97
+cores97: $(CORES97)
+PACK97 = workflows/window/pack97.py workflows/window/layout85.py build/paired96.img $(CORES97)
+build/slots97.dat: $(PACK97)
+	python3 -I workflows/window/pack97.py table
+build/selector97.asm: x64/menu85.asm workflows/window/pack97.py
+	python3 -I workflows/window/pack97.py selector
+build/menu97.bin: build/slots97.dat build/selector97.asm x64/check85.inc
+	nasm -f bin -Werror -o $@ build/selector97.asm
+build/first97.bin: build/menu97.bin x64/first85.asm x64/check85.inc $(PACK97)
+	crc=$$(python3 -I workflows/window/pack97.py crc) && nasm -DSELECT97=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/two97.img: build/first97.bin build/menu97.bin $(PACK97)
+	python3 -I workflows/window/pack97.py image
+CUTS97 = workCut1 workCut2 workCut3 workCut4 reviewCut1 reviewCut2 reviewCut3 reviewCut4 reviewCut5
+build/%Cut197.img: build/%Cut197.bin build/two97.img
+	python3 -I workflows/window/pack97.py $*Cut1
+build/%Cut297.img: build/%Cut297.bin build/two97.img
+	python3 -I workflows/window/pack97.py $*Cut2
+build/%Cut397.img: build/%Cut397.bin build/two97.img
+	python3 -I workflows/window/pack97.py $*Cut3
+build/%Cut497.img: build/%Cut497.bin build/two97.img
+	python3 -I workflows/window/pack97.py $*Cut4
+build/reviewCut597.img: build/reviewCut597.bin build/two97.img
+	python3 -I workflows/window/pack97.py reviewCut5
+.PHONY: ready97
+ready97: ready96 build/two97.img $(foreach c,$(CUTS97),build/$(c)97.img)
+.PHONY: two97 earlier97
+two97: ready97
+	python3 -B x64/two97_test.py > build/two97.jsonl
+	python3 -I workflows/window/audit97.py build/two97.jsonl
+earlier97: ready97
+	python3 -B x64/device97.py > build/earlier97.jsonl
+	python3 -I workflows/window/earlier97.py build/earlier97.jsonl
