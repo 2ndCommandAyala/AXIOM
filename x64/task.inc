@@ -57,6 +57,8 @@
 ; prime the PIT and tear down even a partially staged dispatch.
 %ifdef RULE_TASK
 %define GUARDED_DISPATCH 1
+%elifdef OBS_TASK
+%define GUARDED_DISPATCH 1
 %elifdef RECEIPT_TASK
 %define GUARDED_DISPATCH 1
 %endif
@@ -202,7 +204,9 @@ launch_user:
     call install_expression
 %endif
 %endif
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    call obs_stage
+%elifdef RESUME_TASK
     call stage_resume
 %elifdef RECEIPT_TASK
     cmp byte [CURRENT],0
@@ -302,7 +306,9 @@ record_frame:
     call timer_stop
     mov rax,[USTACK]
     mov [EVENT+120],rax
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    call obs_capture
+%elifdef RESUME_TASK
     call capture_resume
 %endif
 %ifdef SPLIT_TASK
@@ -375,7 +381,9 @@ record_frame:
     jmp .check
 .receiver:
 %endif
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    jmp obs_return
+%elifdef RESUME_TASK
     jmp accept_resume
 %elifdef RECEIPT_TASK
     cmp byte [CURRENT],0
@@ -437,7 +445,9 @@ task_log:
     je .generated_done
 %endif
     call save_event
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    jmp obs_finish
+%elifdef RESUME_TASK
     movzx eax,byte [CURRENT]
     inc eax
     cmp [ACCEPTS],al
@@ -544,7 +554,9 @@ fail_task:
     mov esp,STACK_TOP
     call timer_stop
     call revoke_user
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    call obs_clear
+%elifdef RESUME_TASK
     call clear_resume
 %endif
 %ifdef RULE_TASK

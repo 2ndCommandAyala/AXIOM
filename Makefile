@@ -243,7 +243,7 @@ build/receipts.so: $(RECEIPT_SRC)
 build/receipts.bin: $(RECEIPT_SRC) x64/receipts.ld
 	mkdir -p build
 	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/receipts.o $<
-	$(LD) -T x64/receipts.ld -o build/receipts.elf build/receipts.o
+	$(LD) --defsym=batch_entry=receipt_batch -T x64/receipts.ld -o build/receipts.elf build/receipts.o
 	objcopy -O binary -j .text build/receipts.elf $@
 build/receipts.img: x64/boot.asm x64/task.inc x64/timer.inc build/receipts.bin
 	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DRECEIPT_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
@@ -273,3 +273,17 @@ build/cold.img: x64/boot.asm x64/task.inc x64/timer.inc x64/resume.inc x64/vault
 .PHONY: cold
 cold: build/cold.img
 	python3 x64/test.py --cold
+
+# One unchanged read-only image. The scoring harness sends observations only.
+build/observed.bin: workflows/triage/observed.c workflows/triage/policy.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/observed.o $<
+	$(LD) --defsym=batch_entry=observed_batch -T x64/receipts.ld -o build/observed.elf build/observed.o
+	objcopy -O binary -j .text build/observed.elf $@
+build/observed.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc build/observed.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: observed observed-check
+observed: build/observed.img
+	python3 x64/test.py --observed
+observed-check: build/observed.img
+	python3 x64/test.py --observed-check

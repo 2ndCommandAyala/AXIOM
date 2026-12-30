@@ -30,3 +30,4 @@
 - Seed 27: Late backup evidence in a protected task
 - Seed 28: Resume a pending decision in a fresh task
 - Seed 29: Recover the next event across cold boots
+- Seed 30: Decisions without a guest answer table

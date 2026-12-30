@@ -27,7 +27,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    call obs_read
+%elifdef RESUME_TASK
     call clear_resume
 %ifdef COLD_LAB
     call cold_start
@@ -213,7 +215,9 @@ section .workers start=0xc800 vstart=0xc000 ; origin 7c00 + disk offset 4c00
     db 'AXC1'
     dd 1, end_a-worker_a, 0
 %endif
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+%include "x64/observed.inc"
+%elifdef RESUME_TASK
 %include "x64/resume.inc"
 %elifdef RECEIPT_TASK
     ; Only the fixed 61-byte frame is staged for the task. The answer
@@ -226,7 +230,28 @@ receipt_want dq 0x13225
 receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
-%ifdef RESUME_TASK
+%ifdef OBS_TASK
+    mov esi,edi
+    mov edi,OBS_EVENTS
+    mov edx,OBS_OUT
+    call .entry
+%ifdef TEST_OBS_LEN
+    inc eax
+%elifdef TEST_OBS_BAD
+    mov byte [OBS_OUT],'?'
+%elifdef TEST_OBS_VALID
+    mov byte [OBS_OUT],'0'     ; legal shape, intentionally incorrect action
+%elifdef TEST_OBS_SPIN
+.loop:
+    jmp .loop
+%elifdef TEST_OBS_FAULT
+    ud2
+%endif
+    int 32
+    ud2
+.entry:
+    incbin 'build/observed.bin'
+%elifdef RESUME_TASK
     mov r15,CANARY
     mov [USTACK],r15
     mov edi,FRAME_IN
@@ -312,7 +337,9 @@ worker_a:
 %endif
 %endif
 end_a:
-%ifdef RECEIPT_TASK
+%ifdef OBS_TASK
+    times -(((end_a-worker_a) > 4096) & 1) db 0
+%elifdef RECEIPT_TASK
     times -(((end_a-worker_a) > 4096) & 1) db 0
 %endif
 

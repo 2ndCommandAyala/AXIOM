@@ -32,9 +32,10 @@ mail = rule or sys.argv[1:] == ['--mail']
 cold = sys.argv[1:] == ['--cold']
 resume = cold or sys.argv[1:] == ['--resume']
 receipts = resume or sys.argv[1:] == ['--receipts']
-timer = receipts or mail or sys.argv[1:] == ['--timer']
+observed = sys.argv[1:] in (['--observed'], ['--observed-check'])
+timer = observed or receipts or mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/cold.img' if cold else 'build/resume.img' if resume else 'build/receipts.img' if receipts else 'build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/observed.img' if observed else 'build/cold.img' if cold else 'build/resume.img' if resume else 'build/receipts.img' if receipts else 'build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 if retry:
@@ -52,6 +53,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if observed: options.append('-DOBS_TASK=1')
     if cold: options += ['-DVAULT_LAB=1', '-DCOLD_LAB=1']
     if resume: options.append('-DRESUME_TASK=1')
     if receipts: options.append('-DRECEIPT_TASK=1')
@@ -109,14 +111,18 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
             disk.attach(root,cmd)
         for env,flag in [('SEABIOS','-bios'),('QEMU_DATA','-L')]:
             if env in os.environ:cmd.extend([flag,os.environ[env]])
-        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stdin=subprocess.PIPE if switch else subprocess.DEVNULL,
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stdin=subprocess.PIPE if switch or observed else subprocess.DEVNULL,
                               stderr=subprocess.PIPE) as proc:
             try:
                 data=b''
                 limit=time.monotonic()+7
                 observe=inject=='OBSERVE'
                 dialogue = None
-                if vault:
+                if observed:
+                    assert probe is None and not cold and not switch
+                    dialogue = disk
+                    limit += 5
+                elif vault:
                     dialogue = disk
                     limit += 10
                 elif switch:
@@ -129,12 +135,12 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     block=os.read(proc.stdout.fileno(),2048)
                     if not block: raise RuntimeError((case,data,proc.stderr.read(512)))
                     data+=block
-                    if switch:
+                    if switch or observed:
                         dialogue.drive(proc.stdin,data)
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 29 / BIOS' if cold else 'AXIOM 28 / BIOS' if resume else 'AXIOM 27 / BIOS' if receipts else 'AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 30 / BIOS' if observed else 'AXIOM 29 / BIOS' if cold else 'AXIOM 28 / BIOS' if resume else 'AXIOM 27 / BIOS' if receipts else 'AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -212,7 +218,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                             want[1536+12] = 0xc001
                             want[1536+13] = nx|0xd003
                         assert actual==want,(lines,regs[:720],actual)
-                        if switch:
+                        if switch or observed:
                             dialogue.verify(lines,field,mem)
                         elif review:
                             from review_test import check_review
@@ -339,6 +345,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if observed:
+    from observed_test import run
+    run(session,original,sys.argv[1]=='--observed-check')
+    print(len(passed),'observation boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if cold:
     from cold_test import run
     run(session,original)
