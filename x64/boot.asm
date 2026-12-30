@@ -30,6 +30,15 @@ start:
     int 0x13
     jc disk_stop
 %endif
+%ifdef LISP_LAB
+    ; Cylinder 0, head 1, sectors 1..8: A bytecode and B source only.
+    mov ax,0x0208
+    mov bx,0xc000
+    mov cx,1
+    mov dx,0x0100
+    int 0x13
+    jc disk_stop
+%endif
     jmp 0:entry
 disk_stop:
     mov ax,0x0e45
@@ -399,7 +408,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef MOTION_LAB
+%ifdef LISP_LAB
+hello db 'AXIOM 40 / BIOS',13,10,0
+%elifdef MOTION_LAB
 hello db 'AXIOM 38 / BIOS',13,10,0
 %elifdef PROGRESS_LAB
 hello db 'AXIOM 37 / BIOS',13,10,0
@@ -478,6 +489,11 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef LISP_LAB
+    page 0xc000,1
+    page 0x115000,3
+    page 0x116000,3
+%endif
 %ifdef VAULT_LAB
     mov dword [PT+12*8],0xc001
     page 0xd000,3
@@ -891,6 +907,9 @@ contract:
 %endif
 %endif
 times 0x2400-($-$$) db 0
+%ifdef LISP_LAB
+    incbin 'build/bootstrap.dat'
+%endif
 %ifdef VAULT_LAB
 times 0x4800-($-$$) db 0
 %include "x64/vault.inc"

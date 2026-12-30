@@ -218,7 +218,9 @@ section .workers start=0xc800 vstart=0xc000 ; origin 7c00 + disk offset 4c00
     db 'AXC1'
     dd 1, end_a-worker_a, 0
 %endif
-%ifdef OBS_TASK
+%ifdef LISP_LAB
+%include "x64/lisp.inc"
+%elifdef OBS_TASK
 %include "x64/observed.inc"
 %elifdef RESUME_TASK
 %include "x64/resume.inc"
@@ -233,7 +235,25 @@ receipt_want dq 0x13225
 receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
-%ifdef MOTION_LAB
+%ifdef LISP_LAB
+%ifdef TEST_LISP_SPIN
+    cmp edi,1
+    je $
+%elifdef TEST_LISP_WRITE
+    mov byte [LREAD],1
+%elifdef TEST_LISP_EXEC
+    mov eax,LREAD
+    jmp rax
+%endif
+    mov edx,edi
+    mov edi,LREAD
+    mov esi,USTACK
+    call .vm
+    int 32
+    ud2
+.vm:
+    incbin 'build/lisp.bin'
+%elifdef MOTION_LAB
 %include "x64/planner.inc"
 %elifdef OBS_TASK
     mov esi,edi

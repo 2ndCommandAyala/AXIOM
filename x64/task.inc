@@ -217,7 +217,7 @@ launch_user:
     rep movsb
 .no_frame:
 %endif
-    ; U/S at every ancestor; only the two selected leaves allow user mode.
+    ; U/S at every ancestor; task variants may add an explicit data grant.
     or dword [PML4],4
     or dword [0x2000],4
     or dword [0x3000],4
@@ -519,6 +519,9 @@ task_log:
     jmp park
 %ifdef GUARDED_DISPATCH
 revoke_user:
+%ifdef LISP_LAB
+    call close_lisp
+%endif
 %ifdef MODULE_TASK
     movzx edx,byte [CURRENT]
     cmp qword [PHASE],1

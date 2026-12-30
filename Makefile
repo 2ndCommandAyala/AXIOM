@@ -449,3 +449,20 @@ library: build/library.img
 	python3 x64/library_test.py
 library-arm: build/library.img build/library-arm.elf
 	python3 x64/library_test.py --arm
+
+# Bounded self-compiling Lisp. The bootstrap record contains A bytecode and B source.
+build/bootstrap.dat: lisp/compiler.lisp lisp/bootstrap.py
+	mkdir -p build
+	python3 lisp/bootstrap.py
+build/lisp.bin: lisp/vm.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -fstack-usage -c -o build/lisp.o $<
+	$(LD) --defsym=batch_entry=evaluate -T x64/receipts.ld -o build/lisp.elf build/lisp.o
+	objcopy -O binary -j .text build/lisp.elf $@
+build/lisp.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc build/lisp.bin build/bootstrap.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: lisp lisp-check
+lisp-check: build/lisp.img
+	python3 x64/lisp_test.py --check
+lisp: build/lisp.img
+	python3 x64/lisp_test.py

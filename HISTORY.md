@@ -40,3 +40,4 @@
 - Seed 37: Matching is not the same as current
 - Seed 38: Stop the simulated robot when the planner fails
 - Seed 39: Can a neighborhood say no?
+- Seed 40: a Lisp compiler that compiles itself
