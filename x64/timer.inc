@@ -199,6 +199,11 @@ timeout_text db 'USER TIMEOUT VECTOR=',0
 second_ok db 'USER ACCEPT 42 VECTOR=',0
 
 ; Only the fixture bytes below are copied, never the dispatch logic.
+%ifdef BUNDLE_TASK
+section .workers start=0xc800 vstart=0xc000 ; origin 7c00 + disk offset 4c00
+    db 'AXC1'
+    dd 1, end_a-worker_a, 0
+%endif
 worker_a:
 %ifdef MAIL_TASK
 %ifdef RULE_TASK
@@ -239,7 +244,15 @@ worker_a:
 %endif
 end_a:
 
+%ifdef BUNDLE_TASK
+times 4096-($-$$) db 0
+    db 'AXC1'
+    dd 2, end_b-worker_b, 0
+%endif
 worker_b:
+%ifdef TEST_BUNDLE_USER
+    mov eax,[0xe010]
+%endif
 %ifdef DUAL_TASK
     %include "x64/direct.inc"
 %else
@@ -297,3 +310,7 @@ worker_b:
     ud2
 %endif
 end_b:
+%ifdef BUNDLE_TASK
+times 8192-($-$$) db 0
+section .text
+%endif

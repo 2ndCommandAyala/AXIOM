@@ -126,7 +126,11 @@
 %endif
 %ifdef BRANCH_TASK
     cmp byte [r8],'i'
+%ifdef BUNDLE_TASK
+    je strict near .join              ; preserve Seed 15 encoding across sections
+%else
     je .join
+%endif
     test r10b,r10b
     jnz .reduce
     test r11d,r11d              ; after rejection, parse only
@@ -155,7 +159,11 @@
 ; +4 parent suppression, +5 nonzero condition, +6 first arm's value.
 .conditional:
     cmp byte [r8+1],2
+%ifdef BUNDLE_TASK
+    je strict near .finish              ; preserve Seed 15 encoding across sections
+%else
     je .finish
+%endif
     cmp byte [r8+1],1
     je .second
     test ax,ax

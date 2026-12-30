@@ -8,7 +8,8 @@ task = sys.argv[1:] == ['--task']
 vault = sys.argv[1:] == ['--vault']
 switch = vault or sys.argv[1:] == ['--switch']
 review = switch or sys.argv[1:] == ['--review']
-bind = sys.argv[1:] == ['--bind']
+bundle = sys.argv[1:] == ['--bundle']
+bind = bundle or sys.argv[1:] == ['--bind']
 branch = bind or sys.argv[1:] == ['--branch']
 split = branch or sys.argv[1:] == ['--split']
 dual = split or sys.argv[1:] == ['--dual']
@@ -16,10 +17,12 @@ rule = dual or review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
-if vault:
+if bundle:
+    assert not any(original[0x2400:0x4c00]) and not any(original[0x7c00:])
+elif vault:
     assert not any(original[0x2400:0x4800]) and not any(original[0x5400:])
 else:
     assert not any(original[0x2400:])
@@ -28,6 +31,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if bundle: options.append('-DBUNDLE_TASK=1')
     if bind: options.append('-DBIND_TASK=1')
     if branch: options.append('-DBRANCH_TASK=1')
     if split: options.append('-DSPLIT_TASK=1')
@@ -41,6 +45,9 @@ def build(dest, inject):
     if timer or task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
+    if bundle:
+        from pack import pack
+        dest.write_bytes(pack(dest.read_bytes()))
 
 def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None, probe=None, disk=None):
     with tempfile.TemporaryDirectory() as tmp:
@@ -88,7 +95,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -157,6 +164,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         for page in (1,2,3,4,5,8,9,10,11,28,31,256):
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
+                        if bundle:
+                            for page in (12,13,14):
+                                want[1536+page]=nx|(page<<12)|1
                         if vault:
                             want[1536+12] = 0xc001
                             want[1536+13] = nx|0xd003
@@ -166,6 +176,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         elif review:
                             from review_test import check_review
                             check_review(case,probe,inject,lines,field,mem)
+                        elif bundle:
+                            from bundle_test import check_bundle
+                            check_bundle(before,probe,inject,lines,field,mem)
                         elif bind:
                             from bind_test import check_bind
                             check_bind(probe,inject,lines,field,mem)
@@ -253,6 +266,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if bundle:
+    from bundle_test import run
+    run(session,original)
+    print(len(passed),'component boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if bind:
     from bind_test import run
     run(session)

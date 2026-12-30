@@ -266,6 +266,11 @@ clear_stream:
 compiled_tag db 'COMPILER RETURN VECTOR=',0
 
 ; Only these bytes are copied to VM text. No parser or source.
+%ifdef BUNDLE_TASK
+section .workers
+    db 'AXC1'
+    dd 3, vm_end-vm_only, 0
+%endif
 vm_only:
     mov qword [USTACK],0x1300
 %ifdef TEST_VM_WRITE
@@ -289,3 +294,7 @@ vm_only:
     int 32
     ud2
 vm_end:
+%ifdef BUNDLE_TASK
+times 12288-($-$$) db 0
+section .text
+%endif

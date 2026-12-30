@@ -107,3 +107,11 @@ build/bind.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc
 .PHONY: bind
 bind: build/bind.img
 	python3 x64/test.py --bind
+
+build/bundle.img: x64/boot.asm x64/task.inc x64/timer.inc x64/eval.inc x64/run.inc x64/direct.inc x64/dual.inc x64/split.inc x64/emit.inc x64/bundle.inc x64/pack.py
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DDUAL_TASK=1 -DSPLIT_TASK=1 -DBRANCH_TASK=1 -DBIND_TASK=1 -DBUNDLE_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@.raw $<
+	python3 x64/pack.py $@.raw $@
+.PHONY: bundle
+bundle: build/bundle.img build/bind.img
+	python3 x64/test.py --bundle

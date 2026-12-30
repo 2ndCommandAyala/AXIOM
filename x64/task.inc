@@ -85,7 +85,22 @@ launch_user:
     mov esi,fixture
     mov ecx,fixture_end-fixture
 %endif
+%ifdef BUNDLE_TASK
+    ; Trusted assembly labels, not addresses or sizes from the medium.
+    mov ebx,esi
+    mov edx,ecx
     rep movsb
+%ifdef TEST_BUNDLE_COPY
+    inc byte [UTEXT]
+%endif
+    mov esi,ebx
+    mov ecx,edx
+    mov edi,UTEXT
+    repe cmpsb
+    jne fail_task
+%else
+    rep movsb
+%endif
 %ifdef REVIEW_TASK
     cmp byte [CURRENT],REVIEWER
     jne .ordinary

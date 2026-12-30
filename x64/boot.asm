@@ -177,6 +177,41 @@ entry:
     mov si,map_ok
     call tx16
 
+%ifdef BUNDLE_TASK
+    ; QEMU floppy 0 only. Poison a checked RAM window before reading
+    ; cylinder 1 heads 0 and 1. No BIOS transaction crosses a track.
+    xor ax,ax
+    mov es,ax
+    mov ax,0xa5a5
+    mov di,0xc000
+    mov cx,6144
+    rep stosw
+    mov bx,0xc000
+    mov ax,0x0210
+%ifdef TEST_BUNDLE_SHORT
+    dec ax
+%endif
+    mov cx,0x0103               ; LBA 38..53, then 54..61 on head 1
+    xor dx,dx
+    sti
+    int 0x13
+    cli
+    jc bundle_io_error
+    xor ax,ax
+    mov es,ax
+    mov bx,0xe000
+    mov ax,0x0208
+    mov cx,0x0101
+    mov dx,0x0100
+%ifdef TEST_BUNDLE_IO
+    mov cl,0                    ; invalid sector forces BIOS carry
+%endif
+    sti
+    int 0x13
+    cli
+    jc bundle_io_error
+    cld
+%endif
     ; Fast A20 enable, verify the two validated RAM locations don't alias.
     in al,0x92
     and al,0xfe
@@ -245,6 +280,12 @@ require_ram:
     test si,si
     jz bad_map
     ret
+%ifdef BUNDLE_TASK
+bundle_io_error:
+    mov si,no_components
+    jmp stop16
+no_components db 'HALT COMPONENT_IO',13,10,0
+%endif
 bad_map:
     mov si,no_ram
 stop16:
@@ -286,7 +327,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef BIND_TASK
+%ifdef BUNDLE_TASK
+hello db 'AXIOM 16 / BIOS',13,10,0
+%elifdef BIND_TASK
 hello db 'AXIOM 15 / BIOS',13,10,0
 %elifdef BRANCH_TASK
 hello db 'AXIOM 14 / BIOS',13,10,0
@@ -361,7 +404,12 @@ protected:
     mov dword [PT+12*8],0xc001
     page 0xd000,3
 %endif
-%ifdef USER_TASK
+%ifdef BUNDLE_TASK
+    ; No staging pages before validation. Never execute a source page.
+    page 0xc000,1
+    page 0xd000,1
+    page 0xe000,1
+%elifdef USER_TASK
     ; Freshly initialized as supervisor-only data. See launch_user.
     page 0x110000,3
     page 0x112000,3
@@ -519,6 +567,21 @@ long_entry:
     call hex64
     mov rdi,eol
     call puts64
+%ifdef BUNDLE_TASK
+    call validate_components
+    jc invalid_components
+    mov rdi,components_ok
+    call puts64
+%ifdef TEST_BUNDLE_WRITE
+    mov byte [0xc010],0
+%elifdef TEST_BUNDLE_EXEC
+    mov eax,0xd010
+    jmp rax
+%endif
+    page 0x110000,3
+    page 0x112000,3
+    call flush
+%endif
 %ifdef TEST_UD
     ud2
 %elifdef TEST_GUARD
@@ -626,6 +689,9 @@ put64:
     ret
 %ifdef USER_TASK
 %include "x64/task.inc"
+%ifdef BUNDLE_TASK
+%include "x64/bundle.inc"
+%endif
 gdtr64 dw 63
     dq GDT_COPY
 %ifdef TIMER_TASK
@@ -662,6 +728,12 @@ branch_end:
 %else
 proposal db 7,'(* x 2)'
 %endif
+%ifdef BUNDLE_TASK
+times 0x2390-($-$$) db 0
+component_lengths dd end_a-worker_a, end_b-worker_b, vm_end-vm_only
+    db 'AX16'
+component_crcs times 3 dd 0      ; filled by pack.py, never by the guest
+%endif
 times 0x23c0-($-$$) db 0
 ; Independent supervisor fixture. Default contract: 2 units/job.
 contract:
@@ -677,4 +749,9 @@ times 0x4800-($-$$) db 0
 %include "x64/vault.inc"
 times 0x5400-($-$$) db 0
 %endif
+%ifdef BUNDLE_TASK
+section .workers
+times 1474560-0x4c00-($-$$) db 0
+%else
 times 1474560-($-$$) db 0
+%endif
