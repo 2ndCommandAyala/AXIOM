@@ -41,3 +41,10 @@ build/timer.img: x64/boot.asm x64/task.inc x64/timer.inc
 .PHONY: timer
 timer: build/timer.img
 	python3 x64/test.py --timer
+
+build/mail.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/sender.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: mail
+mail: build/mail.img
+	python3 x64/test.py --mail

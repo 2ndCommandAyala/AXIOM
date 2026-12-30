@@ -14,6 +14,9 @@
 
 %ifdef TIMER_TASK
 %include "x64/timer.inc"
+%ifdef MAIL_TASK
+%include "x64/mail.inc"
+%endif
 %endif
 launch_user:
     ; Both fresh pages and unused space start zero. Copy under NX.
@@ -154,10 +157,15 @@ record_frame:
     add eax,eax
     cmp [EVENT+56],rax
     jne rejected
+%ifdef MAIL_TASK
+    mov rdi,scalar_ok
+    jmp task_log
+%else
     mov rdi,approved_text
     cmp byte [CURRENT],0
     je task_log
     mov rdi,second_ok
+%endif
 %else
     cmp qword [EVENT+56],WORK*2
     jne rejected
@@ -187,8 +195,12 @@ task_log:
     call save_event
     cmp byte [CURRENT],0
     jne .complete
+%ifdef MAIL_TASK
+    call settle_offer
+%else
     mov byte [CURRENT],1
     mov dword [INPUT],21
+%endif
     ; All user mappings were removed. Restore supervisor-only staging
     ; leaves before wiping and copying the second fixture.
     page UTEXT,3

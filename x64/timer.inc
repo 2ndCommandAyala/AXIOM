@@ -22,6 +22,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
+%ifdef MAIL_TASK
+    call grant_init
+%endif
     jmp launch_user
 
 timer_arm:
@@ -127,6 +130,9 @@ second_ok db 'USER ACCEPT 42 VECTOR=',0
 
 ; Only the fixture bytes below are copied, never the dispatch logic.
 worker_a:
+%ifdef MAIL_TASK
+    %include "x64/sender.inc"
+%else
     mov r15,CANARY
     mov rax,r15
     mov ecx,512
@@ -156,6 +162,7 @@ worker_a:
 .loop:
     jmp .loop
 %endif
+%endif
 end_a:
 
 worker_b:
@@ -175,8 +182,10 @@ worker_b:
     or rax,r14
     or rax,r15
     jnz .dirty
+%ifndef MAIL_TASK
     cmp rdi,21
     jne .dirty
+%endif
     mov r10d,edi
     cmp rsp,UTOP
     jne .dirty
@@ -185,6 +194,18 @@ worker_b:
     repe scasq
     jne .dirty
     mov r15,0x600d
+%ifdef MAIL_TASK
+    ; Leave evidence of the input observed inside the receiver.
+    mov [USTACK],r10
+%ifdef TEST_REVERSE
+    mov edx,1
+    mov esi,2
+    mov eax,68
+    int 33
+    test rax,rax
+    jnz .dirty
+%endif
+%endif
 %ifdef TEST_BOTH
 .hold:
     jmp .hold

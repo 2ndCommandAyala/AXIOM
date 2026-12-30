@@ -262,7 +262,11 @@ tx16:
     ret
 %ifdef USER_TASK
 %ifdef TIMER_TASK
+%ifdef MAIL_TASK
+hello db 'AXIOM 07 / BIOS',13,10,0
+%else
 hello db 'AXIOM 06 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 05 / BIOS',13,10,0
 %endif
@@ -395,9 +399,23 @@ long_entry:
     stosq
 %endif
 %ifdef TIMER_TASK
-    ; Gates 33..39 absent; 40 is kernel-only IRQ0 via TSS.RSP0.
+    ; 40 is kernel-only IRQ0 via TSS.RSP0.
+%ifdef MAIL_TASK
+    ; Separate non-blocking send gate. No user pointers.
+    mov eax,send_scalar
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0xee00
+    stosw
+    xor eax,eax
+    stosw
+    stosq
+    mov ecx,12
+%else
     xor eax,eax
     mov ecx,14
+%endif
     rep stosq
     mov eax,deadline
     stosw

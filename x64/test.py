@@ -5,9 +5,10 @@ import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile,
 if not __debug__:
     raise RuntimeError("assertions required")
 task = sys.argv[1:] == ['--task']
-timer = sys.argv[1:] == ['--timer']
+mail = sys.argv[1:] == ['--mail']
+timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 assert not any(original[0x2400:])
@@ -16,6 +17,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if mail: options.append('-DMAIL_TASK=1')
     if timer: options.append('-DTIMER_TASK=1')
     if timer or task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
@@ -52,7 +54,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -122,7 +124,10 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
                         assert actual==want,actual
-                        if timer:
+                        if mail:
+                            from mail_test import check_mail
+                            check_mail(inject,lines,field,mem)
+                        elif timer:
                             from budget_test import check_pair
                             check_pair(inject,lines,field,mem)
                         elif event:
@@ -186,6 +191,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if mail:
+    from mail_test import cases
+    for variant in cases:
+        session(variant or 'deliver',inject=variant)
+    session('deliver-max',cpu='max',memory=128)
+    session('deliver-low',memory=8)
+    print(len(passed),'grant boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if timer:
     from budget_test import scenarios
     for kind in scenarios:
