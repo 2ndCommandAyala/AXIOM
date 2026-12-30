@@ -21,12 +21,16 @@
     jmp .store
 .binary:
 %ifdef READER_TASK
+%ifndef CURSOR_TASK
     cmp eax,65537
     je .position
+%endif
     cmp eax,65538
     je .length_atom
+%ifndef CURSOR_TASK
     cmp eax,65539
     je .count
+%endif
     cmp eax,0x90000
     jne .ordinary
     sub ebx,4
@@ -35,23 +39,31 @@
     ja .arithmetic
     cmp al,[TEXT_INPUT]
     jae .arithmetic
+%ifdef CURSOR_TASK
+    cmp eax,edi                 ; only the current byte
+    jne .arithmetic
+%endif
     movzx eax,byte [TEXT_INPUT+1+rax]
     mov edx,1
     shl rdx,32
     add r15,rdx
     jmp .store
+%ifndef CURSOR_TASK
 .count:
     movzx eax,byte [ORDERED]
     jmp .store
+%endif
 .length_atom:
     movzx eax,byte [TEXT_INPUT]
     jmp .store
+%ifndef CURSOR_TASK
 .position:
     xor eax,eax
     test edi,edi                 ; slot zero is count metadata, never an offset
     jz .store
     movzx eax,byte [ORDERED+rdi]
     jmp .store
+%endif
 .ordinary:
 %elifdef NESTED_TASK
     cmp eax,65539
@@ -143,6 +155,12 @@
 %ifdef TEST_DIRTY_VM
     mov byte [LOCALS+47],1
 %endif
+%endif
+%ifdef CURSOR_TASK
+    cmp byte [SCANNING],1
+    jne .normal_evaluation
+%include "x64/scan.inc"
+.normal_evaluation:
 %endif
 %ifdef TEST_VM_WRONG
     cmp edi,50

@@ -14,7 +14,14 @@
 %ifdef TRANSLATE_TASK
 %define TEXT_INPUT 0x115000
 %ifdef NESTED_TASK
+%ifdef CURSOR_TASK
+%define SCANNING (USTACK+1408)
+%define DEPTH (USTACK+1409)
+%define POSTFIX (USTACK+1416)
+%define TRAILS 0x100400
+%else
 %define ORDERED (USTACK+1408)
+%endif
 %define PENDING_OP (USTACK+1472)
 %define REF_COUNT 0x100700
 %define REF_WORDS 0x100708
@@ -146,7 +153,9 @@ launch_user:
 %endif
     mov esi,proposal
     mov edi,SOURCE
-%ifdef TRANSLATE_TASK
+%ifdef CURSOR_TASK
+    mov ecx,192
+%elifdef TRANSLATE_TASK
     mov ecx,144                 ; fixed translator, ends at component_lengths
 %else
     mov ecx,129

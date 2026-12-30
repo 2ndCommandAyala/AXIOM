@@ -98,9 +98,9 @@ def run(session):
     print(f'{len(edges)} edge runs; {len(cases)} bad records; {len(CONTROLS)+len(EXTRA)} controls; 3 baselines')
 
 
-def check_nested(image,probe,kind,lines,field,mem,*,rule_size=90):
+def check_nested(image,probe,kind,lines,field,mem,*,rule_size=90,rule_offset=0x2300):
     case=probe or Tree()
-    assert image[0x2300]==rule_size and lines[4]=='COMPONENTS 3 OK'
+    assert image[rule_offset]==rule_size and lines[4]=='COMPONENTS 3 OK'
     assert mem(0xc000,12288)==image[0x4c00:0x7c00] and mem(0x9fc0,64)==image[BASE:0x2400]
     for addr in (0x110000,0x112000,0x114000,0x115000):
         assert mem(addr,4096)==bytes(4096),(lines,addr)

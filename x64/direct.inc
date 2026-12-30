@@ -6,12 +6,18 @@
 %ifdef TEST_DIRECT_WRITE
     mov byte [TEXT_INPUT],0
 %endif
+%ifdef CURSOR_TASK
+    cmp r12d,191
+%else
     cmp r12d,143
+%endif
 %else
     cmp r12d,127
 %endif
     ja .length
-%ifdef NESTED_TASK
+%ifdef CURSOR_TASK
+    mov byte [SCANNING],1
+%elifdef NESTED_TASK
 %define WALK_DIRECT 1
 %include "x64/walk.inc"
 %undef WALK_DIRECT
@@ -34,7 +40,13 @@
     je .open
     cmp al,'x'
     je .x
-%ifdef READER_TASK
+%ifdef CURSOR_TASK
+    cmp al,'n'
+    jne .ordinary
+    movzx eax,byte [TEXT_INPUT]
+    jmp .reduce
+.ordinary:
+%elifdef READER_TASK
     cmp al,'p'
     je .position
     cmp al,'r'
@@ -225,6 +237,10 @@
     jae .overflow
     cmp eax,61
     jae .overflow
+%ifdef CURSOR_TASK
+    cmp eax,edi                 ; only the current byte
+    jne .overflow
+%endif
     movzx eax,byte [TEXT_INPUT+1+rax]
     mov ecx,1
     shl rcx,32
@@ -342,6 +358,11 @@
 %ifdef TEST_DIRTY_DIRECT
     mov byte [FRAMES+95],1
 %endif
+%endif
+%ifdef CURSOR_TASK
+%define SCAN_DIRECT 1
+%include "x64/scan.inc"
+%undef SCAN_DIRECT
 %endif
 %ifdef TEST_BAD_DIRECT
     cmp edi,34

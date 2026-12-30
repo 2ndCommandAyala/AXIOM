@@ -37,12 +37,14 @@ sample:
 %endif
     cmp qword [rbx+8],0
     jne .deny
+%ifndef CURSOR_TASK
     cmp rdi,51
     jae .bad
     cmp rdi,[rbx]
     jne .bad
     cmp rax,65536
     ja .bad
+%endif
 %ifdef BIND_TASK
     ; At each sample boundary the VM must have scrubbed its operands
     ; and bindings, or the interpreter its 12 syntax frames. The guest
@@ -65,6 +67,9 @@ sample:
     pop rcx
     pop rsi
     jne .bad
+%endif
+%ifdef CURSOR_TASK
+%include "x64/cursor.inc"
 %endif
     mov [rbx+16+rdi*4],eax
     inc qword [rbx]

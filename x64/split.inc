@@ -20,7 +20,11 @@ split_init:
     mov qword [DIFFERENCE],-1
 %endif
     mov edi,HISTORY
+%ifdef CURSOR_TASK
+    mov ecx,64                   ; two frames plus two step receipts
+%else
     mov ecx,32
+%endif
     rep stosq
     ret
 
@@ -88,6 +92,10 @@ verify_stream:
 %ifdef TRANSLATE_TASK
     cmp eax,65539
     ja .ordinary
+%ifdef CURSOR_TASK
+    cmp eax,65538                ; length only, no offset lookup atoms
+    jne .bad
+%endif
     cmp qword [PHASE],0         ; raw-byte atoms only in translator VM
     jne .bad
     jmp .push
@@ -371,7 +379,9 @@ vm_only:
     movzx eax,byte [TEXT_INPUT+2]
 .normal_input:
 %endif
-%ifdef NESTED_TASK
+%ifdef CURSOR_TASK
+    mov [SCANNING],sil
+%elifdef NESTED_TASK
     test esi,esi
     jz .no_walk
 %include "x64/walk.inc"

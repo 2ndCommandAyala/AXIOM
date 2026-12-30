@@ -1,6 +1,10 @@
 ; Position-independent ring-3 rule worker. All source, postfix records and
 ; operands are in one NX page. No address or native instruction from input.
-; Offsets 16..144: length + source. 256..763: <=127 dword tokens.
+; Offsets 16..207 reserved for length + source. 256..763: <=127 words.
+; Even at 191 bytes each non-root atom needs a separator and a byte.
+; Operators cost at least two bytes per word, except if0: "(if0" and
+; ")" cover 3 markers (the first two already fit before the close).
+; Thus 3 bytes per 2 words suffice, even for unfinished lists.
 ; 768..1275: <=127 operands. Upper half: bounded parser call stack.
 %define STREAM (USTACK+256)
 %define VALUES (USTACK+768)
@@ -10,7 +14,9 @@
 %endif
     mov r14,rdi                 ; query x
     movzx ebp,byte [SOURCE]
-%ifdef TRANSLATE_TASK
+%ifdef CURSOR_TASK
+    cmp ebp,191
+%elifdef TRANSLATE_TASK
     cmp ebp,143
 %else
     cmp ebp,127
@@ -56,7 +62,13 @@
     je .list
     cmp al,'x'
     je .variable
-%ifdef READER_TASK
+%ifdef CURSOR_TASK
+    cmp al,'n'
+    jne .ordinary
+    mov eax,65538
+    jmp .emit
+.ordinary:
+%elifdef READER_TASK
     cmp al,'n'
     je .size_atom
     cmp al,'p'
