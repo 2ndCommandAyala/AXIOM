@@ -27,6 +27,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
+%ifdef RESUME_TASK
+    call clear_resume
+%endif
 %ifdef DUAL_TASK
     call streams_init
 %ifdef SPLIT_TASK
@@ -207,7 +210,9 @@ section .workers start=0xc800 vstart=0xc000 ; origin 7c00 + disk offset 4c00
     db 'AXC1'
     dd 1, end_a-worker_a, 0
 %endif
-%ifdef RECEIPT_TASK
+%ifdef RESUME_TASK
+%include "x64/resume.inc"
+%elifdef RECEIPT_TASK
     ; Only the fixed 61-byte frame is staged for the task. The answer
     ; vector stays on supervisor pages. Default trace: delay2.
     db 'AXRT27:x'
@@ -218,7 +223,34 @@ receipt_want dq 0x13225
 receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
-%ifdef RECEIPT_TASK
+%ifdef RESUME_TASK
+    mov r15,CANARY
+    mov [USTACK],r15
+    mov edi,FRAME_IN
+    mov esi,STATE_IO
+    call .entry
+%ifdef TEST_BAD_STATE
+    inc byte [STATE_IO+6]
+%elifdef TEST_BAD_VECTOR
+    xor eax,1
+%elifdef TEST_LATE_FAULT
+    ud2
+%elifdef TEST_LATE_SPIN
+.loop:
+    jmp .loop
+%elifdef TEST_BAD_SECOND
+    cmp byte [STATE_IO+1],4
+    jne .return
+    inc byte [STATE_IO+1]
+.return:
+%elifdef TEST_READ_SLOT
+    mov rax,[SLOTS]
+%endif
+    int 32
+    ud2
+.entry:
+    incbin 'build/resume.bin'
+%elifdef RECEIPT_TASK
     mov r15,CANARY
     mov [USTACK],r15
     mov edi,USTACK+16

@@ -250,3 +250,19 @@ build/receipts.img: x64/boot.asm x64/task.inc x64/timer.inc build/receipts.bin
 .PHONY: receipts
 receipts: build/receipts.img build/receipts.so
 	python3 x64/test.py --receipts
+
+# Two restricted invocations with a bounded checkpoint between them.
+RESUME_SRC = workflows/triage/resume.c $(RECEIPT_SRC)
+build/resume.so: $(RESUME_SRC)
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+build/resume.bin: $(RESUME_SRC) x64/resume.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/resume.o $<
+	$(LD) -T x64/resume.ld -o build/resume.elf build/resume.o
+	objcopy -O binary -j .text build/resume.elf $@
+build/resume.img: x64/boot.asm x64/task.inc x64/timer.inc x64/resume.inc build/resume.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DRECEIPT_TASK=1 -DRESUME_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: resume
+resume: build/resume.img build/resume.so
+	python3 x64/test.py --resume

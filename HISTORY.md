@@ -28,3 +28,4 @@
 - Seed 25: offline incident triage
 - Seed 26: What counts as a recovered backup?
 - Seed 27: Late backup evidence in a protected task
+- Seed 28: Resume a pending decision in a fresh task

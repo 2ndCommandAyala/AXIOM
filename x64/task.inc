@@ -120,8 +120,10 @@ launch_user:
     je .copy
 %endif
 %endif
+%ifndef RESUME_TASK
     mov esi,worker_b
     mov ecx,end_b-worker_b
+%endif
 .copy:
 %else
     mov esi,fixture
@@ -200,7 +202,9 @@ launch_user:
     call install_expression
 %endif
 %endif
-%ifdef RECEIPT_TASK
+%ifdef RESUME_TASK
+    call stage_resume
+%elifdef RECEIPT_TASK
     cmp byte [CURRENT],0
     jne .no_frame
     mov esi,receipt_frame
@@ -298,6 +302,9 @@ record_frame:
     call timer_stop
     mov rax,[USTACK]
     mov [EVENT+120],rax
+%ifdef RESUME_TASK
+    call capture_resume
+%endif
 %ifdef SPLIT_TASK
     call capture_stream
 %endif
@@ -368,7 +375,9 @@ record_frame:
     jmp .check
 .receiver:
 %endif
-%ifdef RECEIPT_TASK
+%ifdef RESUME_TASK
+    jmp accept_resume
+%elifdef RECEIPT_TASK
     cmp byte [CURRENT],0
     jne .successor
     mov rax,[EVENT+56]
@@ -428,6 +437,12 @@ task_log:
     je .generated_done
 %endif
     call save_event
+%ifdef RESUME_TASK
+    movzx eax,byte [CURRENT]
+    inc eax
+    cmp [ACCEPTS],al
+    jne fail_task
+%endif
 %ifdef DUAL_TASK
     cmp byte [CURRENT],1
     je .complete
@@ -460,6 +475,11 @@ task_log:
     call flush
     jmp launch_user
 .complete:
+%ifdef RESUME_TASK
+    cmp byte [ACCEPTS],2
+    jne fail_task
+    mov byte [SEALED],1
+%endif
 %ifdef DUAL_TASK
     call compare_runs
 %ifdef GENERATE_TASK
@@ -521,6 +541,9 @@ fail_task:
     mov esp,STACK_TOP
     call timer_stop
     call revoke_user
+%ifdef RESUME_TASK
+    call clear_resume
+%endif
 %ifdef RULE_TASK
 %ifndef DUAL_TASK
     mov qword [ACTIVE],0
