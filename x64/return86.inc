@@ -3,6 +3,8 @@
 ; No sector write, firmware service or task launch on this path.
 %ifdef REVIEWER83
 keys86 db 'R review   Y confirm   Esc cancel   F9 menu   F10 stop',0
+%elifdef ADVICE89
+keys86 db 'D new  W learned  G direct  R resume  F4 manual AB  F9 menu  F10 stop',0
 %else
 keys86 db 'D new   V first   W second   R resume   F4 manual AB   F9 menu   F10 stop',0
 %endif

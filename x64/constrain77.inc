@@ -12,6 +12,10 @@
 %define CHOICE77 0x10022c
 %define TABLE77 0x100400
 %define PENDING77 0x100800
+%ifdef ADVICE89
+%define CHECKED89 0x100219      ; last proposer program compared on return
+%define ORIGIN89  0x10021a      ; this boot only, meaningful while active
+%endif
 
 start77:
     cld
@@ -50,6 +54,26 @@ select77:
 %endif
 .model:
     inc dword [MODEL77]
+%ifdef ADVICE89
+    mov byte [CHECKED89],0
+pick89:
+    mov eax,[INPUT]
+    and eax,0xf8
+    cmp eax,8
+    je .rule
+    cmp eax,16
+    jne fail_task
+    mov esi,learned89
+    mov ecx,rule89-learned89
+    ret
+.rule:
+    mov esi,rule89
+    mov ecx,end89-rule89
+    ret
+learned89: incbin 'build/learned89.bin'
+rule89:    incbin 'build/rule89.bin'
+end89:
+%else
     mov esi,model77
     mov ecx,end77-model77
     ret
@@ -142,10 +166,21 @@ model77:
 %endif
 end77:
     times -(((end77-model77)>4096)&1) db 0
+%endif
 
 capture77:
     cmp byte [CURRENT],2
     jne .done
+%ifdef ADVICE89
+    ; Before revocation, compare the entire returned RX program to the
+    ; selected immutable source. Never trust an origin field in user data.
+    cld
+    call pick89
+    mov edi,UTEXT
+    repe cmpsb
+    jne fail_task
+    mov [CHECKED89],al
+%endif
     mov edi,PENDING77
     mov esi,USTACK
     mov ecx,128
@@ -290,6 +325,11 @@ screen77:
     cmp byte [ACTIVE77],0
     je .policy
     mov esi,learned77
+%ifdef ADVICE89
+    cmp byte [ORIGIN89],8
+    jne .policy
+    mov esi,direct89
+%endif
 .policy:
     mov edi,0xb8000+800
     call paint77
@@ -300,6 +340,12 @@ screen77:
     jne .no_review
     mov edi,0xb8000+960
     mov esi,pending79
+%ifdef ADVICE89
+    cmp byte [CHECKED89],8
+    jne .named
+    mov esi,draft89
+.named:
+%endif
     call paint77
     mov esi,PENDING77
     call count79
@@ -416,6 +462,37 @@ screen77:
     cmp al,33                   ; F: a=4 b=4 da=8 db=7
     je .control
 %endif
+%ifdef ADVICE89
+    mov edi,8
+    cmp al,34                   ; G direct
+    je .propose
+    inc edi
+    cmp al,59                   ; F1 unsafe
+    je .propose
+    inc edi
+    cmp al,60                   ; F2 malformed
+    je .propose
+    inc edi
+    cmp al,61                   ; F3 short
+    je .propose
+    inc edi
+    cmp al,63                   ; F5 timeout
+    je .propose
+    mov edi,16
+    cmp al,17                   ; W learned
+    je .propose
+    inc edi
+    cmp al,46                   ; C unsafe
+    je .propose
+    inc edi
+    cmp al,50                   ; M malformed
+    je .propose
+    inc edi
+    cmp al,31                   ; S short
+    je .propose
+    inc edi
+    cmp al,20                   ; T timeout
+%else
     xor edi,edi
     cmp al,47                   ; V
     je .propose
@@ -440,6 +517,7 @@ screen77:
     je .propose
     inc edi
     cmp al,24                   ; O
+%endif
 %endif
     jne .wait
 .propose:
@@ -484,6 +562,14 @@ screen77:
     rep movsq
     mov byte [ACTIVE77],1
     mov esi,ok77
+%ifdef ADVICE89
+    mov al,[CHECKED89]
+    mov [ORIGIN89],al
+    cmp al,8
+    jne .accepted
+    mov esi,active89
+.accepted:
+%endif
     jmp notice77
 rollback77:
     mov edi,TABLE77
@@ -542,10 +628,19 @@ count79:
     sub edi,2
     loop .digit
     ret
+%ifdef ADVICE89
+pending79 db 'Proposal: learned W',0
+draft89 db 'Proposal: direct G',0
+direct89 db 'Policy: direct',0
+active89 db 'Direct policy active.',0
+%else
 pending79 db 'Proposal',0
+%endif
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef REPAIR84
+%ifdef ADVICE89
+title77 db 'AXIOM   /   DISPATCH ONLY                                SEED 89',0
+%elifdef REPAIR84
 title77 db 'AXIOM   /   REVIEW RECOVERY ONLY                         SEED 84',0
 %elifdef REVIEWER83
 title77 db 'AXIOM   /   LOCAL ACCEPTANCE ONLY                        SEED 83',0
@@ -606,6 +701,8 @@ key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
 controls77 db 'Local state only   /   No new acceptance, dispatch or delivery',0
 %elifdef REVIEWER83
 controls77 db 'Local record only   /   No model, dispatch or delivery',0
+%elifdef ADVICE89
+controls77 db 'Test W: C M S T    G: F1 F2 F3 F5  /  unsafe malformed short timeout',0
 %else
 controls77 db 'C harmful   M malformed   S short   T timeout   /   simulation only',0
 %endif

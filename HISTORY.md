@@ -90,3 +90,4 @@
 - Seed 86: change roles without relaunching the emulator
 - Seed 87: test learned dispatch on unseen incident shifts
 - Seed 88: protect critical review even inside a deadline
+- Seed 89: compare learned scheduling with a direct rule

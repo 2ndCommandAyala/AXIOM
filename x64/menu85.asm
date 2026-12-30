@@ -224,7 +224,9 @@ paint:
 .end:
     ret
 
-%ifdef CRITICAL88
+%ifdef ADVICE89
+title85   db 'AXIOM   /   CHOOSE ONE ROLE                         SEED 89',0
+%elifdef CRITICAL88
 title85   db 'AXIOM   /   CHOOSE ONE ROLE                         SEED 88',0
 %elifdef RETURN86
 title85   db 'AXIOM   /   CHOOSE ONE ROLE                         SEED 86',0
@@ -247,7 +249,9 @@ stop85 db 'STOPPED. Restart required.',0
 refused85 db 'ROLE REFUSED. Read or integrity check failed. Restart required.',0
 role db 0xff
 cylinder db 0
-%ifdef CRITICAL88
+%ifdef ADVICE89
+checks: incbin 'build/slots89.dat'
+%elifdef CRITICAL88
 checks: incbin 'build/slots88.dat'
 %elifdef RETURN86
 checks: incbin 'build/slots86.dat'

@@ -1108,3 +1108,29 @@ prior88: ready88
 	python3 -I workflows/window/audit87.py build/prior88.jsonl
 critical88: fixed88 new88 prior88 checks88
 	python3 -I workflows/window/compare88.py evidence/rehearsal/inputs88.json build/prior88.jsonl build/new88.jsonl
+
+# Only dispatch changes. Reuse the exact Seed 88 checker, journal and other roles.
+build/learned89.bin: x64/advice89.asm build/tree79.dat
+	nasm -DLEARNED89=1 -f bin -Werror -o $@ $<
+build/rule89.bin: x64/advice89.asm
+	mkdir -p build
+	nasm -f bin -Werror -o $@ $<
+build/work89.img: build/critical88.img build/learned89.bin build/rule89.bin x64/constrain77.inc x64/return86.inc
+	nasm $(RETURN86_FLAGS) -DADVICE89=1 -DCRITICAL88=1 -DJOURNAL88='"build/work88.img.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK89 = workflows/window/pack89.py workflows/window/layout85.py
+build/slots89.dat: build/work89.img $(PACK89)
+	python3 -I workflows/window/pack89.py table
+build/menu89.bin: build/slots89.dat x64/menu85.asm x64/check85.inc
+	nasm -DADVICE89=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first89.bin: build/menu89.bin x64/first85.asm x64/check85.inc $(PACK89)
+	crc=$$(python3 -I workflows/window/pack89.py menu-crc) && nasm -DADVICE89=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/advice89.img: build/first89.bin build/menu89.bin $(PACK89)
+	python3 -I workflows/window/pack89.py image
+.PHONY: ready89
+ready89: ready88 build/advice89.img
+.PHONY: advice89
+advice89: ready89
+	python3 -I workflows/window/equiv89.py
+	python3 -B x64/propose89_test.py > build/authority89.jsonl
+	python3 -B x64/advice89_test.py evidence/rehearsal/inputs88.json > build/advice89.jsonl
+	python3 -I workflows/window/audit89.py build/authority89.jsonl build/advice89.jsonl
