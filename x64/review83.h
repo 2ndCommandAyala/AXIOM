@@ -39,15 +39,38 @@ static unsigned open83(unsigned status)
     int n=progress83(status==COMPLETE);
     if(n<0) return 0;
     if(n==4) return KNOWN83;
+#ifdef REPAIR84
+    /* Blank media are never an interrupted review. Keep the exact inspected
+     * frontier in supervisor memory. Never adopt a later one at confirmation. */
+    if(!n || status!=COMPLETE) return HOLD83;
+    B->opened=(unsigned)n;
+    RAM[0x390]=(byte)n;
+    return OFFER83;
+#else
     if(n) return HOLD83;
 #ifdef REVIEWER83
     return status==COMPLETE ? OFFER83 : HOLD83;
 #else
     return status;
 #endif
+#endif
 }
 
-#ifdef REVIEWER83
+#ifdef REPAIR84
+static unsigned mend84(void)
+{
+    unsigned n=B->opened;
+    B->opened=0;
+    if(n<1 || n>3 || n!=RAM[0x390] || RAM[0x23d]) return 0;
+    if(X[0]!=2 || X[FRONT]!=X[N] || B->used!=2u*X[N] || !equal(X,LIVE,WIDTH)) return 0;
+    for(unsigned i=n;i<4;i++) {
+        if(!scan(0) || progress83(1)!=(int)i) return 0;
+        evidence83(1+i/2);
+        if(!write_one(i%2?3:1,1+i/2)) return 0;
+    }
+    return scan(0) && progress83(1)==4;
+}
+#elif defined(REVIEWER83)
 static unsigned accept83(void)
 {
     if(X[0]!=2 || X[FRONT]!=X[N] || B->used!=2u*X[N] || !equal(X,LIVE,WIDTH)) return 0;

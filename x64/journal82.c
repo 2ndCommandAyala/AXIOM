@@ -16,6 +16,9 @@ typedef struct {
 #endif
     byte wire[MAX][512],io[512],sector[512],s[WIDTH],order[10];
     unsigned used,manual,cut;
+#ifdef REPAIR84
+    unsigned opened;
+#endif
 } Book;
 _Static_assert(sizeof(Book)<=12288,"journal cache");
 #define B ((Book *)0x114000)
@@ -259,7 +262,9 @@ unsigned journal82(unsigned op,unsigned cut)
         return status;
 #endif
     }
-#ifdef REVIEWER83
+#ifdef REPAIR84
+    return op==6 ? mend84() : 0;
+#elif defined(REVIEWER83)
     return op==5 ? accept83() : 0;
 #else
 #ifdef SET83

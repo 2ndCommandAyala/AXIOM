@@ -160,6 +160,19 @@ badge82:
     call paint77
     mov esi,0x114000
     call paint77
+%ifdef REPAIR84
+    cmp byte [0x100390],0
+    je .no_partial
+    mov esi,partial84
+    call paint77
+    mov al,[0x100390]
+    add al,'0'
+    mov ah,0x0e
+    stosw
+    mov esi,of84
+    call paint77
+.no_partial:
+%endif
     mov edi,0xb8000+1440
     mov esi,local83
     jmp paint77
@@ -193,8 +206,15 @@ manualtext82 db 'Manual AB remainder   /   Timings may change   /   No delivery'
 known83:
     mov esi,recorded83
     jmp seal82
+%ifdef REPAIR84
+recorded83 db 'Sealed copies. Inspection only. F10 stops.',0
+held83 db 'HOLD. No eligible partial review. F10 stops.',0
+partial84 db '   At boot: ',0
+of84 db '/4   Interrupted or restored: history unknown.',0
+%else
 recorded83 db 'Already accepted. No further work. F10 stops.',0
 held83 db 'HOLD. Incomplete work or acceptance. F10 stops.',0
+%endif
 setname83 db 'Set: ',0
 local83 db 'One synthetic shift   /   No delivery',0
 %ifdef REVIEWER83
@@ -215,14 +235,24 @@ keyboard83:
 .answer:
     cmp al,21
     jne offer83
+%ifdef REPAIR84
+    mov edi,6
+%else
     mov edi,5
+%endif
     call 0x12000
     test eax,eax
     jz fail82
     mov esi,accepted83
     jmp seal82
+%ifdef REPAIR84
+ready83 db 'Partial review. R inspects repair. F10 stops.',0
+ask83 db 'Fill missing sectors only? Y confirms. Esc cancels.',0
+accepted83 db 'Copies reconciled. No new event. F10 stops.',0
+%else
 ready83 db 'Verified shift. R reviews local acceptance. F10 stops.',0
 ask83 db 'Accept this complete set locally? Y confirms. Esc cancels.',0
 accepted83 db 'Accepted locally. No delivery. F10 stops.',0
+%endif
 %endif
 %endif

@@ -1000,3 +1000,20 @@ accept83: build/dispatch83.img build/accept83.img build/park83_1.img build/park8
 	python3 -I workflows/window/preflight83.py
 	python3 -B x64/accept83_test.py > build/accept83.jsonl
 	python3 -I workflows/window/audit83.py build/accept83.jsonl
+
+MEND84_FLAGS = $(JOURNAL82_FLAGS) -DSET83=1 -DREVIEWER83=1 -DREPAIR84=1
+build/mend84.bin: $(SET83_FILES)
+	$(CC) $(WS63_CFLAGS) -DSET83=1 -DREVIEWER83=1 -DREPAIR84=1 -c x64/journal82.c -o build/mend84.o
+	$(CC) $(WS63_CFLAGS) -c workflows/window/prefix81.c -o build/bound84.o
+	$(LD) -T x64/journal82.ld -o build/mend84.elf build/mend84.o build/bound84.o
+	objcopy -O binary -j .text build/mend84.elf $@
+build/mend84.img: build/mend84.bin
+	nasm $(MEND84_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/pause84_%.img: build/mend84.bin
+	nasm $(MEND84_FLAGS) -DCUT82=$* -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: mend84
+mend84: build/mend84.img build/pause84_1.img build/pause84_2.img build/pause84_3.img build/dispatch83.img build/accept83.img build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img build/desk.img build/triage.so
+	python3 -I workflows/window/audit83.py evidence/rehearsal/accept83.jsonl
+	python3 -I workflows/window/preflight84.py evidence/rehearsal/accept83.jsonl
+	python3 -B x64/mend84_test.py > build/mend84.jsonl
+	python3 -I workflows/window/audit84.py build/mend84.jsonl

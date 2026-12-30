@@ -328,6 +328,20 @@ screen77:
     jae drain82
 .publish82:
 %endif
+%ifdef REPAIR84
+    ; Stop is terminal. Finish the explanation before exposing the status
+    ; word, with IRQs masked and no more calls or decisions before HLT.
+    cmp byte [MODE77],2
+    jne .nonterminal84
+    cli
+    mov esi,stopped77+1
+    mov edi,0xb8000+482
+    call paint77
+    mov word [0xb8000+480],0x0b53
+    hlt
+    jmp park
+.nonterminal84:
+%endif
 %ifdef READY78
     mov esi,ebp
     mov edi,0xb8000+480
@@ -516,7 +530,9 @@ count79:
 pending79 db 'Proposal',0
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef REVIEWER83
+%ifdef REPAIR84
+title77 db 'AXIOM   /   REVIEW RECOVERY ONLY                         SEED 84',0
+%elifdef REVIEWER83
 title77 db 'AXIOM   /   LOCAL ACCEPTANCE ONLY                        SEED 83',0
 %elifdef SET83
 title77 db 'AXIOM   /   DISPATCH ONLY                                SEED 83',0
@@ -571,7 +587,9 @@ key77 db 'D enter pair   V propose   F4 restore   F10 stop',0
 %else
 key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
 %endif
-%ifdef REVIEWER83
+%ifdef REPAIR84
+controls77 db 'Local state only   /   No new acceptance, dispatch or delivery',0
+%elifdef REVIEWER83
 controls77 db 'Local record only   /   No model, dispatch or delivery',0
 %else
 controls77 db 'C harmful   M malformed   S short   T timeout   /   simulation only',0
