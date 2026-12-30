@@ -1,0 +1,133 @@
+; Two disjoint supervisor streams: count, invalid protocol flag, then
+; 51 dwords. 65536 denotes an arithmetic failure, never an integer.
+%define FIRST 0x100800
+%define SECOND 0x100900
+%define RESULT 0x100a00
+%define AT_X (RESULT+8)
+streams_init:
+    mov edi,FIRST
+    xor eax,eax
+    mov ecx,67
+    rep stosq
+    mov qword [AT_X],-1
+    ret
+
+; INT 34 is the only observation gate. Never return the other result.
+sample:
+    cld
+    cmp qword [rsp+8],UCS
+    jne fail_task
+    push rbx
+    movzx ebx,byte [CURRENT]
+    shl ebx,8
+    add ebx,FIRST
+    cmp qword [rbx+8],0
+    jne .deny
+    cmp rdi,51
+    jae .bad
+    cmp rdi,[rbx]
+    jne .bad
+    cmp rax,65536
+    ja .bad
+    mov [rbx+16+rdi*4],eax
+    inc qword [rbx]
+    mov eax,1
+    pop rbx
+    iretq
+.bad:
+    mov qword [rbx+8],1
+.deny:
+    xor eax,eax
+    pop rbx
+    iretq
+
+; Status zero needs a full vector. Source rejections 1..4 require
+; no samples. Reject a partial vector even with equal return codes.
+stream_valid:
+    movzx ecx,byte [CURRENT]
+    shl ecx,8
+    add ecx,FIRST
+    mov rax,[EVENT+56]
+    cmp qword [rcx+8],0
+    jne .bad
+    cmp rax,4
+    ja .bad
+    test eax,eax
+    jnz .error
+    cmp qword [rcx],51
+    jne .bad
+    jmp .valid
+.error:
+    cmp qword [rcx],0
+    jne .bad
+.valid:
+    mov qword [rcx+240],1
+    clc
+    ret
+.bad:
+    stc
+    ret
+
+compare_runs:
+    mov edi,incomplete
+    cmp qword [FIRST+240],1
+    jne .end
+    cmp qword [SECOND+240],1
+    jne .end
+    mov edi,different_status
+    mov rax,[HISTORY+56]
+    cmp rax,[HISTORY+128+56]
+    jne .mismatch
+    test rax,rax
+    jnz .syntax
+    xor ecx,ecx
+    xor edx,edx
+.loop:
+    mov eax,[FIRST+16+rcx*4]
+    cmp eax,[SECOND+16+rcx*4]
+    jne .where
+    cmp eax,65536
+    jne .next
+    inc edx
+.next:
+    inc ecx
+    cmp ecx,51
+    jb .loop
+    mov qword [RESULT],1
+    mov [RESULT+16],rdx
+    mov edi,agree_tag
+    call puts64
+    mov edi,errors_tag
+    call puts64
+    mov rax,[RESULT+16]
+    call hex64
+    jmp .newline
+.syntax:
+    mov qword [RESULT],2
+    mov edi,syntax_tag
+    call puts64
+    mov rax,[HISTORY+56]
+    call hex64
+    jmp .newline
+.where:
+    mov qword [AT_X],rcx
+    mov edi,different_x
+    call puts64
+    mov rax,[AT_X]
+    call hex64
+    mov qword [RESULT],3
+    jmp .newline
+.mismatch:
+    mov qword [RESULT],3
+.end:
+    call puts64
+.newline:
+    mov edi,eol
+    jmp puts64
+stream_tag db 'USER STREAM VECTOR=',0
+incomplete db 'DUAL INCOMPLETE',0
+different_status db 'DUAL MISMATCH STATUS',0
+different_x db 'DUAL MISMATCH X=',0
+agree_tag db 'DUAL MATCH 51',0
+errors_tag db ' ARITHMETIC=',0
+syntax_tag db 'DUAL MATCH REJECTION=',0

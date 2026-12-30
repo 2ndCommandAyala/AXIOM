@@ -16,12 +16,16 @@
 %ifdef TIMER_TASK
 %include "x64/timer.inc"
 %ifdef MAIL_TASK
+%ifdef DUAL_TASK
+%include "x64/dual.inc"
+%else
 %ifdef RULE_TASK
 %include "x64/rule.inc"
 %endif
 %include "x64/mail.inc"
 %ifdef REVIEW_TASK
 %include "x64/review.inc"
+%endif
 %endif
 %endif
 %endif
@@ -77,8 +81,10 @@ launch_user:
 .ordinary:
 %endif
 %ifdef RULE_TASK
+%ifndef DUAL_TASK
     cmp byte [CURRENT],0
     jne .ready
+%endif
     mov esi,proposal
     mov edi,SOURCE
     mov ecx,129
@@ -194,6 +200,12 @@ record_frame:
     jne denied
     cmp qword [EVENT+40],UTOP
     jne rejected
+%ifdef DUAL_TASK
+    call stream_valid
+    jc rejected
+    mov edi,stream_tag
+    jmp task_log
+%else
 %ifdef TIMER_TASK
 %ifdef RULE_TASK
 %ifdef REVIEW_TASK
@@ -233,6 +245,7 @@ record_frame:
     mov rdi,approved_text
 %endif
     jmp task_log
+%endif
 denied:
     mov rdi,denied_text
     jmp task_log
@@ -254,7 +267,11 @@ task_log:
     jne fail_task
 %ifdef TIMER_TASK
     call save_event
-%ifdef REVIEW_TASK
+%ifdef DUAL_TASK
+    cmp byte [CURRENT],1
+    je .complete
+    mov byte [CURRENT],1
+%elifdef REVIEW_TASK
     cmp byte [CURRENT],1
     je .complete
     call advance_review
@@ -275,6 +292,9 @@ task_log:
     call flush
     jmp launch_user
 .complete:
+%ifdef DUAL_TASK
+    call compare_runs
+%endif
 %ifdef SWITCH_TASK
     call switch_console
 %endif
@@ -297,8 +317,10 @@ fail_task:
     mov esp,STACK_TOP
     call timer_stop
     call revoke_user
+%ifndef DUAL_TASK
     mov qword [ACTIVE],0
     mov qword [STAGED],0
+%endif
 %endif
     mov rdi,invalid_text
     call puts64

@@ -60,6 +60,12 @@
     jne .report
     mov r13d,eax
 .report:
+%ifdef TEST_VM_WRONG
+    cmp edi,50
+    jne .normal
+    xor eax,1
+.normal:
+%endif
 %ifdef TEST_SKIP
     inc edi
 %elifdef TEST_WIDE_X
@@ -80,6 +86,10 @@
     cmp edi,51
     jb .again
 .offer:
+%ifdef DUAL_TASK
+    xor eax,eax
+    int 32
+%else
     mov edx,1
     mov esi,2
     mov rax,r13
@@ -103,6 +113,7 @@
 %endif
     int 32
     ud2
+%endif
 
 ; Recursive descent, <=12 binary levels. Each node consumes at least
 ; one distinct source byte. Literals and x require a token boundary.
@@ -199,12 +210,21 @@
     mov r15d,4
     jmp .abort
 .arithmetic:
+%ifdef DUAL_TASK
+    mov eax,65536              ; per-input arithmetic rejection, keep testing
+    jmp .report
+%else
     mov r15d,5
+%endif
     jmp .abort
 .refused:
     mov r15d,6
 .abort:
     mov esp,UTOP
+%ifdef DUAL_TASK
+    mov eax,r15d
+%else
     mov rax,-1
+%endif
     int 32
     ud2

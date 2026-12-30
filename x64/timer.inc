@@ -27,7 +27,9 @@ start_pair:
     mov byte [CURRENT],0
     mov dword [INPUT],WORK
     mov byte [PROOF],0
-%ifdef MAIL_TASK
+%ifdef DUAL_TASK
+    call streams_init
+%elifdef MAIL_TASK
     call grant_init
 %endif
     jmp launch_user
@@ -230,6 +232,9 @@ worker_a:
 end_a:
 
 worker_b:
+%ifdef DUAL_TASK
+    %include "x64/direct.inc"
+%else
     ; Before using the stack, verify every non-input GPR, RSP and all
     ; 4096 bytes. Any failure takes a distinctive invalid instruction exit.
     or rax,rbx
@@ -282,4 +287,5 @@ worker_b:
 %endif
 .dirty:
     ud2
+%endif
 end_b:

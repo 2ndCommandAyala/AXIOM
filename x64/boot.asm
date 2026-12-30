@@ -284,7 +284,11 @@ hello db 'AXIOM 10 / BIOS',13,10,0
 hello db 'AXIOM 09 / BIOS',13,10,0
 %endif
 %else
+%ifdef DUAL_TASK
+hello db 'AXIOM 12 / BIOS',13,10,0
+%else
 hello db 'AXIOM 08 / BIOS',13,10,0
+%endif
 %endif
 %else
 hello db 'AXIOM 07 / BIOS',13,10,0
@@ -430,6 +434,11 @@ long_entry:
 %ifdef TIMER_TASK
     ; 40 is kernel-only IRQ0 via TSS.RSP0.
 %ifdef MAIL_TASK
+%ifdef DUAL_TASK
+    xor eax,eax                 ; no INT 33: comparison cannot publish
+    stosq
+    stosq
+%else
     ; Separate non-blocking send gate. No user pointers.
     mov eax,send_scalar
     stosw
@@ -440,6 +449,7 @@ long_entry:
     xor eax,eax
     stosw
     stosq
+%endif
 %ifdef RULE_TASK
     ; Ordered, scalar-only shadow observations.
     mov eax,sample
