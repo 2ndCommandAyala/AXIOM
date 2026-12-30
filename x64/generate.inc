@@ -75,11 +75,26 @@ prepare_generated:
 .store:
     stosd
     loop .word
+%ifdef TEST_LATE_STATE
+%define TEST_LATE_AT 1
+%elifdef TEST_LATE_PAIR
+%define TEST_LATE_AT 1
+%endif
 %ifdef TEST_LATE_AT
-    ; Structurally sound, but a generated program cannot read the source.
+    ; Structurally sound, but translation-only instructions are forbidden here.
+%ifdef TEST_LATE_STATE
+    mov dword [ACCEPTED],65540
+    mov ecx,1
+%elifdef TEST_LATE_PAIR
+    mov dword [ACCEPTED],1
+    mov dword [ACCEPTED+4],0
+    mov dword [ACCEPTED+8],0x2003a
+    mov ecx,3
+%else
     mov dword [ACCEPTED],0
     mov dword [ACCEPTED+4],0x90000
     mov ecx,2
+%endif
     call verify_stream.words
     jnc fail_task
     jmp .bad

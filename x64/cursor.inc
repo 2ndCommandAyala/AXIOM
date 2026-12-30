@@ -25,10 +25,17 @@
     lea ecx,[rdi+1]
     cmp edx,ecx
     jne .bad_step
+%ifdef ORDER_TASK
+    cmp r13,rcx
+    jne .bad_step
+    cmp rax,4095                ; state byte and emitted nibble
+    ja .bad_step
+%else
     mov rdx,rax
     shr rdx,8
     cmp rdx,rcx                 ; full-width check, no wrapped offsets
     jne .bad_step
+%endif
     ; Independent decoding from the supervisor's original record.
     movzx edx,byte [expression+1+rdi]
     mov ecx,1
@@ -41,8 +48,12 @@
     cmp cl,255
     je .bad_step
 .decoded:
+%ifdef ORDER_TASK
+%include "x64/order.inc"
+%else
     cmp al,cl
     jne .bad_step
+%endif
     mov [r8+4+rdi*2],ax
     inc dword [r8]
     pop r8
@@ -60,6 +71,10 @@
     pop rcx
     jmp .bad
 .complete_scan:
+%ifdef ORDER_TASK
+    cmp byte [STATE_BYTE],0
+    jne .bad_step
+%endif
     cmp ecx,[r8]
     jne .bad_step
     cmp ecx,edx

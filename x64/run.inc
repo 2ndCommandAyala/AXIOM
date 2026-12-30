@@ -5,6 +5,9 @@
     mov r12d,edi
     xor edi,edi                 ; x
 .again:
+%ifdef ORDER_TASK
+    mov r13,-1
+%endif
 %ifdef SPLIT_TASK
     mov esi,BCPAGE
 %else
@@ -20,6 +23,33 @@
     mov eax,edi
     jmp .store
 .binary:
+%ifdef ORDER_TASK
+    cmp eax,65540
+    jb .not_state
+    cmp eax,65542
+    ja .not_state
+    mov edx,eax
+    movzx eax,byte [STATE_BYTE]
+    cmp edx,65540
+    je .store
+    cmp edx,65542
+    je .tail_state
+    and eax,3
+    jmp .store
+.tail_state:
+    shr eax,2
+    jmp .store
+.not_state:
+    cmp eax,0x2003a
+    jne .not_pair
+    cmp r13,-1
+    jne .arithmetic
+    sub ebx,8
+    mov r13d,[rbx]
+    mov eax,[rbx+4]
+    jmp .store
+.not_pair:
+%endif
 %ifdef READER_TASK
 %ifndef CURSOR_TASK
     cmp eax,65537
@@ -141,9 +171,11 @@
 %ifdef BRANCH_TASK
     mov eax,[VALUES]           ; skipped markers can clobber EAX
 %endif
+%ifndef ORDER_TASK
     cmp rdi,r14
     jne .report
     mov r13d,eax
+%endif
 .report:
 %ifdef BIND_TASK
     ; Scrub the operand area and all bindings, including early rejects.

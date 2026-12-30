@@ -1,10 +1,11 @@
 ; Position-independent ring-3 rule worker. All source, postfix records and
 ; operands are in one NX page. No address or native instruction from input.
-; Offsets 16..207 reserved for length + source. 256..763: <=127 words.
-; Even at 191 bytes each non-root atom needs a separator and a byte.
+; Offsets 16..255 reserved for length + source. 256..763: <=127 words.
+; Through Seed 21 (191 bytes), each non-root atom needs a separator and a byte.
 ; Operators cost at least two bytes per word, except if0: "(if0" and
 ; ")" cover 3 markers (the first two already fit before the close).
-; Thus 3 bytes per 2 words suffice, even for unfinished lists.
+; Thus 3 bytes per 2 words suffice, even for unfinished lists. Seed 22
+; instead explicitly bounds each write for the larger 239-byte rule slot.
 ; 768..1275: <=127 operands. Upper half: bounded parser call stack.
 %define STREAM (USTACK+256)
 %define VALUES (USTACK+768)
@@ -14,7 +15,9 @@
 %endif
     mov r14,rdi                 ; query x
     movzx ebp,byte [SOURCE]
-%ifdef CURSOR_TASK
+%ifdef ORDER_TASK
+    cmp ebp,239
+%elifdef CURSOR_TASK
     cmp ebp,191
 %elifdef TRANSLATE_TASK
     cmp ebp,143
@@ -62,6 +65,16 @@
     je .list
     cmp al,'x'
     je .variable
+%ifdef ORDER_TASK
+    cmp al,'s'
+    jb .not_state
+    cmp al,'u'
+    ja .not_state
+    movzx eax,al
+    add eax,65540-'s'
+    jmp .emit
+.not_state:
+%endif
 %ifdef CURSOR_TASK
     cmp al,'n'
     jne .ordinary
@@ -120,6 +133,10 @@
     cmp byte [rsi],')'
     jne .digit
 .emit:
+%ifdef ORDER_TASK
+    cmp edi,STREAM+127*4        ; larger source slot, same export limit
+    jae .length
+%endif
     stosd
     ret
 .variable:
@@ -150,6 +167,10 @@
     je .op
     cmp al,'-'
     je .op
+%ifdef ORDER_TASK
+    cmp al,':'
+    je .op
+%endif
     cmp al,'*'
     jne .syntax
 .op:
@@ -201,10 +222,18 @@
     call .space
     call .expr
     mov eax,0x30000
+%ifdef ORDER_TASK
+    cmp edi,STREAM+127*4        ; larger source slot, same export limit
+    jae .length
+%endif
     stosd
     call .space
     call .expr
     mov eax,0x40000
+%ifdef ORDER_TASK
+    cmp edi,STREAM+127*4        ; larger source slot, same export limit
+    jae .length
+%endif
     stosd
     call .space
     call .expr
@@ -254,6 +283,10 @@
     mov [NAMES+r10],al
     inc r10d
     mov eax,0x60000
+%ifdef ORDER_TASK
+    cmp edi,STREAM+127*4        ; larger source slot, same export limit
+    jae .length
+%endif
     stosd
     call .space
     call .expr

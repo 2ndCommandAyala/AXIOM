@@ -6,7 +6,9 @@
 %ifdef TEST_DIRECT_WRITE
     mov byte [TEXT_INPUT],0
 %endif
-%ifdef CURSOR_TASK
+%ifdef ORDER_TASK
+    cmp r12d,239
+%elifdef CURSOR_TASK
     cmp r12d,191
 %else
     cmp r12d,143
@@ -24,6 +26,9 @@
 %endif
     xor edi,edi
 .restart:
+%ifdef ORDER_TASK
+    mov r13,-1
+%endif
     xor esi,esi                  ; byte offset
     xor ebp,ebp                  ; number of open lists
 %ifdef BRANCH_TASK
@@ -40,6 +45,25 @@
     je .open
     cmp al,'x'
     je .x
+%ifdef ORDER_TASK
+    cmp al,'s'
+    jb .not_state
+    cmp al,'u'
+    ja .not_state
+    movzx ecx,byte [STATE_BYTE]
+    cmp al,'t'
+    je .top_state
+    cmp al,'s'
+    je .state
+    shr ecx,2
+    jmp .state
+.top_state:
+    and ecx,3
+.state:
+    mov eax,ecx
+    jmp .reduce
+.not_state:
+%endif
 %ifdef CURSOR_TASK
     cmp al,'n'
     jne .ordinary
@@ -165,6 +189,10 @@
     jmp .begin
 .basic:
 %endif
+%ifdef ORDER_TASK
+    cmp al,':'
+    je .begin
+%endif
     cmp al,'*'
     je .begin
     cmp al,'+'
@@ -247,6 +275,15 @@
     add r15,rcx
     jmp .reduce
 .math:
+%ifdef ORDER_TASK
+    cmp byte [r8],':'
+    jne .basic_math
+    cmp r13,-1
+    jne .overflow
+    movzx r13d,word [r8+2]
+    jmp .reduce
+.basic_math:
+%endif
 %endif
     inc r15
 %endif

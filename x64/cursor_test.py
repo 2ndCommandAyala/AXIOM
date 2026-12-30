@@ -90,7 +90,7 @@ def check_cursor(image,probe,kind,lines,field,mem):
     check_nested(image,probe,kind,lines,field,mem,rule_size=len(rule),rule_offset=OFFSET)
 
 
-def refused(probe,kind,lines,field,mem):
+def refused(probe,kind,lines,field,mem,*,history=receipt,controls=CONTROLS):
     assert lines[4]=='COMPONENTS 3 OK' and lines[-2:]==['GENERATED REFUSED','KERNEL READY64'],lines
     assert field('RSP')==0x20000
     for page in (0x110000,0x112000,0x114000,0x115000):
@@ -101,7 +101,7 @@ def refused(probe,kind,lines,field,mem):
     if kind in INVALID_STREAM or kind=='LATE_AT':
         # A malformed compiler result prevents the VM from starting.
         # A late injected AT is refused after both translators succeeded.
-        full=receipt(render(DEFAULT))
+        full=history(render(DEFAULT))
         first=kind=='LATE_AT'
         assert mem(0x100400,256)==(full if first else bytes(128))+full
         meta=unpack('<6Q',mem(0x100610,48))
@@ -114,13 +114,13 @@ def refused(probe,kind,lines,field,mem):
         for frame in (0x100b00,0x100380):
             assert unpack('<Q',mem(frame+56,8))[0]==probe.status
         return
-    n=probe.prefix if probe else CONTROLS[kind]
+    n=probe.prefix if probe else controls[kind]
     assert result[0]==0,(probe,lines,result)
     stalled=kind=='CURSOR_SPIN'
     for i in (0,1):
         frame=unpack('<16Q',mem(0x100300+i*128,128))
         trail=mem(0x100400+i*128,128)
-        assert trail==receipt(render(DEFAULT)[:n]),(probe,kind,i,trail.hex())
+        assert trail==history(render(DEFAULT)[:n]),(probe,kind,i,trail.hex())
         assert frame[3]==0x33 and frame[0]==(40 if stalled else 32),(probe,i,frame)
         if not stalled:
             assert frame[7]==6

@@ -327,7 +327,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef CURSOR_TASK
+%ifdef ORDER_TASK
+hello db 'AXIOM 22 / BIOS',13,10,0
+%elifdef CURSOR_TASK
 hello db 'AXIOM 21 / BIOS',13,10,0
 %elifdef READER_TASK
 hello db 'AXIOM 20 / BIOS',13,10,0
@@ -732,7 +734,11 @@ cr2_tag db ' CR2=',0
 stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
-%ifdef CURSOR_TASK
+%ifdef ORDER_TASK
+times 0x22a0-($-$$) db 0
+proposal db order_end-proposal-1,'(let a (at x) (let b (* 16 s) (: (+ x 1) (if0 (- a 32) b (if0 (- a 40) b (if0 (- a 41) (+ (* 16 u) (+ t 1)) (if0 (- a 42) (+ (* 4 b) 48) (if0 (- a 43) (+ (* 4 b) 16) (if0 (- a 45) (+ (* 4 b) 32) (+ b (if0 (- 120 a) 1 (- a 43))))))))))))'
+order_end:
+%elifdef CURSOR_TASK
 times 0x22d0-($-$$) db 0
 proposal db cursor_end-proposal-1,'(let a (at x) (+ (* 256 (+ x 1)) (if0 (- a 32) 0 (if0 (- a 40) 15 (if0 (- a 41) 16 (if0 (- a 42) 4 (if0 (- a 43) 2 (if0 (- a 45) 3 (if0 (- 120 a) 1 (- a 43))))))))))'
 cursor_end:

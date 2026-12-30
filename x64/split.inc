@@ -89,6 +89,23 @@ verify_stream:
     jmp .advance
 .not_at:
 %endif
+%ifdef ORDER_TASK
+    ; Pair and state observations are forbidden to the generated program.
+    cmp eax,0x2003a
+    jne .not_pair
+    cmp qword [PHASE],0
+    jne .bad
+    jmp .binary
+.not_pair:
+    cmp eax,65540
+    jb .not_state
+    cmp eax,65542
+    ja .not_state
+    cmp qword [PHASE],0
+    jne .bad
+    jmp .push
+.not_state:
+%endif
 %ifdef TRANSLATE_TASK
     cmp eax,65539
     ja .ordinary

@@ -1,7 +1,20 @@
-; Shared ring-3 driver. The rule returns (next << 8) | symbol.
+; Shared ring-3 driver. Seed 21 returns (next << 8) | symbol; Seed 22
+; returns the next position in R13 and a state/output pair in AX.
 ; EDI is the current byte offset, not an index into a position list.
 ; R12 is the evaluator bound, R15 the cumulative read/operation count.
     mov r14d,0x2151
+%ifdef TEST_ORDER_STALE
+    mov byte [STATE_BYTE],1
+%elifdef TEST_ORDER_OVERSIZE
+    bts eax,12
+%elifdef TEST_ORDER_HIGH
+    bts r13,32
+%elifdef TEST_ORDER_MID
+    cmp edi,6
+    jne .uncorrupted
+    inc byte [STATE_BYTE]
+.uncorrupted:
+%endif
 %ifdef TEST_CURSOR_EARLY
     cmp edi,6
     je .send_packet
@@ -23,6 +36,16 @@
     test eax,eax
     pop rax
     jz .scan_bad
+%ifdef ORDER_TASK
+    ; The rule computes all state changes. No punctuation or operator
+    ; cases here: install the approved state and emit a nonzero nibble.
+    mov edi,r13d
+    mov edx,eax
+    shr edx,4
+    mov [STATE_BYTE],dl
+    and eax,15
+    jz .scan_next
+%else
     mov edi,eax
     shr edi,8                   ; advance only by the accepted proposal
     test al,al
@@ -54,6 +77,7 @@
     mov byte [PENDING_OP-1+rcx],0
     test al,al
     jz .scan_bad
+%endif
 .append_token:
     movzx ecx,byte [POSTFIX]
     cmp ecx,21
@@ -68,7 +92,11 @@
     jb .again
 %endif
     jne .scan_bad
+%ifdef ORDER_TASK
+    cmp byte [STATE_BYTE],0
+%else
     cmp byte [DEPTH],0
+%endif
     jne .scan_bad
 %ifdef TEST_CURSOR_LATE
     int 34
@@ -84,6 +112,9 @@
 %endif
 %endif
 .send_packet:
+%ifdef TEST_ORDER_RESIDUE
+    mov byte [STATE_BYTE],1
+%endif
     xor r14d,r14d
     xor edi,edi
 .publish:

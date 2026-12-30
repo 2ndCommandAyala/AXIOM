@@ -16,7 +16,11 @@
 %ifdef NESTED_TASK
 %ifdef CURSOR_TASK
 %define SCANNING (USTACK+1408)
+%ifdef ORDER_TASK
+%define STATE_BYTE (USTACK+1409)
+%else
 %define DEPTH (USTACK+1409)
+%endif
 %define POSTFIX (USTACK+1416)
 %define TRAILS 0x100400
 %else
@@ -153,7 +157,9 @@ launch_user:
 %endif
     mov esi,proposal
     mov edi,SOURCE
-%ifdef CURSOR_TASK
+%ifdef ORDER_TASK
+    mov ecx,240
+%elifdef CURSOR_TASK
     mov ecx,192
 %elifdef TRANSLATE_TASK
     mov ecx,144                 ; fixed translator, ends at component_lengths

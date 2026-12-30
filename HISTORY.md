@@ -22,3 +22,4 @@
 - Seed 19: bounded nested expressions
 - Seed 20: bounded character reads
 - Seed 21: checked source cursor
+- Seed 22: guest-managed operator stack
