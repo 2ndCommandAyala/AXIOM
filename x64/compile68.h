@@ -86,7 +86,11 @@ static void erase68(void)
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef FRESH72
+#ifdef UNIQUE73
+    text(0,2,11,"AXIOM   /   INCIDENT ADMISSION                              SEED 73");
+    text(23,2,7,"Synthetic events. Counts accepted runs only. No sending.");
+    text(2,2,14,s);
+#elif defined(FRESH72)
     text(0,2,11,"AXIOM   /   TWO INCIDENT RECORDS                             SEED 72");
     text(23,2,7,"Synthetic events. Two local journals. No sending.");
     text(2,2,14,s);

@@ -165,6 +165,23 @@ static int operate70(unsigned active,const char *msg)
             goto rollback;
         }
         struct state *j=jobs+who;
+#ifdef UNIQUE73
+        if (seq<=j->seq) {
+            /* Revalidate both histories even though no append will occur.
+             * A stale unseen ID is not a recorded conflict. */
+            if (!scan72(&history,0)) return stop68("History pair refused. Check both drives.");
+            unsigned i;
+            for (i=0;i<count;++i) {
+                Entry72 e=history.items[i];
+                if (e.job==who && e.seq==seq && e.signal!=signal) break;
+            }
+            if (i<count) {
+                msg="Conflict. Existing run unchanged. No write or notice.";
+                who=2; seq=10;
+                continue;
+            }
+        }
+#endif
         index=4*j->level+signal+(j->seq>=seq?16:0);
         if (active) {
             unsigned value=TABLE70[index];
@@ -173,6 +190,13 @@ static int operate70(unsigned active,const char *msg)
             if (seq>j->seq) j->seq=seq;
         } else last=triage_step(j,seq,signal);
 #ifdef HISTORY71
+#ifdef UNIQUE73
+        if (last==REPLAY) {
+            msg="Replay. No write or notice.";
+            who=2; seq=10;
+            continue;
+        }
+#endif
         Entry71 event={who,seq,signal,8*j->level+last};
         if (!save71(&history,count,event)) return stop68("Save unresolved. Reboot and check history.");
 #endif

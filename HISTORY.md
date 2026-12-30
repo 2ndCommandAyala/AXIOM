@@ -73,3 +73,4 @@
 - Seed 70: check a saved incident rule before it can propose anything
 - Seed 71: restore incidents, not permission
 - Seed 72: checking two histories before accepting an incident
+- Seed 73: refusing contradictory observations without filling the journal

@@ -1119,7 +1119,9 @@ times 0x2400-($-$$) db 0
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
 %ifdef HISTORY71
-%ifdef FRESH72
+%ifdef UNIQUE73
+    %define INCIDENT_BIN 'build/unique73.bin'
+%elifdef FRESH72
     %define INCIDENT_BIN 'build/fresh72.bin'
 %else
     %define INCIDENT_BIN 'build/history71.bin'
