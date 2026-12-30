@@ -4,9 +4,11 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 51 · recover a forgotten acceptance without accepting it again
+## Seed 52 · rebuild from signed sources, without existing build files
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
+
+Later experiments also use GCC, GNU binutils, Clang, LLD, Python 3, SQLite and QEMU for ARM. See reference/seed52.sha256 for the Seed 52 snapshot.
 
 ## Try the experiment
 

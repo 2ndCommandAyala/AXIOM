@@ -52,3 +52,4 @@
 - Seed 49: recover local proposals without running them again
 - Seed 50: two independent guests and a lost reply
 - Seed 51: recover a forgotten acceptance without accepting it again
+- Seed 52: rebuild from signed sources, without existing build files
