@@ -623,3 +623,10 @@ build/shared.img: build/pair.img
 .PHONY: shared
 shared: build/shared.img build/desk.img
 	python3 x64/shared_test.py
+
+# Alternate the open and terminal records with one independent commitment.
+build/reuse.img: build/shared.img x64/reuse.inc
+	nasm $(LINK_FLAGS) -DIDLE_LAB=1 -DPAIR_LAB=1 -DSHARED_LAB=1 -DREUSE_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: reuse
+reuse: build/reuse.img build/desk.img
+	python3 x64/reuse_test.py

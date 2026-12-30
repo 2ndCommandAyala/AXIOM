@@ -2,6 +2,8 @@
 screen_text:
 %ifdef KEEPER_LAB
 title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%elifdef REUSE_LAB
+title43 db 'AXIOM  /  REUSABLE REVIEW QUEUE                             SEED 58',0
 %elifdef SHARED_LAB
 title43 db 'AXIOM  /  LOCAL REVIEW QUEUE                                SEED 57',0
 %elifdef PAIR_LAB

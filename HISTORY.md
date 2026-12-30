@@ -58,3 +58,4 @@
 - Seed 55: interrupt-driven local review waits
 - Seed 56: two independently scheduled reviews
 - Seed 57: one journal for four independent reviews
+- Seed 58: reuse a completed review slot

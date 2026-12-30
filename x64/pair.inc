@@ -56,6 +56,9 @@ pick56:
     ret
 
 ; SCR56 holds a proposed canonical view. No disk bytes are executable.
+%ifdef REUSE_LAB
+%include "x64/reuse.inc"
+%else
 pack56:
     mov edi,NEW49
     xor eax,eax
@@ -231,7 +234,11 @@ store56:
     call install56
     call same56
     jmp reset56
+%endif
 install56:
+%ifdef REUSE_LAB
+    call cache58
+%endif
     mov esi,SCR56
     mov edi,ebp
     mov ecx,2
@@ -282,8 +289,22 @@ start50:
 poll50:
     ret
 cancel50:
+%ifdef REUSE_LAB
+    call discard58
+    jmp draw56
+%endif
     jmp listen43
 key50:
+%ifdef REUSE_LAB
+    cmp al,0x10
+    jb .old
+    cmp al,0x13
+    ja .old
+    push rax
+    call discard58
+    pop rax
+.old:
+%endif
     cmp al,0x10                   ; Q
     je .left
     cmp al,0x11                   ; W
@@ -326,6 +347,16 @@ key50:
     mov al,dl
     cmp byte [STATUS56],BAD56
     je listen43
+%ifdef REUSE_LAB
+    cmp byte [rbp],2
+    jb .initial
+    cmp byte [EDIT58],1
+    je .input
+    cmp al,0x31               ; N only on terminal jobs
+    je replace58
+    jmp listen43
+.initial:
+%endif
     cmp byte [rbp],0
     je .input
     cmp byte [rbp],1
@@ -383,6 +414,9 @@ key50:
     inc byte [rbp+28]
     jmp draw56
 .erase:
+%ifdef REUSE_LAB
+    mov byte [EDIT58],0
+%endif
     mov byte [rbp+28],0
     mov dword [rbp+32],0
     jmp draw56
@@ -398,6 +432,9 @@ key50:
     mov [SCR56+4],eax
     mov eax,[rbp+32]
     mov [SCR56+8],eax
+%ifdef REUSE_LAB
+    call successor58
+%endif
     jmp store56
 
 ; An admission consumes its own RAM-only grant before entering the
@@ -449,7 +486,15 @@ tick56:
     cmp byte [rbp+17],0
     jne stop50
     inc byte [rbp+17]
+%ifdef REUSE_LAB
+    ; Saturate the old diagnostic byte, not the actual generation counter.
+    cmp byte [TOTAL56],255
+    je .saturated
     inc byte [TOTAL56]
+.saturated:
+%else
+    inc byte [TOTAL56]
+%endif
     mov al,[TOTAL56]
     mov [rbp+18],al
     mov byte [STATUS56],RUN56
@@ -587,6 +632,9 @@ draw56:
     mov al,3
     mov edi,AT(11)
     call .row
+%ifdef REUSE_LAB
+    call info58
+%else
     mov esi,full57
     xor ecx,ecx
 .count:
@@ -602,6 +650,7 @@ draw56:
     mov ah,0x0b
     mov edi,AT(16)
     call text43
+%endif
 %else
     mov al,1
     mov edi,AT(10)
@@ -646,6 +695,11 @@ draw56:
     call text43
     cmp byte [STATUS56],BAD56
     je .end
+%ifdef REUSE_LAB
+    lea edi,[r10+122]
+    mov eax,[GEN58]
+    call number43
+%endif
     lea esi,[rbp+8]
     mov ecx,4
     cmp byte [rbp],0
@@ -717,7 +771,11 @@ running56 db 'CHECKING',0
 done56 db 'DONE',0
 cancel56 db 'CANCELLED',0
 empty56 db 'EMPTY',0
+%ifdef REUSE_LAB
+header56 db '  JOB   STATE          INPUT     DUE (RTC)       REVIEW      VERSION',0
+%else
 header56 db '  JOB   STATE          INPUT     DUE (RTC)       REVIEW',0
+%endif
 legend56 db 'Inputs: 0 finished only   1 or 2 failure   3 verified',0
 info56 db 'Results: H hold   O open   - quiet      RTC seconds since 2000',0
 %ifdef SHARED_LAB
@@ -732,7 +790,11 @@ mediaerr57 db 'STOPPED  /  Shared drive not verified. All permissions cleared.',
 choose56 db 'Q select 1   W select 2   Enter four digits   Esc clear draft',0
 %endif
 help56 db 'D save (+12 s)   A arm   P pause   C cancel permanently   F10 stop',0
+%ifdef REUSE_LAB
+keys56 db 'N new draft on DONE or CANCELLED. D saves paused. No automatic reuse.',0
+%else
 keys56 db 'Restart pauses unfinished reviews. Local simulation only.',0
+%endif
 halt56 db 'STOPPED  /  Restart required. All permissions cleared.',0
 %ifdef SHARED_LAB
 rtcerror56 db 'STOPPED  /  Invalid clock. All permissions cleared.',0

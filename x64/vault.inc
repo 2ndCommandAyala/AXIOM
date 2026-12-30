@@ -360,6 +360,13 @@ put_sector:
 %ifdef PAIR_LAB
     ; Deny every older writer in this image. The only entry is .pair.
     jmp .bad
+%ifdef REUSE_LAB
+.swap:
+    call media_check
+    jc mediafail57
+    call authorize58
+    jc .bad
+%else
 .pair:
     call media_check
 %ifdef SHARED_LAB
@@ -418,6 +425,7 @@ put_sector:
     jne .bad
     cmp edx,r14d
     jne .bad
+%endif
 %endif
 %endif
     mov r8d,r13d
