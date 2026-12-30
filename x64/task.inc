@@ -12,12 +12,25 @@
 %define RETURN_VECTOR 32
 %define WORK 34
 
+%ifdef TIMER_TASK
+%include "x64/timer.inc"
+%endif
 launch_user:
     ; Both fresh pages and unused space start zero. Copy under NX.
     call wipe
     mov edi,UTEXT
+%ifdef TIMER_TASK
+    mov esi,worker_a
+    mov ecx,end_a-worker_a
+    cmp byte [CURRENT],0
+    je .copy
+    mov esi,worker_b
+    mov ecx,end_b-worker_b
+.copy:
+%else
     mov esi,fixture
     mov ecx,fixture_end-fixture
+%endif
     rep movsb
     ; U/S at every ancestor; only the two selected leaves allow user mode.
     or dword [PML4],4
@@ -32,6 +45,9 @@ launch_user:
     mov rax,[SPTE]
     mov [EVENT+72],rax
     ; Explicit selectors, IOPL=0, IF=0, no inherited general registers.
+%ifdef TIMER_TASK
+    call timer_arm
+%endif
     mov ax,USS
     mov ds,ax
     mov es,ax
@@ -40,7 +56,11 @@ launch_user:
     mov gs,ax
     push qword USS
     push qword UTOP
+%ifdef TIMER_TASK
+    push qword 0x202             ; IF=1, IOPL=0
+%else
     push qword 2
+%endif
     push qword UCS
     push qword UTEXT
     xor ebx,ebx
@@ -56,7 +76,17 @@ launch_user:
     xor r13d,r13d
     xor r14d,r14d
     xor r15d,r15d
+%ifdef TIMER_TASK
+    mov edi,[INPUT]
+%ifdef TEST_DIRTY_REGISTER
+    mov r12d,1
+%endif
+%ifdef TEST_DIRTY_STACK
+    mov byte [USTACK+104],1
+%endif
+%else
     mov edi,WORK
+%endif
     iretq
 
 ; Normalize the exit frame to the same layout as the exception stubs.
@@ -71,6 +101,12 @@ user_done:
 user_denied:
     mov qword [EVENT+56],0
 record_frame:
+%ifdef TIMER_TASK
+    mov [EVENT+112],r15
+    call timer_stop
+    mov rax,[USTACK]
+    mov [EVENT+120],rax
+%endif
     ; Copy vector, error, IP, CS, flags, SP and SS for host inspection.
     mov rsi,rsp
     mov edi,EVENT
@@ -105,13 +141,28 @@ record_frame:
     jne fail_task
     test dword [EVENT+32],0x3000
     jnz fail_task
+%ifdef TIMER_TASK
+    cmp qword [EVENT],40
+    je timed_out
+%endif
     cmp qword [EVENT],RETURN_VECTOR
     jne denied
     cmp qword [EVENT+40],UTOP
     jne rejected
+%ifdef TIMER_TASK
+    mov eax,[INPUT]
+    add eax,eax
+    cmp [EVENT+56],rax
+    jne rejected
+    mov rdi,approved_text
+    cmp byte [CURRENT],0
+    je task_log
+    mov rdi,second_ok
+%else
     cmp qword [EVENT+56],WORK*2
     jne rejected
     mov rdi,approved_text
+%endif
     jmp task_log
 denied:
     mov rdi,denied_text
@@ -132,6 +183,20 @@ task_log:
     mov rax,0x4158494f4d363421
     cmp [0x100000],rax
     jne fail_task
+%ifdef TIMER_TASK
+    call save_event
+    cmp byte [CURRENT],0
+    jne .complete
+    mov byte [CURRENT],1
+    mov dword [INPUT],21
+    ; All user mappings were removed. Restore supervisor-only staging
+    ; leaves before wiping and copying the second fixture.
+    page UTEXT,3
+    page USTACK,3
+    call flush
+    jmp launch_user
+.complete:
+%endif
     mov rdi,returned_text
     call puts64
     mov esp,STACK_TOP

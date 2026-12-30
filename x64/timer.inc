@@ -1,0 +1,200 @@
+; Two fixed one-shot jobs, single-core QEMU PC. Not a general scheduler.
+; IRQ0 -> vector 40, masked for kernel work; IRQ1..15 always masked.
+; Default divisor 59659 / 1193182 Hz = about 50 ms of virtual time.
+%define CURRENT 0x100200
+%define INPUT   0x100204
+%define PROOF   0x100208
+%define HISTORY 0x100300
+%define CANARY  0x6255444745543036
+%ifndef BUDGET
+%define BUDGET 59659
+%endif
+%if BUDGET<1 || BUDGET>65535
+%error "invalid PIT interval"
+%endif
+start_pair:
+    cli
+    ; No floating-point/vector state is shared by the fixtures. Disable use
+    ; instead of pretending to have a complete extended-state switch.
+    mov rax,cr0
+    or eax,8                   ; TS
+    mov cr0,rax
+    mov byte [CURRENT],0
+    mov dword [INPUT],WORK
+    mov byte [PROOF],0
+    jmp launch_user
+
+timer_arm:
+    ; Send mode 0 first to lower PIT OUT. Reinitialize both PICs at
+    ; dispatch with interrupts disabled, clearing old in-service/IRR bits.
+    mov al,0x30
+    out 0x43,al
+    mov al,0x11
+    out 0x20,al
+    out 0xa0,al
+    mov al,0x28
+    out 0x21,al
+    mov al,0x30
+    out 0xa1,al
+    mov al,4
+    out 0x21,al
+    mov al,2
+    out 0xa1,al
+    mov al,1
+    out 0x21,al
+    out 0xa1,al
+    mov al,0xff
+    out 0xa1,al
+    out 0x21,al
+    in al,0x21                 ; all IRQs masked before loading counter
+    cmp al,0xff
+    jne fail_task
+    mov al,0x0a
+    out 0x20,al
+    in al,0x20
+    test al,1
+    jnz fail_task
+    mov al,BUDGET & 255
+    out 0x40,al
+    mov al,BUDGET >> 8
+    out 0x40,al
+    mov al,0xfe
+    out 0x21,al
+    ret
+
+deadline:
+    cld
+    push qword 0
+    push qword 40
+    cmp qword [rsp+24],UCS
+    jne fail_task
+    mov al,0x0b
+    out 0x20,al
+    in al,0x20
+    test al,1                  ; genuine IRQ0 in service, not a user INT
+    jz fail_task
+    mov al,0x20
+    out 0x20,al
+    jmp user_denied
+
+timer_stop:
+    mov al,0xff
+    out 0x21,al
+    mov al,0x30
+    out 0x43,al
+    ret
+
+timed_out:
+    mov rdi,timeout_text
+    jmp task_log
+
+save_event:
+    mov edi,HISTORY
+    cmp byte [CURRENT],0
+    je .record
+    add edi,128
+.record:
+    mov esi,EVENT
+    mov ecx,16
+    rep movsq
+%ifdef TEST_PENDING
+    ; Inject a real masked, expired timer before the second dispatch.
+    cmp byte [CURRENT],0
+    jne .done
+    mov al,0x30
+    out 0x43,al
+    mov al,32
+    out 0x40,al
+    xor eax,eax
+    out 0x40,al
+    mov al,0x0a
+    out 0x20,al
+    mov ecx,100000
+.wait:
+    in al,0x20
+    test al,1
+    jnz .saw
+    loop .wait
+    jmp fail_task
+.saw:
+    mov byte [PROOF],1
+.done:
+%endif
+    ret
+
+timeout_text db 'USER TIMEOUT VECTOR=',0
+second_ok db 'USER ACCEPT 42 VECTOR=',0
+
+; Only the fixture bytes below are copied, never the dispatch logic.
+worker_a:
+    mov r15,CANARY
+    mov rax,r15
+    mov ecx,512
+    mov edi,USTACK
+    rep stosq
+%ifdef TEST_FIRST_OK
+    mov eax,68
+    int 32
+%elifdef TEST_BAD
+    mov eax,102
+    int 32
+%elifdef TEST_FIRST_FAULT
+    ud2
+%elifdef TEST_CLI
+    cli
+    ud2
+%elifdef TEST_SPOOF
+    int 40
+    ud2
+%elifdef TEST_FPU
+    fnop
+    ud2
+%elifdef TEST_PENDING
+    mov eax,68
+    int 32
+%else
+.loop:
+    jmp .loop
+%endif
+end_a:
+
+worker_b:
+    ; Before using the stack, verify every non-input GPR, RSP and all
+    ; 4096 bytes. Any failure takes a distinctive invalid instruction exit.
+    or rax,rbx
+    or rax,rcx
+    or rax,rdx
+    or rax,rsi
+    or rax,rbp
+    or rax,r8
+    or rax,r9
+    or rax,r10
+    or rax,r11
+    or rax,r12
+    or rax,r13
+    or rax,r14
+    or rax,r15
+    jnz .dirty
+    cmp rdi,21
+    jne .dirty
+    mov r10d,edi
+    cmp rsp,UTOP
+    jne .dirty
+    mov ecx,512
+    mov edi,USTACK
+    repe scasq
+    jne .dirty
+    mov r15,0x600d
+%ifdef TEST_BOTH
+.hold:
+    jmp .hold
+%elifdef TEST_SECOND_FAULT
+    ud2
+%else
+    mov eax,r10d
+    add eax,eax
+    int 32
+%endif
+.dirty:
+    ud2
+end_b:

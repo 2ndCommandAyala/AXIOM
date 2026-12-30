@@ -261,7 +261,11 @@ tx16:
 .done:
     ret
 %ifdef USER_TASK
+%ifdef TIMER_TASK
+hello db 'AXIOM 06 / BIOS',13,10,0
+%else
 hello db 'AXIOM 05 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 04 / BIOS',13,10,0
 %endif
@@ -390,6 +394,21 @@ long_entry:
     stosw
     stosq
 %endif
+%ifdef TIMER_TASK
+    ; Gates 33..39 absent; 40 is kernel-only IRQ0 via TSS.RSP0.
+    xor eax,eax
+    mov ecx,14
+    rep stosq
+    mov eax,deadline
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0x8e00
+    stosw
+    xor eax,eax
+    stosw
+    stosq
+%endif
     lidt [rel idtr]
     ; Freeze the descriptor tables after installing the gates and TSS.
     and dword [PT+10*8],~2
@@ -421,7 +440,11 @@ long_entry:
     call rax
 %endif
 %ifdef USER_TASK
+%ifdef TIMER_TASK
+    jmp start_pair
+%else
     jmp launch_user
+%endif
 %endif
     mov rdi,ready
     call puts64
@@ -511,7 +534,11 @@ put64:
 %include "x64/task.inc"
 gdtr64 dw 63
     dq GDT_COPY
+%ifdef TIMER_TASK
+idtr dw 41*16-1
+%else
 idtr dw 33*16-1
+%endif
     dq IDT_BASE
 %else
 gdtr64 dw 47

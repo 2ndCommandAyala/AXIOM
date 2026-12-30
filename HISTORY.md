@@ -6,3 +6,4 @@
 - Seed 3: read-only recovery console
 - Seed 4: non-writing x86-64 diagnostic target
 - Seed 5: one restricted task
+- Seed 6: guest timer and clean handoff

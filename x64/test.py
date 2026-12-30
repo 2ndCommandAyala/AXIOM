@@ -5,8 +5,9 @@ import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile,
 if not __debug__:
     raise RuntimeError("assertions required")
 task = sys.argv[1:] == ['--task']
-assert task or not sys.argv[1:]
-image = Path('build/task.img' if task else 'build/x64.img').resolve()
+timer = sys.argv[1:] == ['--timer']
+assert task or timer or not sys.argv[1:]
+image = Path('build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 assert not any(original[0x2400:])
@@ -15,7 +16,8 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
-    if task: options.append('-DUSER_TASK=1')
+    if timer: options.append('-DTIMER_TASK=1')
+    if timer or task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
 
@@ -50,7 +52,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -120,7 +122,10 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
                         assert actual==want,actual
-                        if event:
+                        if timer:
+                            from budget_test import check_pair
+                            check_pair(inject,lines,field,mem)
+                        elif event:
                             check_task(event,lines,field,mem,inject)
                         elif trap:
                             m=re.fullmatch(r'FAULT VECTOR=(\w+) ERROR=(\w+) RIP=(\w+)(?: CR2=(\w+))? HALTED',lines[-1])
@@ -181,6 +186,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if timer:
+    from budget_test import scenarios
+    for kind in scenarios:
+        session(kind or 'timeout',inject=kind)
+    session('timeout-max',cpu='max',memory=128)
+    session('timeout-low',memory=8)
+    print(len(passed),'timer boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if task:
     session('live',inject='OBSERVE')
     for name in (None,'BAD_RESULT','BAD_STACK'):

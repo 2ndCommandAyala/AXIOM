@@ -34,3 +34,10 @@ build/task.img: x64/boot.asm x64/task.inc
 .PHONY: task
 task: build/task.img
 	python3 x64/test.py --task
+
+build/timer.img: x64/boot.asm x64/task.inc x64/timer.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: timer
+timer: build/timer.img
+	python3 x64/test.py --timer
