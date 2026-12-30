@@ -285,6 +285,11 @@ worker_a:
     cmp dword [LREAD+3076],99
     je $
 .normal:
+%elifdef TEST_NOTE_READ
+    cmp edi,5
+    jne .normal
+    mov al,[0x117000]
+.normal:
 %elifdef TEST_DESK_VGA
     cmp edi,5
     jne .normal

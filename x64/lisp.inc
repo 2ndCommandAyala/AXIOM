@@ -358,6 +358,8 @@ read_program:
 vm_return db 'USER VM VECTOR=',0
 %ifdef SELECT_LAB
 %include "x64/select.inc"
+%elifdef NOTE66
+%include "x64/note66.inc"
 %elifdef DESK_LAB
 %include "x64/desk.inc"
 %else

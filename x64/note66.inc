@@ -1,0 +1,54 @@
+; The supervisor hands off only the selected application, never disk sectors.
+%include "x64/clock.inc"
+desk_start:
+    ret
+desk_ready:
+    xor edi,edi
+    jmp console66
+desk_syntax:
+    mov edi,1
+    jmp console66
+desk_runtime:
+    mov edi,2
+    jmp console66
+desk_timeout:
+    mov edi,3
+    jmp console66
+desk_value:
+    mov edi,4
+    jmp console66
+desk_compile_timeout:
+    mov edi,5
+    jmp console66
+desk_halt:
+    mov edi,6
+console66:
+    cld
+    mov esp,STACK_TOP
+    mov r8d,edi
+    mov edx,ecx
+    xor eax,eax
+    mov edi,BUILDS+3*656
+    mov ecx,(FRAMES-BUILDS-3*656)/8
+    rep stosq
+    mov edi,COPY
+    mov ecx,1024                   ; packet and notebook scratch
+    rep stosq
+    mov qword [LSIG],0
+    mov edi,r8d
+    mov esi,edx
+    mov eax,0x10000
+    call rax
+    test eax,eax
+    jz park
+    mov esi,BUILDS
+    mov edi,BUILDS+656
+    mov ecx,2*656/8
+    repe cmpsq
+    jne fail_task
+    xor eax,eax
+    mov edi,FRAMES+3*128
+    mov ecx,3*128/8
+    rep stosq
+    mov dword [INPUT],2
+    jmp obs_finish.next

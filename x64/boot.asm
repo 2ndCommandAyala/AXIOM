@@ -55,6 +55,19 @@ start:
     int 0x13
     jc disk_stop
 %endif
+%ifdef NOTE66
+    ; Separate 8 KiB supervisor at cylinder 1 head 0, not program data.
+    mov ax,0x1000
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0210
+    mov cx,0x0101
+    xor dx,dx
+    int 0x13
+    jc disk_stop
+    xor ax,ax
+    mov es,ax
+%endif
 %ifdef KEEP_LAB
     ; Cylinder 1 head 0 -> one or two dedicated supervisor RX pages.
     mov ax,0x1000
@@ -597,6 +610,11 @@ protected:
     page 0xb8000,0x1b          ; supervisor RW, NX, uncached VGA page zero
 %endif
     page 0xc000,1
+%ifdef NOTE66
+    mov dword [PT+16*8],0x10001
+    mov dword [PT+17*8],0x11001
+    page 0x117000,3
+%endif
 %ifdef SELECT_LAB
     page 0xd000,1
     page 0xe000,1
@@ -1079,6 +1097,11 @@ times 0x2400-($-$$) db 0
 %endif
 %ifdef LISP_LAB
     incbin 'build/bootstrap.dat'
+%ifdef NOTE66
+times 0x4800-($-$$) db 0
+    incbin 'build/note66.bin'
+times 0x6800-($-$$) db 0
+%endif
 %ifdef SELECT_LAB
 %ifdef INBOX_LAB
     incbin 'build/inbox.dat'

@@ -153,7 +153,9 @@ exit47:
 .end:
     ret
 
-%ifndef WORKSPACE63
+%ifdef NOTE66
+; Notebook displays its own stop reason.
+%elifndef WORKSPACE63
 report47:
     call clear43
     call blank46

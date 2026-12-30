@@ -740,3 +740,16 @@ build/pair65.img: build/edit64.img build/pair65.bin
 .PHONY: pair65
 pair65: build/pair65.img build/desk.img
 	python3 -u x64/pair65_test.py
+
+# Seed 66: persisted source text, no boot-time submission.
+NOTE66_FLAGS := -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DCLOCK_LAB=1 -DNOTE66=1
+build/note66.bin: x64/note66.c x64/ata_read.h x64/reconcile.ld
+	@mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c x64/note66.c -o build/note66.o
+	$(LD) -T x64/reconcile.ld -o build/note66.elf build/note66.o
+	objcopy -O binary -j .text build/note66.elf $@
+build/note66.img: build/desk.img build/clock-vm.bin build/note66.bin x64/note66.inc x64/clock.inc
+	nasm $(NOTE66_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: note66
+note66: build/note66.img
+	python3 -u x64/note66_test.py

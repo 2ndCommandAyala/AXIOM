@@ -66,3 +66,4 @@
 - Seed 63: recover fictional records without restoring authority
 - Seed 64: mark one fictional task complete
 - Seed 65: checking a restored workspace
+- Seed 66: persistent Lisp notebook
