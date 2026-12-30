@@ -32,6 +32,13 @@ timer_arm:
     ; dispatch with interrupts disabled, clearing old in-service/IRR bits.
     mov al,0x30
     out 0x43,al
+%ifdef RULE_TASK
+    ; Complete the mode change with a fresh maximum count before PIC
+    ; reset; do not rely on mode selection alone retiring an old tick.
+    xor eax,eax
+    out 0x40,al
+    out 0x40,al
+%endif
     mov al,0x11
     out 0x20,al
     out 0xa0,al
@@ -55,6 +62,13 @@ timer_arm:
     mov al,0x0a
     out 0x20,al
     in al,0x20
+%ifdef TEST_ARM_A
+    cmp byte [CURRENT],0
+    je fail_task
+%elifdef TEST_ARM_B
+    cmp byte [CURRENT],1
+    je fail_task
+%endif
     test al,1
     jnz fail_task
     mov al,BUDGET & 255
@@ -131,7 +145,11 @@ second_ok db 'USER ACCEPT 42 VECTOR=',0
 ; Only the fixture bytes below are copied, never the dispatch logic.
 worker_a:
 %ifdef MAIL_TASK
+%ifdef RULE_TASK
+    %include "x64/eval.inc"
+%else
     %include "x64/sender.inc"
+%endif
 %else
     mov r15,CANARY
     mov rax,r15

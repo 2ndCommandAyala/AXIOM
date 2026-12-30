@@ -17,6 +17,12 @@
 %define ARRIVAL MBOX+104
 
 grant_init:
+%ifdef RULE_TASK
+    mov edi,SHADOW
+    xor eax,eax
+    mov ecx,16
+    rep stosq
+%endif
     mov edi,MBOX
     xor eax,eax
     mov ecx,14
@@ -62,8 +68,16 @@ send_scalar:
     jne .spent
     cmp rsi,[TARGET]
     jne .target
+%ifdef RULE_TASK
+    push rax
+    call expected_rule
+    mov rbx,rax
+    pop rax
+    jc .value
+%else
     mov ebx,[INPUT]
     add ebx,ebx
+%endif
     cmp rax,rbx
     jne .value
     mov qword [USED],1
@@ -112,6 +126,9 @@ settle_offer:
 %ifdef TEST_CHANGED_ROUTE
     mov qword [TARGET],3
 %endif
+%ifdef RULE_TASK
+    call rule_log
+%endif
     mov edx,21
     mov esi,default_log
     cmp qword [USED],1
@@ -131,8 +148,13 @@ settle_offer:
     jne .close
     cmp qword [EVENT+40],UTOP
     jne .close
+%ifdef RULE_TASK
+    call expected_rule
+    jc .close
+%else
     mov eax,[INPUT]
     add eax,eax
+%endif
     cmp [STAGED],rax
     jne .close
     cmp [EVENT+56],rax

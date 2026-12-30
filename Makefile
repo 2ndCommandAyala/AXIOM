@@ -48,3 +48,10 @@ build/mail.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/sender.
 .PHONY: mail
 mail: build/mail.img
 	python3 x64/test.py --mail
+
+build/rule.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: rule
+rule: build/rule.img
+	python3 x64/test.py --rule

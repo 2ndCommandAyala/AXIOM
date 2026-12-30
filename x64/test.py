@@ -5,10 +5,11 @@ import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile,
 if not __debug__:
     raise RuntimeError("assertions required")
 task = sys.argv[1:] == ['--task']
-mail = sys.argv[1:] == ['--mail']
+rule = sys.argv[1:] == ['--rule']
+mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 assert not any(original[0x2400:])
@@ -17,13 +18,14 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if rule: options.append('-DRULE_TASK=1')
     if mail: options.append('-DMAIL_TASK=1')
     if timer: options.append('-DTIMER_TASK=1')
     if timer or task: options.append('-DUSER_TASK=1')
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
 
-def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None):
+def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None, probe=None):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         qmp=root/'qmp'
@@ -31,6 +33,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
         if inject:
             use=root/'probe.img'
             build(use,inject)
+        if probe:
+            use=root/'data.img'
+            use.write_bytes(probe.image(original))
         before=use.read_bytes()
         cmd=[os.getenv('QEMU','qemu-system-x86_64'),'-machine','pc,accel=tcg',
              '-cpu',cpu,'-m',f'{memory}M','-vga','none','-nic','none',
@@ -54,7 +59,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -123,8 +128,11 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         for page in (1,2,3,4,5,8,9,10,11,28,31,256):
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
-                        assert actual==want,actual
-                        if mail:
+                        assert actual==want,(lines,regs[:720],actual)
+                        if rule:
+                            from rule_test import check_rule
+                            check_rule(probe,inject,lines,field,mem)
+                        elif mail:
                             from mail_test import check_mail
                             check_mail(inject,lines,field,mem)
                         elif timer:
@@ -191,6 +199,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if rule:
+    from rule_test import run
+    run(session)
+    print(len(passed),'rule boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if mail:
     from mail_test import cases
     for variant in cases:

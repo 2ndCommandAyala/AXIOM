@@ -263,7 +263,11 @@ tx16:
 %ifdef USER_TASK
 %ifdef TIMER_TASK
 %ifdef MAIL_TASK
+%ifdef RULE_TASK
+hello db 'AXIOM 08 / BIOS',13,10,0
+%else
 hello db 'AXIOM 07 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 06 / BIOS',13,10,0
 %endif
@@ -411,7 +415,21 @@ long_entry:
     xor eax,eax
     stosw
     stosq
+%ifdef RULE_TASK
+    ; Ordered, scalar-only shadow observations.
+    mov eax,sample
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0xee00
+    stosw
+    xor eax,eax
+    stosw
+    stosq
+    mov ecx,10
+%else
     mov ecx,12
+%endif
 %else
     xor eax,eax
     mov ecx,14
@@ -574,5 +592,18 @@ err_tag db ' ERROR=',0
 rip_tag db ' RIP=',0
 cr2_tag db ' CR2=',0
 stopped db ' HALTED',13,10,0
+%ifdef RULE_TASK
+; Fixed offsets for data-only replay. Never copy these bytes into user text.
+times 0x2300-($-$$) db 0
+proposal db 7,'(* x 2)'
+times 0x23c0-($-$$) db 0
+; Independent supervisor fixture. Default contract: 2 units/job.
+contract:
+%assign i 0
+%rep 51
+    db 2*i
+%assign i i+1
+%endrep
+%endif
 times 0x2400-($-$$) db 0
 times 1474560-($-$$) db 0

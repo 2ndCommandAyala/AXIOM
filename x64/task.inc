@@ -11,13 +11,32 @@
 %define USS 0x3b
 %define RETURN_VECTOR 32
 %define WORK 34
+%define SOURCE (USTACK+16)
 
 %ifdef TIMER_TASK
 %include "x64/timer.inc"
 %ifdef MAIL_TASK
+%ifdef RULE_TASK
+%include "x64/rule.inc"
+%endif
 %include "x64/mail.inc"
 %endif
 %endif
+%macro discard_pages 0
+    ; No return into the caller. Revoke access, make supervisor NX,
+    ; erase both frames, then remove even supervisor mappings.
+    and dword [PML4],~4
+    and dword [0x2000],~4
+    and dword [0x3000],~4
+    mov dword [UPTE+4],0x80000000
+    mov dword [UPTE],UTEXT|3
+    mov dword [SPTE],USTACK|3
+    call flush
+    call wipe
+    mov qword [UPTE],0
+    mov qword [SPTE],0
+    call flush
+%endmacro
 launch_user:
     ; Both fresh pages and unused space start zero. Copy under NX.
     call wipe
@@ -35,6 +54,15 @@ launch_user:
     mov ecx,fixture_end-fixture
 %endif
     rep movsb
+%ifdef RULE_TASK
+    cmp byte [CURRENT],0
+    jne .ready
+    mov esi,proposal
+    mov edi,SOURCE
+    mov ecx,129
+    rep movsb
+.ready:
+%endif
     ; U/S at every ancestor; only the two selected leaves allow user mode.
     or dword [PML4],4
     or dword [0x2000],4
@@ -127,19 +155,11 @@ record_frame:
     mov es,ax
     mov ss,ax
     mov esp,STACK_TOP-128     ; retain the original return frame for inspection
-    ; No return into the caller. Revoke access, make supervisor NX,
-    ; erase both frames, then remove even supervisor mappings.
-    and dword [PML4],~4
-    and dword [0x2000],~4
-    and dword [0x3000],~4
-    mov dword [UPTE+4],0x80000000
-    mov dword [UPTE],UTEXT|3
-    mov dword [SPTE],USTACK|3
-    call flush
-    call wipe
-    mov qword [UPTE],0
-    mov qword [SPTE],0
-    call flush
+%ifdef RULE_TASK
+    call revoke_user
+%else
+    discard_pages
+%endif
     cmp qword [EVENT+48],USS
     jne fail_task
     test dword [EVENT+32],0x3000
@@ -153,8 +173,19 @@ record_frame:
     cmp qword [EVENT+40],UTOP
     jne rejected
 %ifdef TIMER_TASK
+%ifdef RULE_TASK
+    cmp byte [CURRENT],0
+    jne .receiver
+    call expected_rule
+    jc rejected
+    jmp .check
+.receiver:
+%endif
     mov eax,[INPUT]
     add eax,eax
+%ifdef RULE_TASK
+.check:
+%endif
     cmp [EVENT+56],rax
     jne rejected
 %ifdef MAIL_TASK
@@ -213,7 +244,23 @@ task_log:
     call puts64
     mov esp,STACK_TOP
     jmp park
+%ifdef RULE_TASK
+revoke_user:
+    discard_pages
+    ret
+%endif
 fail_task:
+%ifdef RULE_TASK
+    ; Even a failed timer preflight after staging must leave no user
+    ; access, pending offer or residual code/stack. Never resume it.
+    cli
+    cld
+    mov esp,STACK_TOP
+    call timer_stop
+    call revoke_user
+    mov qword [ACTIVE],0
+    mov qword [STAGED],0
+%endif
     mov rdi,invalid_text
     call puts64
     jmp park

@@ -8,3 +8,4 @@
 - Seed 5: one restricted task
 - Seed 6: guest timer and clean handoff
 - Seed 7: one-use scalar grant
+- Seed 8: protected rule replay
