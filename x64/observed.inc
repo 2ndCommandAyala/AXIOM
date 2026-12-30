@@ -5,7 +5,12 @@
 %define OBS_RET 0x100a00
 %define OBS_EVENTS (USTACK+16)
 %define OBS_OUT (USTACK+1280)
+%ifdef STREAM_LAB
+%define OBS_MAX 200
+%define TOTAL_COUNT 0xda64
+%else
 %define OBS_MAX 400
+%endif
 
 obs_clear:
     mov edi,OBS_FRAME
@@ -23,7 +28,11 @@ obs_read:
     mov ecx,6
     xor ebx,ebx
     call .bytes
+%ifdef STREAM_LAB
+    cmp dword [OBS_FRAME],'AX31'
+%else
     cmp dword [OBS_FRAME],'AX30'
+%endif
     jne fail_task
     movzx ecx,word [OBS_COUNT]
     test ecx,ecx
@@ -31,6 +40,9 @@ obs_read:
     cmp ecx,OBS_MAX
     ja fail_task
     imul ecx,ecx,3
+%ifdef STREAM_LAB
+    add ecx,6
+%endif
     call .bytes
     call .byte
     cmp al,bl
@@ -38,6 +50,9 @@ obs_read:
     call .byte
     cmp al,10
     jne fail_task
+%ifdef STREAM_LAB
+    call stream_prepare
+%endif
     ret
 .bytes:
     call .byte
@@ -60,10 +75,18 @@ obs_read:
     ret
 
 obs_stage:
+%ifdef STREAM_LAB
+    mov ecx,[TOTAL_COUNT]
+%else
     movzx ecx,word [OBS_COUNT]
+%endif
     mov [INPUT],ecx
     imul ecx,ecx,3
+%ifdef STREAM_LAB
+    mov esi,0xdd00              ; reconstructed observations only
+%else
     mov esi,OBS_FRAME+6
+%endif
     mov edi,OBS_EVENTS
     rep movsb
     ret
@@ -71,12 +94,20 @@ obs_stage:
 obs_capture:
     mov edi,OBS_RET
     mov esi,OBS_OUT
+%ifdef STREAM_LAB
+    mov ecx,[TOTAL_COUNT]
+%else
     movzx ecx,word [OBS_COUNT]
+%endif
     rep movsb
     ret
 
 obs_return:
+%ifdef STREAM_LAB
+    mov ecx,[TOTAL_COUNT]
+%else
     movzx ecx,word [OBS_COUNT]
+%endif
     cmp rcx,[EVENT+56]
     jne rejected
     mov esi,OBS_RET
@@ -93,10 +124,18 @@ obs_return:
 obs_finish:
     cmp byte [PROOF],1
     jne fail_task
+%ifdef STREAM_LAB
+    call stream_finish
+%else
     mov edi,obs_result
+%endif
     call puts64
     movzx ecx,word [OBS_COUNT]
     mov esi,OBS_RET
+%ifdef STREAM_LAB
+    movzx eax,word [OBS_FRAME+10]
+    add esi,eax
+%endif
 .send:
     lodsb
     call put64

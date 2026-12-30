@@ -189,7 +189,9 @@ put_sector:
     stc
     ret
 
-%ifdef COLD_LAB
+%ifdef STREAM_LAB
+%include "x64/stream.inc"
+%elifdef COLD_LAB
 %include "x64/cold.inc"
 %else
 ; Build a canonical record from verified RAM, never from disk code.
@@ -265,6 +267,9 @@ vault_load:
     cmp rax,[SEAL+rcx*8-8]
     jne .next
     loop .sealed
+%ifdef STREAM_LAB
+    call select_stream
+%else
     mov r10,[PAY+8]
     cmp r10,[GEN]
     jbe .next
@@ -292,6 +297,7 @@ vault_load:
     mov edi,RESTORED
     mov ecx,2
     rep movsq
+%endif
 %endif
 .next:
     add r12d,2
@@ -324,7 +330,9 @@ vault_save:
     mov r10,[GEN]
     inc r10
     jz .deny
-%ifdef COLD_LAB
+%ifdef STREAM_LAB
+    mov r11d,[TOTAL]
+%elifdef COLD_LAB
     mov r11d,r10d
 %else
     mov r11d,[ROLES]
@@ -335,6 +343,7 @@ vault_save:
 %endif
     call encode_record
     jc .deny
+%ifndef STREAM_LAB
 %ifdef COLD_LAB
     ; Persist the task's verified output, not the reference fixture.
     mov rax,[NEXT_VECTOR]
@@ -350,6 +359,7 @@ vault_save:
     mov edi,NEW+32
     mov ecx,16
     rep movsb
+%endif
 %endif
     mov r12d,1
     test r10b,1
@@ -405,7 +415,9 @@ cut_power:
     mov edi,cut_tag
     call puts64
     jmp park
-%ifdef COLD_LAB
+%ifdef STREAM_LAB
+lab_serial db 'AXIOM31-TEST-0000001'
+%elifdef COLD_LAB
 lab_serial db 'AXIOM29-TEST-0000001'
 %else
 lab_serial db 'AXIOM11-TEST-0000001'
@@ -413,7 +425,9 @@ lab_serial db 'AXIOM11-TEST-0000001'
 gen_tag db 'RECOVERY GEN=',0
 off_tag db 'RECOVERY OFFLINE',13,10,0
 cut_tag db 'HALT CUT',13,10,0
-%ifdef COLD_LAB
+%ifdef STREAM_LAB
+lab_marker db 'AXIOM31 DISPOSABLE QEMU ONLY'
+%elifdef COLD_LAB
 lab_marker db 'AXIOM29 DISPOSABLE QEMU ONLY'
 %else
 lab_marker db 'AXIOM11 DISPOSABLE QEMU ONLY'

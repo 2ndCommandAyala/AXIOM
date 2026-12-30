@@ -399,7 +399,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef OBS_TASK
+%ifdef STREAM_LAB
+hello db 'AXIOM 31 / BIOS',13,10,0
+%elifdef OBS_TASK
 hello db 'AXIOM 30 / BIOS',13,10,0
 %elifdef COLD_LAB
 hello db 'AXIOM 29 / BIOS',13,10,0

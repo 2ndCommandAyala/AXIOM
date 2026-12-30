@@ -287,3 +287,12 @@ observed: build/observed.img
 	python3 x64/test.py --observed
 observed-check: build/observed.img
 	python3 x64/test.py --observed-check
+
+# Emulator only: externally scored session on its own marked disposable disk.
+build/stream.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc x64/stream.inc x64/vault.inc build/observed.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DVAULT_LAB=1 -DCOLD_LAB=1 -DSTREAM_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: stream stream-check
+stream: build/stream.img
+	python3 x64/test.py --stream
+stream-check: build/stream.img
+	python3 x64/test.py --stream-check
