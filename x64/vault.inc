@@ -343,6 +343,18 @@ vault_save:
 %endif
     call encode_record
     jc .deny
+%ifdef WITNESS_LAB
+%ifdef TEST_PACK_ACTION
+    xor byte [NEW+25],1
+%elifdef TEST_PACK_INPUT
+    xor byte [NEW+24],1
+%elifdef TEST_PACK_COUNT
+    inc byte [NEW+16]
+%elifdef TEST_POST_COMPARE
+    xor byte [OBS_RET],1
+%endif
+    call check_packed
+%endif
 %ifndef STREAM_LAB
 %ifdef COLD_LAB
     ; Persist the task's verified output, not the reference fixture.

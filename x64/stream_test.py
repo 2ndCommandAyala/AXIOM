@@ -53,7 +53,13 @@ class Disk(Exchange):
         assert field('RSP') == 0x20000 and field('CR0') & 8
         assert mem(0x110000,4096) == mem(0x112000,4096) == bytes(4096)
         assert mem(0x100000,8) == pack('<Q',0x4158494f4d363421)
-        assert mem(0x100200,1) == b'\0'
+        current = mem(0x100200,1)[0]
+        if not self.witness:
+            assert current == 0
+        elif self.kind != 'stop':
+            assert current == 1
+        else:
+            assert current in (0,1)
         diagnostic = mem(0xda50,8)
         if self.kind in ('BUSY','BAD_READBACK'):
             sector = 2 if self.generation == 2 else 4
@@ -66,6 +72,25 @@ class Disk(Exchange):
             assert lines[-1]=='HALT TASK' and not any(
                 line.startswith(('ACTIONS ', 'RECEIPT ')) for line in lines), lines
             assert mem(0xda68,1)==b'\0' and mem(0x100500,1480)==bytes(1480)
+            if self.witness:
+                assert mem(0x100b00,216) == bytes(216)
+                if self.kind == 'stop':
+                    assert diagnostic[:2] == bytes(2), (self.control,diagnostic)
+                if self.control in ('WIT_PRIVATE','WIT_ARCHIVE','WIT_SPIN','WIT_FAULT'):
+                    v,err = unpack('<2Q',mem(0x100380,16))
+                    if self.control in ('WIT_PRIVATE','WIT_ARCHIVE'):
+                        address = 0x100a00 if self.control == 'WIT_PRIVATE' else 0xdb00
+                        assert (v,err,field('CR2')) == (14,5,address)
+                    else:
+                        assert (v,err) == (40 if self.control=='WIT_SPIN' else 6, 0)
+                if self.control in ('WIT_HANDOFF','ARM_B'):
+                    assert current == 1 and mem(0x100380,128) == bytes(128)
+                if self.control in ('OBS_VALID','NEW_LAST','MIDDLE_ACTION','FALSE_RECOVER',
+                                    'WIT_LAST','PACK_ACTION','PACK_INPUT','PACK_COUNT','POST_COMPARE'):
+                    assert current == 1
+                    assert all(mem(addr,8)==pack('<Q',32) for addr in (0x100300,0x100380))
+                    assert lines[6] == lines[7] == 'USER FRAME VECTOR=0000000000000020 ERROR=0000000000000000'
+
             return
         assert lines[5] == f'RECOVERY GEN={self.generation:016X}', lines[:7]
         assert lines[6] == 'USER FRAME VECTOR=0000000000000020 ERROR=0000000000000000'
@@ -75,6 +100,14 @@ class Disk(Exchange):
         assert frame[7] == self.count
         assert frame[8:10] == (0x110005,(1<<63)|0x112007)
         assert mem(0x100500,len(self.message)-2) == self.message[:-2]
+        if self.witness:
+            assert lines[7] == lines[6]
+            review = unpack('<16Q',mem(0x100380,128))
+            assert (review[0:2],review[3],review[4]&0x3200,review[5:10]) == (
+                (32,0),0x33,0x200,(0x113000,0x3b,self.count,0x110005,(1<<63)|0x112007))
+            assert mem(0x100bd0,1) == b'\1'
+            assert mem(0x100b00,self.count) == mem(0x100a00,self.count)
+            lines = lines[:7]+lines[8:]
         if self.cut:
             assert lines[-1] == 'HALT CUT' and len(lines)==8, lines
             assert mem(0xda68,1)==b'\0'
@@ -92,7 +125,10 @@ class Disk(Exchange):
         self.full = mem(0x100a00,self.count)
 
 
-def run(session, original, only_checks):
+def run(session, original, only_checks, witness=False):
+    if witness:
+        assert original.count(Path('build/witness.bin').read_bytes()) == 1
+        assert Path('build/observed.bin').read_bytes() != Path('build/witness.bin').read_bytes()
     assert original.count(Path('build/observed.bin').read_bytes()) == 1
     assert all(token not in original for token in (b'AXRT27:x',b'AXRS28:x',b'AXRS29:x'))
 
@@ -100,6 +136,7 @@ def run(session, original, only_checks):
              serial=SERIAL, expected=None):
         cut = int(control[-1]) if control in ('CUT1','CUT2','CUT3') else 0
         disk = Disk(media,msg,kind,gen,count,serial,cut)
+        disk.witness, disk.control = witness, control
         session(name,disk=disk,inject=control)
         assert disk.after == (media if expected is None else expected), name
         return disk
@@ -173,12 +210,29 @@ def run(session, original, only_checks):
     boot('seed29-media',two,msg,serial='AXIOM29-TEST-0000001')
     for control in ('OBS_LEN','OBS_BAD','OBS_FAULT','OBS_SPIN'):
         boot(control,two,msg,control=control)
-    # New output is not semantically certified by the supervisor. A legal
-    # but wrong opening can be committed. External scoring must detect it;
-    # an ordinary guest then refuses to extend the divergent prior prefix.
-    wrong = append('wrong-but-shaped',EMPTY,key,0,rows[:1],b'0',0,'OBS_VALID')
-    assert wrong.reply != actions[:1]
-    boot('refuse-wrong-prefix',wrong.after,request(key,1,rows[1:2]))
+    if witness:
+        # The first case is precisely the previously accepted bad opening.
+        boot('wrong-but-shaped',EMPTY,request(key,0,rows[:1]),control='OBS_VALID')
+        boot('false-recovery',EMPTY,request(key,0,rows[:2]),control='FALSE_RECOVER')
+        boot('middle-of-new',one,request(key,2,rows[2:5]),control='MIDDLE_ACTION')
+        tail = request(key,4,rows[4:5])
+        for control in ('NEW_LAST','WIT_LAST','WIT_LENGTH','WIT_FORMAT','WIT_HANDOFF',
+                        'WIT_SPIN','WIT_FAULT','WIT_PRIVATE','WIT_ARCHIVE','ARM_B',
+                        'PACK_INPUT','PACK_ACTION','PACK_COUNT','POST_COMPARE'):
+            boot(control,two,tail,control=control)
+        boot('receipt-denied',three,request(key,0,rows),control='WIT_LAST')
+        # A previously committed wrong opening from the original guest.
+        legacy = pair(EMPTY,1,None,raw=record(key,1,rows[:1],b'0'))
+        boot('refuse-wrong-prefix',legacy,request(key,1,rows[1:2]))
+        # Ensure the unchanged good checkpoint is reusable after refusal.
+        assert append('clean-retry',two,key,2,rows,actions,4).after == three
+    else:
+        # New output is not semantically certified by the supervisor. A legal
+        # but wrong opening can be committed. External scoring must detect it;
+        # an ordinary guest then refuses to extend the divergent prior prefix.
+        wrong = append('wrong-but-shaped',EMPTY,key,0,rows[:1],b'0',0,'OBS_VALID')
+        assert wrong.reply != actions[:1]
+        boot('refuse-wrong-prefix',wrong.after,request(key,1,rows[1:2]))
     if only_checks:
         return
 
@@ -199,5 +253,9 @@ def run(session, original, only_checks):
         summary = score(cases, [ACTIONS.get(a) for a in actual], 0)
         assert summary['matched']==80 and sum(summary.values())==80
         receipt(f'{seed}-full',media,identity,9,data,actual,0,200)
+        if witness:
+            final = {3499638060:'332356915f1ddbe409b699b0fb401f7740dd10f8736bae0ddb5b390777f65540',
+                     4174687340:'cfe40a5ec4e1c1b8cbb0e361c3a85c3ca6954848178e93f653626c39049f55c0'}
+            assert sha256(media).hexdigest() == final[seed]
         print(seed,'200 decisions matched, 80 notices, 10 identical receipts; disk SHA256',
               sha256(media).hexdigest(),flush=True)

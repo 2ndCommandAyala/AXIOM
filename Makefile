@@ -296,3 +296,22 @@ stream: build/stream.img
 	python3 x64/test.py --stream
 stream-check: build/stream.img
 	python3 x64/test.py --stream-check
+
+# A separate freestanding implementation with no proposer or policy dependency.
+build/witness.bin: workflows/triage/witness.c x64/receipts.ld
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fpie -fno-asynchronous-unwind-tables -fno-jump-tables -fcf-protection=none -mgeneral-regs-only -mno-red-zone -c -o build/witness.o $<
+	$(LD) --defsym=batch_entry=witness_batch -T x64/receipts.ld -o build/witness.elf build/witness.o
+	objcopy -O binary -j .text build/witness.elf $@
+build/witness.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc x64/stream.inc x64/vault.inc x64/witness.inc build/observed.bin build/witness.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DVAULT_LAB=1 -DCOLD_LAB=1 -DSTREAM_LAB=1 -DWITNESS_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: witness witness-check witness-host
+build/witness.so: workflows/triage/witness.c
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $<
+witness-host: build/witness.so
+	python3 x64/witness_test.py
+witness: build/witness.img witness-host
+	python3 x64/test.py --witness
+witness-check: build/witness.img
+	python3 x64/test.py --witness-check

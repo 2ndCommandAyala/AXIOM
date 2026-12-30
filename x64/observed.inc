@@ -12,7 +12,16 @@
 %define OBS_MAX 400
 %endif
 
+%ifdef WITNESS_LAB
+%include "x64/witness.inc"
+%endif
 obs_clear:
+%ifdef WITNESS_LAB
+    mov edi,WIT_RET
+    mov ecx,27                  ; two hundred result bytes and agreement flag
+    xor eax,eax
+    rep stosq
+%endif
     mov edi,OBS_FRAME
     mov ecx,(OBS_RET+OBS_MAX-OBS_FRAME)/8
     xor eax,eax
@@ -89,10 +98,30 @@ obs_stage:
 %endif
     mov edi,OBS_EVENTS
     rep movsb
+%ifdef WITNESS_LAB
+%ifdef TEST_WIT_HANDOFF
+    cmp byte [CURRENT],1
+    jne .check
+    xor byte [OBS_EVENTS+2],1
+.check:
+%endif
+    mov ecx,[WIT_TOTAL]
+    imul ecx,ecx,3
+    mov edi,OBS_EVENTS
+    mov esi,RAW_INPUT
+    repe cmpsb
+    jne fail_task
+%endif
     ret
 
 obs_capture:
     mov edi,OBS_RET
+%ifdef WITNESS_LAB
+    cmp byte [CURRENT],0
+    je .first
+    mov edi,WIT_RET
+.first:
+%endif
     mov esi,OBS_OUT
 %ifdef STREAM_LAB
     mov ecx,[TOTAL_COUNT]
@@ -111,6 +140,11 @@ obs_return:
     cmp rcx,[EVENT+56]
     jne rejected
     mov esi,OBS_RET
+%ifdef WITNESS_LAB
+    cmp byte [CURRENT],0
+    je .check
+    mov esi,WIT_RET
+%endif
 .check:
     lodsb
     sub al,'0'
@@ -124,6 +158,12 @@ obs_return:
 obs_finish:
     cmp byte [PROOF],1
     jne fail_task
+%ifdef WITNESS_LAB
+    cmp byte [CURRENT],0
+    je start_witness
+    call check_agreement
+    mov byte [AGREED],1
+%endif
 %ifdef STREAM_LAB
     call stream_finish
 %else

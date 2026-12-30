@@ -241,6 +241,12 @@ worker_a:
     mov byte [OBS_OUT],'?'
 %elifdef TEST_OBS_VALID
     mov byte [OBS_OUT],'0'     ; legal shape, intentionally incorrect action
+%elifdef TEST_NEW_LAST
+    mov byte [OBS_OUT+rax-1],'0'
+%elifdef TEST_MIDDLE_ACTION
+    mov byte [OBS_OUT+3],'5'
+%elifdef TEST_FALSE_RECOVER
+    mov byte [OBS_OUT+1],'5'
 %elifdef TEST_OBS_SPIN
 .loop:
     jmp .loop
@@ -349,6 +355,32 @@ times 4096-($-$$) db 0
     dd 2, end_b-worker_b, 0
 %endif
 worker_b:
+%ifdef WITNESS_LAB
+    mov esi,edi
+    mov edi,OBS_EVENTS
+    mov edx,OBS_OUT
+    call .review
+%ifdef TEST_WIT_LAST
+    mov byte [OBS_OUT+rax-1],'0'
+%elifdef TEST_WIT_LENGTH
+    inc eax
+%elifdef TEST_WIT_FORMAT
+    mov byte [OBS_OUT],'?'
+%elifdef TEST_WIT_SPIN
+.loop:
+    jmp .loop
+%elifdef TEST_WIT_FAULT
+    ud2
+%elifdef TEST_WIT_PRIVATE
+    movzx ecx,byte [OBS_RET]
+%elifdef TEST_WIT_ARCHIVE
+    movzx ecx,byte [0xdb00]
+%endif
+    int 32
+    ud2
+.review:
+    incbin 'build/witness.bin'
+%else
 %ifdef TEST_BUNDLE_USER
     mov eax,[0xe010]
 %endif
@@ -408,7 +440,11 @@ worker_b:
 .dirty:
     ud2
 %endif
+%endif
 end_b:
+%ifdef WITNESS_LAB
+    times -(((end_b-worker_b) > 4096) & 1) db 0
+%endif
 %ifdef BUNDLE_TASK
 times 8192-($-$$) db 0
 section .text

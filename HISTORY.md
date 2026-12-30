@@ -32,3 +32,4 @@
 - Seed 29: Recover the next event across cold boots
 - Seed 30: Decisions without a guest answer table
 - Seed 31: Persistent decisions without an embedded answer table
+- Seed 32: Check both decisions before writing
