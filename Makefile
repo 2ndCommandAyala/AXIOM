@@ -345,3 +345,10 @@ pause: build/pause.img
 	python3 x64/test.py --pause
 pause-check: build/pause.img
 	python3 x64/test.py --pause-check
+
+# Crash-only sender tests: disposable local SQLite and the Seed 34 guest.
+.PHONY: sender sender-check
+sender: build/pause.img
+	python3 x64/test.py --sender
+sender-check: build/pause.img
+	python3 x64/test.py --sender-check
