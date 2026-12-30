@@ -28,6 +28,11 @@ select77:
     movzx eax,byte [CURRENT]
     cmp al,2
     je .model
+%ifdef WORK78
+    mov esi,work78
+    mov ecx,endwork78-work78
+    ret
+%else
     movzx edx,byte [NEXT77]
     add al,'A'
     mov [ENTER77+rdx],al
@@ -39,6 +44,7 @@ select77:
 .b: mov esi,b77
     mov ecx,model77-b77
     ret
+%endif
 .model:
     inc dword [MODEL77]
     mov esi,model77
@@ -126,6 +132,9 @@ capture77:
 finish77:
     cmp byte [CURRENT],2
     je .proposal
+%ifdef WORK78
+    jmp returned78
+%else
     cmp byte [LATE77],0
     jne stop77
     cmp qword [EVENT],32
@@ -153,6 +162,7 @@ finish77:
 .both:
     mov esi,ran77
     jmp notice77
+%endif
 .proposal:
     cmp byte [LATE77],0
     jne .late
@@ -173,6 +183,10 @@ finish77:
     test al,1
     jz .review
     in al,0x60
+%ifdef WORK78
+    cmp al,0x44
+    je stop77
+%endif
     test al,0x80
     jz .bad
 .review:
@@ -212,9 +226,15 @@ screen77:
     mov esi,title77
     mov edi,0xb8000+160
     call paint77
+%ifdef READY78
+    ; Do not report completion, refusal or readiness until every result
+    ; digit is visible. show78 uses EBX and never touches EBP.
+    mov ebp,ebx
+%else
     mov esi,ebx
     mov edi,0xb8000+480
     call paint77
+%endif
     mov esi,baseline77
     cmp byte [ACTIVE77],0
     je .policy
@@ -227,12 +247,20 @@ screen77:
     call paint77
     mov esi,TRACE77
     call paint77
+%ifdef WORK78
+    call show78
+%endif
     mov esi,key77
     mov edi,0xb8000+1600
     call paint77
     mov esi,controls77
     mov edi,0xb8000+1920
     call paint77
+%ifdef READY78
+    mov esi,ebp
+    mov edi,0xb8000+480
+    call paint77
+%endif
     cmp byte [MODE77],2
     je park
     ; Only keyboard events grant a decision. No UART or host verdict.
@@ -245,14 +273,24 @@ screen77:
     jnz .wait
     cmp al,0x44
     je stop77
+%ifdef WORK78
+    cmp byte [MODE77],4
+    je locked78
+    cmp byte [MODE77],3
+    je digit78
+%endif
     cmp al,0x3e
     je rollback77
     cmp byte [MODE77],1
     je .review
     cmp al,32                   ; D: a=1 b=1 da=4 db=1
+%ifdef WORK78
+    je begin78
+%else
     je .run
     cmp al,33                   ; F: a=4 b=4 da=8 db=7
     je .control
+%endif
     xor edi,edi
     cmp al,47                   ; V
     je .propose
@@ -273,6 +311,7 @@ screen77:
     mov byte [CURRENT],2
     mov dword [BAD77],0
     jmp launch77
+%ifndef WORK78
 .run:
     mov edx,24
     jmp .pair
@@ -293,6 +332,7 @@ screen77:
     mov dword [TRACE77],0
     mov dword [ENTER77],0
     jmp launch77
+%endif
 .review:
     mov esi,cancel77
     cmp al,21                   ; Y
@@ -337,11 +377,20 @@ paint77:
 .end:
     ret
 
+%ifdef WORK78
+%include "x64/work78.inc"
+title77 db 'AXIOM   /   BOUNDED SAMPLE WORK                           SEED 78',0
+%else
 title77 db 'AXIOM   /   WHO RUNS FIRST?                               SEED 77',0
+%endif
 idle77 db 'Baseline ready. No proposal.',0
 baseline77 db 'Policy: original',0
 learned77 db 'Policy: learned',0
+%ifdef WORK78
+last77 db 'Completed jobs: ',0
+%else
 last77 db 'Last task returns: ',0
+%endif
 ran77 db 'Both user tasks returned.',0
 ask77 db 'All 4096 checks passed. Y activates. Esc cancels.',0
 cancel77 db 'Cancelled. No change.',0
@@ -351,5 +400,9 @@ short77 db 'Incomplete policy. Incumbent retained.',0
 timed77 db 'Proposer stopped. Incumbent retained.',0
 back77 db 'Original policy restored.',0
 stopped77 db 'STOPPED. Cold boot required.',0
+%ifdef WORK78
+key77 db 'D enter pair   V propose   F4 restore   F10 stop',0
+%else
 key77 db 'D run   F control   V propose   F4 restore   F10 stop',0
+%endif
 controls77 db 'C harmful   M malformed   S short   T timeout   /   simulation only',0

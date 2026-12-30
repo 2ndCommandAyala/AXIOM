@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Try the constrained dispatch demo](workflows/window/DEMO77.md)** · Run `make constrain77`. Watch two user tasks return AB, then BA after a learned proposal passes the kernel check and an operator approves it. A better-scoring replacement is refused. Restore AB without calling the model.
+**[Try the bounded-work demo](workflows/window/DEMO78.md)** · Run `make bounded78`. Supply both jobs after the model’s scheduling policy is approved. Watch the kernel verify each computed result, withdraw the policy on failure and retain completed work until the next submission or reboot.
 
-The guest dispatches two example workloads. Separately, the host comparison found 318 missed deadlines versus 352 on 512 held-out queues. The rejected alternative would have missed 317 but could increase one job’s lateness. These are modeled deadlines, not physical time measurements.
+Across 16 synthetic pairs the guest finished the same 104 blocks with 11 missed deadlines instead of 15. These deadlines count work units, not wall-clock time. [Earlier dispatch demo](workflows/window/DEMO77.md) · [Recorded trial](evidence/rehearsal/bounded78.jsonl)
 
-## Seed 77 · let an untrusted model change dispatch under an independent kernel check
+## Seed 78 · enforce bounded work after model approval
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 77 reference
+### Reproduce the Seed 78 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed77.sha256)
-    sha256sum -c reference/seed77.sha256
+    make -j1 $(awk '{print $2}' reference/seed78.sha256)
+    sha256sum -c reference/seed78.sha256
 
 ## Try the experiment
 

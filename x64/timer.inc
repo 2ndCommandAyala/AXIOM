@@ -140,6 +140,9 @@ timer_arm:
     out 0x40,al
     mov al,0xfe
     out 0x21,al
+%ifdef WORK78
+    inc dword [0x100234]       ; timer arms, including proposer
+%endif
 %ifdef RETRY_TASK
     inc dword [ARMS]
 %endif

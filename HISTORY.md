@@ -79,3 +79,4 @@
 - Seed 76: recover a lost reply without accepting the same notice twice
   - Clean-build correction: include all prior image prerequisites. Next: test untrusted model control of dispatch under independent constraints.
 - Seed 77: let an untrusted model change dispatch under an independent kernel check
+- Seed 78: enforce bounded work after model approval

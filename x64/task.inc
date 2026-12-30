@@ -342,6 +342,9 @@ record_frame:
     in al,0x20
     and al,1
     mov [LATE77],al
+%ifdef WORK78
+    call latch78
+%endif
 %endif
 %ifdef CLOCK_LAB
     call exit47

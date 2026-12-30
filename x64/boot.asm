@@ -547,7 +547,9 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
-%ifdef CONSTRAIN77
+%ifdef WORK78
+hello db 'AXIOM 78 / BIOS',13,10,0
+%elifdef CONSTRAIN77
 hello db 'AXIOM 77 / BIOS',13,10,0
 %else
 hello db 'AXIOM 06 / BIOS',13,10,0

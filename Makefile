@@ -907,3 +907,17 @@ build/constrain77.img: x64/boot.asm x64/task.inc x64/timer.inc x64/constrain77.i
 constrain77: build/constrain77.img build/desk.img
 	python3 -B workflows/window/prove77.py workflows/window/tree77.json
 	python3 -B x64/constrain77_test.py
+
+# Same model, supervisor predicate and timer; input arrives after review.
+build/work78.img: x64/boot.asm x64/task.inc x64/timer.inc x64/constrain77.inc x64/work78.inc build/gate77.bin build/tree77.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: work78
+work78: build/work78.img build/desk.img
+	python3 -B x64/work78_test.py
+
+# Report readiness only after all result fields; retain work78 as diagnostic.
+build/bounded78.img: build/work78.img x64/boot.asm
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -DREADY78=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: bounded78
+bounded78: build/bounded78.img build/desk.img
+	python3 -B x64/bounded78_test.py
