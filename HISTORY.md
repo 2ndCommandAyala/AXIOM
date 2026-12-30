@@ -74,3 +74,4 @@
 - Seed 71: restore incidents, not permission
 - Seed 72: checking two histories before accepting an incident
 - Seed 73: refusing contradictory observations without filling the journal
+- Seed 74: the first report after a counter reset

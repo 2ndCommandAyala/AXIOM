@@ -45,6 +45,9 @@ static const char *action70(unsigned v)
     }
 }
 
+#ifdef CYCLE74
+#include "cycle74.h"
+#endif
 #ifdef FRESH72
 #include "fresh72.h"
 #define Log71 Log72
@@ -61,6 +64,9 @@ static int operate70(unsigned active,const char *msg)
     /* A manual rollback retains these supervisor-owned job states. */
     struct state jobs[2]={{-1,UNKNOWN},{-1,UNKNOWN}};
     unsigned count=0,notices=0,last=7,index=32,who=2,seq=10;
+#ifdef CYCLE74
+    unsigned cycle=10;
+#endif
     if (!active) erase68();
 #ifdef HISTORY71
     Log71 history={0};
@@ -84,9 +90,13 @@ static int operate70(unsigned active,const char *msg)
         text(4,2,14,msg);
         for (unsigned j=0;j<2;++j) {
             unsigned row=7+2*j;
+#ifdef CYCLE74
+            job74(row,j,jobs[j].seq);
+#else
             text(row,2,7,j?"Job B   Sequence:":"Job A   Sequence:");
             if (jobs[j].seq<0) text(row,21,7,"-");
             else num(row,21,(unsigned)jobs[j].seq);
+#endif
             text(row,29,11,level70(jobs[j].level));
             STATE70[2*j]=jobs[j].seq+1;
             STATE70[2*j+1]=jobs[j].level;
@@ -98,18 +108,36 @@ static int operate70(unsigned active,const char *msg)
         if (history.sectors%STEPS71) {
             text(15,2,14,"Incomplete event. F7 reviews the pending input. No other entry.");
         } else if (count==LIMIT71) {
+#ifdef CYCLE74
+            text(15,2,14,"History full. Retry checks only. No further saves.");
+#else
             text(15,2,14,"History full. No further entries.");
+#endif
         } else
 #endif
+#ifdef CYCLE74
+        text(15,2,7,"Key in: job A/B, cycle digit, run digit, signal. Esc clears.");
+#else
         text(15,2,7,"Key in: job A/B, sequence 0-9, then signal. Esc clears.");
+#endif
         text(16,2,7,"V verified   F failed   C critical   D done but unverified");
         text(18,2,11,"Entry:");
         if (who<2) text(18,10,11,who?"B":"A");
+#ifdef CYCLE74
+        if (who==2) cycle=10;
+        if (cycle<10) { num(18,12,cycle);text(18,13,7,"/"); }
+        if (seq<10) num(18,14,seq);
+#else
         if (seq<10) num(18,12,seq);
+#endif
         text(20,2,7,active?"F4   Roll back, keep job state      F10   Stop":"F10   Stop");
         STATE70[4]=count; STATE70[5]=notices;
         STATE70[6]=last; STATE70[7]=index;
+#ifdef CYCLE74
+        unsigned k=key(who==2?6:cycle==10?7:seq==10?12:8);
+#else
         unsigned k=key(who==2?6:seq==10?7:8);
+#endif
         if (k==STOP) {
             zero((volatile byte *)STATE70,32);
             return stop68("Session ended.");
@@ -120,10 +148,16 @@ static int operate70(unsigned active,const char *msg)
         }
 #ifdef HISTORY71
         unsigned signal;
+#ifndef CYCLE74
         if (count==LIMIT71) continue;
+#endif
         if (history.sectors%STEPS71) {
             if (k!=0x41) continue;
             Entry71 e=history.items[count];
+#ifdef CYCLE74
+            k=review74(e.job,e.seq,e.signal,jobs+e.job,history.sectors%STEPS71);
+            if (k==0x3e && active) {msg="Rolled back. Event pending."; goto rollback;}
+#else
             heading68("PENDING   /   Y confirms this event. Esc returns. F10 stops.");
             text(6,2,11,e.job?"Job B   Sequence:":"Job A   Sequence:");
             num(6,21,e.seq);
@@ -134,6 +168,7 @@ static int operate70(unsigned active,const char *msg)
             text(8,2,7,e.signal==VERIFIED?"VERIFIED":e.signal==FINISHED?"FINISHED (unverified)":level70(e.signal));
             if (in(0x64)&1) return stop68("Busy keyboard.");
             k=key(11);
+#endif
             if (k==STOP) {
                 zero((volatile byte *)STATE70,32);
                 return stop68("Session ended.");
@@ -144,6 +179,9 @@ static int operate70(unsigned active,const char *msg)
 #endif
         if (k==1) {who=2;seq=10;continue;}
         if (who==2 && (k==30 || k==48)) {who=k==48;continue;}
+#ifdef CYCLE74
+        if (who!=2 && cycle==10 && k>=2 && k<=11) {cycle=(k-1)%10;continue;}
+#endif
         if (who!=2 && seq==10 && k>=2 && k<=11) {seq=(k-1)%10;continue;}
 #ifndef HISTORY71
         unsigned
@@ -153,6 +191,25 @@ static int operate70(unsigned active,const char *msg)
             msg="Invalid entry. No event.";
             who=2;seq=10;continue;
         }
+#ifdef CYCLE74
+        seq+=10*cycle;
+        struct state *prior=jobs+who;
+        if (seq>prior->seq) {
+            if (count==LIMIT71 || !forward74(prior->seq,seq)) {
+                msg=count==LIMIT71?"History full. Not saved.":"Cycle refused. Start at cycle 0. Advance only from 9 to 0.";
+                who=2;seq=10;continue;
+            }
+            if (seq && seq%10==0) {
+                k=review74(who,seq,signal,prior,0);
+                if (k==STOP) {
+                    zero((volatile byte *)STATE70,32);
+                    return stop68("Session ended.");
+                }
+                if (k==0x3e && active) {msg="Rolled back. Entry discarded."; goto rollback;}
+                if (k!=Y) {msg="Cycle cancelled. No event.";who=2;seq=10;continue;}
+            }
+        }
+#endif
 #ifdef HISTORY71
         }
 #endif

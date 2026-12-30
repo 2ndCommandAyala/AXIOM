@@ -14,7 +14,10 @@ _Static_assert(sizeof(Entry72)==4,"event width");
 static int media72(unsigned unit)
 {
     if (unit!=1 && unit!=2) return 0;
-#ifdef UNIQUE73
+#ifdef CYCLE74
+    const char *id=unit==1?"AXIOM74-BASE-0000001":"AXIOM74-KEEP-0000001";
+    const char *mark=" DISPOSABLE QEMU ONLY 74";
+#elif defined(UNIQUE73)
     const char *id=unit==1?"AXIOM73-BASE-0000001":"AXIOM73-KEEP-0000001";
     const char *mark=" DISPOSABLE QEMU ONLY 73";
 #else
@@ -34,7 +37,9 @@ static void sector72(const Log72 *h,unsigned pos)
 {
     unsigned n=pos/STEPS72+1;
     zero(NEXT,512);
-#ifdef UNIQUE73
+#ifdef CYCLE74
+    copy(NEXT,(const byte *)((pos&1)?"AX74KEEP":"AX74EVNT"),8);
+#elif defined(UNIQUE73)
     copy(NEXT,(const byte *)((pos&1)?"AX73KEEP":"AX73EVNT"),8);
 #else
     copy(NEXT,(const byte *)((pos&1)?"AX72KEEP":"AX72EVNT"),8);
@@ -43,7 +48,9 @@ static void sector72(const Log72 *h,unsigned pos)
     /* No meaningful byte or its inverse may equal a blank byte.
      * In particular a missing signal must not decode to VERIFIED. */
     for (unsigned i=0;i<4*n;++i) NEXT[9+i]=1+((const byte *)h->items)[i];
-#ifdef UNIQUE73
+#ifdef CYCLE74
+    NEXT[511]=0x74;
+#elif defined(UNIQUE73)
     NEXT[511]=0x73;
 #else
     NEXT[511]=0x72;
@@ -79,7 +86,11 @@ static int scan72(Log72 *h,int load)
         } else if (pos>=h->sectors) return 0;
         if (!(pos%STEPS72)) {
             Entry72 e=h->items[pos/STEPS72];
+#ifdef CYCLE74
+            if (e.job>1 || e.signal>3 || !forward74(jobs[e.job].seq,e.seq)) return 0;
+#else
             if (e.job>1 || e.seq>9 || e.signal>3) return 0;
+#endif
             struct state *j=&jobs[e.job];
 #ifdef UNIQUE73
             // A repeated or older ID can never own a sector in this format.

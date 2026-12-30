@@ -833,3 +833,15 @@ build/unique73.img: build/fresh72.img build/unique73.bin x64/boot.asm
 .PHONY: unique73
 unique73: build/unique73.img build/triage.so
 	python3 -u x64/unique73_test.py
+
+# Explicit per-job cycle/run identifiers, no change to the worker table.
+build/cycle74.bin: build/unique73.bin x64/cycle74.h x64/history71.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -DFRESH72 -DUNIQUE73 -DCYCLE74 -c x64/note66.c -o build/cycle74.o
+	$(LD) -T x64/history71.ld -o build/cycle74.elf build/cycle74.o
+	objcopy -O binary -j .text build/cycle74.elf $@
+build/cycle74.img: build/unique73.img build/cycle74.bin x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -DUNIQUE73=1 -DCYCLE74=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: cycle74
+cycle74: build/cycle74.img build/triage.so
+	python3 -u x64/cycle74_test.py
