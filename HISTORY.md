@@ -95,3 +95,4 @@
 - Seed 91: restore a shift and test for repeated acceptance
 - Seed 92: keep one reservation outside the restored set
 - Seed 93: stop before the next action
+- Seed 94: pause and withdraw the learned order without replay

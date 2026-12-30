@@ -10,6 +10,9 @@
 %define ENTER77 0x100224
 %define MODEL77 0x100228
 %define CHOICE77 0x10022c
+%ifdef PAUSE94
+%define PAUSED94 0x10035d
+%endif
 %define TABLE77 0x100400
 %define PENDING77 0x100800
 %ifdef ADVICE89
@@ -399,11 +402,15 @@ screen77:
 %else
     mov esi,key77
 %endif
+%ifdef PAUSE94
+    call legends94
+%else
     mov edi,0xb8000+1600
     call paint77
     mov esi,controls77
     mov edi,0xb8000+1920
     call paint77
+%endif
 %ifdef PREVIEW90
 .legends90:
 %endif

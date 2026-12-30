@@ -1231,3 +1231,23 @@ ready93: ready92 build/brake93.img
 brake93: ready93
 	python3 -B x64/brake93_test.py > build/brake93.jsonl
 	python3 -I workflows/window/audit93.py build/brake93.jsonl
+
+# Pause is volatile. The manual boundary is recorded by the next ordinary intent.
+build/work94.img: build/brake93.img build/work93.bin x64/boot.asm x64/pause94.inc x64/constrain77.inc x64/arrival80.inc x64/return86.inc x64/recover82.inc
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DBRAKE93=1 -DPAUSE94=1 -DCRITICAL88=1 -DJOURNAL88='"build/work93.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK94 = workflows/window/pack94.py workflows/window/layout85.py build/work94.img build/brake93.img
+build/slots94.dat: $(PACK94)
+	python3 -I workflows/window/pack94.py table
+build/menu94.bin: build/slots94.dat x64/menu85.asm x64/check85.inc
+	nasm -DSELECT94=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first94.bin: build/menu94.bin x64/first85.asm x64/check85.inc $(PACK94)
+	crc=$$(python3 -I workflows/window/pack94.py menu-crc) && nasm -DSELECT94=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/pause94.img: build/first94.bin build/menu94.bin $(PACK94)
+	python3 -I workflows/window/pack94.py image
+.PHONY: ready94
+ready94: ready93 build/pause94.img
+.PHONY: pause94
+pause94: ready94
+	python3 -B workflows/window/remainder94.py
+	python3 -B x64/pause94_test.py > build/pause94.jsonl
+	python3 -I workflows/window/audit94.py build/pause94.jsonl

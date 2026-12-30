@@ -14,6 +14,10 @@ keyboard86:
 %ifdef BRAKE93
     cmp al,0x43
     je return86
+%ifdef PAUSE94
+    cmp byte [PAUSED94],1
+    je pausedKey94
+%endif
     ; Let digits through for multi-key text. No digit grants work.
     cmp al,2
     jb .control

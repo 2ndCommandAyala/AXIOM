@@ -116,6 +116,11 @@ confirm82:
     call 0x12000
     test eax,eax
     jz fail82
+%ifdef PAUSE94
+    ; Never take Space buffered during a slow rescan as the next grant.
+    call 0x13800
+    mov byte [PAUSED94],0
+%endif
     dec eax
     mov [CURRENT],al
     mov byte [MODE77],5

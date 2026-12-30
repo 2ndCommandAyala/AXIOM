@@ -255,6 +255,10 @@ digit78:
     jmp grant80
 
 advance80:
+%ifdef PAUSE94
+    cmp al,25
+    je pause94
+%endif
     cmp al,57                    ; Space: at most one more grant
     je grant80
     mov esi,step80
