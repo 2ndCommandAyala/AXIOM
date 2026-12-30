@@ -53,6 +53,13 @@
 %define BCPTE (PT+((BCPAGE>>12)*8))
 %define COMP_FRAME 0x100b00
 %endif
+; Keep the pre-Seed 8 diagnostic images byte-stable. New workers must
+; prime the PIT and tear down even a partially staged dispatch.
+%ifdef RULE_TASK
+%define GUARDED_DISPATCH 1
+%elifdef RECEIPT_TASK
+%define GUARDED_DISPATCH 1
+%endif
 %ifdef TIMER_TASK
 %include "x64/timer.inc"
 %ifdef SPLIT_TASK
@@ -193,6 +200,15 @@ launch_user:
     call install_expression
 %endif
 %endif
+%ifdef RECEIPT_TASK
+    cmp byte [CURRENT],0
+    jne .no_frame
+    mov esi,receipt_frame
+    mov edi,USTACK+16
+    mov ecx,61
+    rep movsb
+.no_frame:
+%endif
     ; U/S at every ancestor; only the two selected leaves allow user mode.
     or dword [PML4],4
     or dword [0x2000],4
@@ -303,7 +319,7 @@ record_frame:
     mov es,ax
     mov ss,ax
     mov esp,STACK_TOP-128     ; retain the original return frame for inspection
-%ifdef RULE_TASK
+%ifdef GUARDED_DISPATCH
     call revoke_user
 %else
     discard_pages
@@ -351,6 +367,18 @@ record_frame:
     jc rejected
     jmp .check
 .receiver:
+%endif
+%ifdef RECEIPT_TASK
+    cmp byte [CURRENT],0
+    jne .successor
+    mov rax,[EVENT+56]
+    test rax,rax
+    jz rejected
+    cmp rax,[receipt_want]
+    jne rejected
+    mov edi,receipt_ok
+    jmp task_log
+.successor:
 %endif
     mov eax,[INPUT]
     add eax,eax
@@ -456,7 +484,7 @@ task_log:
     call puts64
     mov esp,STACK_TOP
     jmp park
-%ifdef RULE_TASK
+%ifdef GUARDED_DISPATCH
 revoke_user:
 %ifdef MODULE_TASK
     movzx edx,byte [CURRENT]
@@ -485,7 +513,7 @@ revoke_user:
 %endif
 %endif
 fail_task:
-%ifdef RULE_TASK
+%ifdef GUARDED_DISPATCH
     ; Even a failed timer preflight after staging must leave no user
     ; access, pending offer or residual code/stack. Never resume it.
     cli
@@ -493,9 +521,11 @@ fail_task:
     mov esp,STACK_TOP
     call timer_stop
     call revoke_user
+%ifdef RULE_TASK
 %ifndef DUAL_TASK
     mov qword [ACTIVE],0
     mov qword [STAGED],0
+%endif
 %endif
 %endif
     mov rdi,invalid_text

@@ -20,7 +20,7 @@ scenarios={
     'DIRTY_STACK':(timeout,invalid),
 }
 
-def check_pair(kind,lines,field,mem):
+def check_pair(kind,lines,field,mem,expected_pair=None):
     assert lines[-1]=='KERNEL READY64' and len(lines)==7,lines
     assert field('RSP')==0x20000 and field('CR0')&8
     assert mem(0x100000,8)==pack('<Q',0x4158494f4d363421)
@@ -31,7 +31,7 @@ def check_pair(kind,lines,field,mem):
     assert [i for i in range(41) if gates[16*i+5]&0x60]==[32]
     assert gates[33*16:40*16]==bytes(7*16)
     assert gates[40*16+5]==0x8e
-    for i,(outcome,vector,error,result) in enumerate(scenarios[kind]):
+    for i,(outcome,vector,error,result) in enumerate(scenarios[kind] if expected_pair is None else expected_pair):
         assert lines[4+i]==f'USER {outcome} VECTOR={vector:016X} ERROR={error:016X}',lines
         frame=unpack('<16Q',mem(0x100300+i*128,128))
         v,err,ip,cs,flags,sp,ss,value,code,stack,cr2,saved,used,used_stack,r15,low=frame

@@ -42,7 +42,7 @@ timer_arm:
     ; dispatch with interrupts disabled, clearing old in-service/IRR bits.
     mov al,0x30
     out 0x43,al
-%ifdef RULE_TASK
+%ifdef GUARDED_DISPATCH
     ; Complete the mode change with a fresh maximum count before PIC
     ; reset; do not rely on mode selection alone retiring an old tick.
     xor eax,eax
@@ -207,8 +207,39 @@ section .workers start=0xc800 vstart=0xc000 ; origin 7c00 + disk offset 4c00
     db 'AXC1'
     dd 1, end_a-worker_a, 0
 %endif
+%ifdef RECEIPT_TASK
+    ; Only the fixed 61-byte frame is staged for the task. The answer
+    ; vector stays on supervisor pages. Default trace: delay2.
+    db 'AXRT27:x'
+receipt_frame:
+    db 4, 0,0,1,'F', 1,0,2,'P', 2,0,2,'U', 3,0,2,'G'
+    times 61-($-receipt_frame) db 0
+receipt_want dq 0x13225
+receipt_ok db 'USER MATCH VECTOR=',0
+%endif
 worker_a:
-%ifdef MAIL_TASK
+%ifdef RECEIPT_TASK
+    mov r15,CANARY
+    mov [USTACK],r15
+    mov edi,USTACK+16
+%ifdef TEST_SPIN
+.spin:
+    jmp .spin
+%elifdef TEST_FAULT
+    ud2
+%elifdef TEST_PRIVATE
+    mov rax,[receipt_want]
+    int 32
+%endif
+    call .entry                 ; SysV: RSP is 16-byte aligned before call
+%ifdef TEST_WRONG
+    xor eax,0x10               ; change the penultimate action only
+%endif
+    int 32
+    ud2
+.entry:
+    incbin 'build/receipts.bin'
+%elifdef MAIL_TASK
 %ifdef RULE_TASK
     %include "x64/eval.inc"
 %else
@@ -246,6 +277,9 @@ worker_a:
 %endif
 %endif
 end_a:
+%ifdef RECEIPT_TASK
+    times -(((end_a-worker_a) > 4096) & 1) db 0
+%endif
 
 %ifdef BUNDLE_TASK
 times 4096-($-$$) db 0

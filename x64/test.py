@@ -29,9 +29,10 @@ split = branch or sys.argv[1:] == ['--split']
 dual = split or sys.argv[1:] == ['--dual']
 rule = dual or review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
-timer = mail or sys.argv[1:] == ['--timer']
+receipts = sys.argv[1:] == ['--receipts']
+timer = receipts or mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/receipts.img' if receipts else 'build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 if retry:
@@ -49,6 +50,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if receipts: options.append('-DRECEIPT_TASK=1')
     if retry: options.append('-DRETRY_TASK=1')
     if module: options.append('-DMODULE_TASK=1')
     if order: options.append('-DORDER_TASK=1')
@@ -127,7 +129,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 27 / BIOS' if receipts else 'AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -255,6 +257,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         elif mail:
                             from mail_test import check_mail
                             check_mail(inject,lines,field,mem)
+                        elif receipts:
+                            from receipt_test import check_receipt
+                            check_receipt(probe,inject,lines,field,mem)
                         elif timer:
                             from budget_test import check_pair
                             check_pair(inject,lines,field,mem)
@@ -324,6 +329,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if receipts:
+    from receipt_test import run
+    run(session,original)
+    print(len(passed),'receipt boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if retry:
     from retry_test import run
     run(session,retry_shapes,original)

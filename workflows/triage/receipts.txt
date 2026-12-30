@@ -1,0 +1,20 @@
+# Case | events (tick, job A/B, generation, operation) | expected actions
+# P normal exit awaiting proof; F failed exit; G good proof; B bad proof;
+# U unavailable; T recheck. Each batch starts empty. See RECEIPTS.md.
+# Q quiet, R ignore, H hold, O open, E escalate, C recover, X expire.
+delay0 | 0A1F 1A2P 1A2G | OHC
+delay1 | 0A1F 1A2P 2A2G | OHC
+delay2 | 0A1F 1A2P 2A2U 3A2G | OHHC
+delay3 | 0A1F 1A2P 2A2U 3A2T 4A2G | OHHHC
+late | 0A1F 1A2P 5A2G 5A2G 6A3P 7A3G | OHXRHC
+silent | 0A1F 1A2P 2A2U 4A2T 5A2T 6A2G | OHHHXR
+stale | 0A1F 1A2P 2A3F 3A2G 4A4F 5A5P 6A5G | OHQREHC
+jobs | 0A1F 0B1F 1A2P 2B2G 3B2P 4A2G 5B2G | OOHRHCC
+future | 0A2G 1A1F 1A2P 2A3G 2A2G | ROHRC
+pending | 0A1F 1A2P 2A3P 2A2G 2A3B 3A3G 3A4F | OHHRQRE
+repeat | 0A1P 0A1P 1A1B 2A1B 2A1G 3A2P 3A2G 3A2G | HRORRHCR
+third | 0A1F 1A2P 2A2U 3A2B 4A3P 5A3U 6A3B 6A4F 6A5P 6A5G | OHHQHHEQHC
+timeout | 0A1P 4A1T 5A2P 9A2U 10A3P 14A3B 15A4G 16A4F | HXHXHXRO
+same-tick | 0A1P 0A1G 0A2F 0A3P 0A3G 0A4F 0A3G | HQOHCOR
+edge | 250A253F 252A255P 255A255G 255A1F | OHCR
+interleave | 0A1F 0B1P 1B1G 1A2P 2B2F 3A2U 4A2G 4B3P 5A3F 5B3B 5A4P 6B4F 6A4G 6B5P 7B5G | OHQHOHCHOQHECHC
