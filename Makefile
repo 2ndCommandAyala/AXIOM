@@ -1134,3 +1134,34 @@ advice89: ready89
 	python3 -B x64/propose89_test.py > build/authority89.jsonl
 	python3 -B x64/advice89_test.py evidence/rehearsal/inputs88.json > build/advice89.jsonl
 	python3 -I workflows/window/audit89.py build/authority89.jsonl build/advice89.jsonl
+
+# Optional local previews after reopening an unaccepted shift.
+PACK90 = workflows/window/pack90.py workflows/window/layout85.py
+build/fit90.dat: $(PACK90) workflows/window/pilot90.py
+	mkdir -p build
+	python3 -I workflows/window/pack90.py fit
+build/journal90.bin: $(SET83_FILES) build/prefix88.bin
+	$(CC) $(WS63_CFLAGS) -DSET83=1 -DPREVIEW90=1 -c x64/journal82.c -o build/journal90.o
+	$(LD) -T x64/journal82.ld -o build/journal90.elf build/journal90.o build/prefix88.o
+	objcopy -O binary -j .text build/journal90.elf $@
+build/work90.img: build/advice89.img build/journal90.bin build/fit90.dat x64/predict90.inc x64/preview90.inc x64/task.inc x64/constrain77.inc x64/boot.asm
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DCRITICAL88=1 -DJOURNAL88='"build/journal90.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/slots90.dat: build/work90.img $(PACK90)
+	python3 -I workflows/window/pack90.py table
+build/menu90.bin: build/slots90.dat x64/menu85.asm x64/check85.inc
+	nasm -DPREVIEW90=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first90.bin: build/menu90.bin x64/first85.asm x64/check85.inc $(PACK90)
+	crc=$$(python3 -I workflows/window/pack90.py menu-crc) && nasm -DPREVIEW90=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/preview90.img: build/first90.bin build/menu90.bin $(PACK90)
+	python3 -I workflows/window/pack90.py image
+.PHONY: ready90
+ready90: ready89 build/preview90.img
+.PHONY: paths90 preview90
+paths90: ready90
+	python3 -B x64/preview90_test.py > build/paths90.jsonl
+	python3 -I workflows/window/score90.py build/paths90.jsonl
+	python3 -I workflows/window/recount90.py build/paths90.jsonl
+preview90: paths90
+	python3 -I workflows/window/score90.py build/paths90.jsonl evidence/rehearsal/draw90.json build/results90.json
+	python3 -I workflows/window/recount90.py build/paths90.jsonl evidence/rehearsal/draw90.json build/results90.json
+	cmp build/results90.json evidence/rehearsal/results90.json

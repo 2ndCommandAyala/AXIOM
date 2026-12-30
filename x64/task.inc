@@ -173,6 +173,12 @@ launch_user:
     jne fail_task
 %else
     rep movsb
+%ifdef PREVIEW90
+    cmp byte [CURRENT],3
+    jb .ordinary90
+    call stage90
+.ordinary90:
+%endif
 %endif
 %ifdef REVIEW_TASK
     cmp byte [CURRENT],REVIEWER
@@ -298,7 +304,11 @@ launch_user:
     mov edi,[INPUT]
 %ifdef ARRIVAL80
     cmp byte [CURRENT],2
+%ifdef PREVIEW90
+    jae .no_history
+%else
     je .no_history
+%endif
     mov rsi,[0x100350]          ; only this job's accepted history
 .no_history:
 %endif

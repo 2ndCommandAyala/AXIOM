@@ -1,0 +1,161 @@
+{
+  "populations": {
+    "drift": {
+      "delta_vs_best": 59,
+      "delta_vs_repeat": 157,
+      "policies": {
+        "demand": {
+          "advice": 0,
+          "demand": 2048,
+          "hits": 0,
+          "preview": 0,
+          "refused": 0,
+          "total": 2048,
+          "wrong": 0
+        },
+        "learned": {
+          "advice": 2048,
+          "demand": 897,
+          "hits": 1151,
+          "preview": 2048,
+          "refused": 0,
+          "total": 4993,
+          "wrong": 0
+        },
+        "opposite": {
+          "advice": 2048,
+          "demand": 994,
+          "hits": 1054,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5090,
+          "wrong": 0
+        },
+        "repeat": {
+          "advice": 2048,
+          "demand": 1054,
+          "hits": 994,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5150,
+          "wrong": 0
+        },
+        "transition": {
+          "advice": 2048,
+          "demand": 956,
+          "hits": 1092,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5052,
+          "wrong": 0
+        }
+      },
+      "sample_sha256": "fb580cf0098f82e63b2b3a9517a522a70e500c88cda3b0e5acda39e557172fea"
+    },
+    "independent": {
+      "delta_vs_best": -10,
+      "delta_vs_repeat": -6,
+      "policies": {
+        "demand": {
+          "advice": 0,
+          "demand": 2048,
+          "hits": 0,
+          "preview": 0,
+          "refused": 0,
+          "total": 2048,
+          "wrong": 0
+        },
+        "learned": {
+          "advice": 2048,
+          "demand": 1032,
+          "hits": 1016,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5128,
+          "wrong": 0
+        },
+        "opposite": {
+          "advice": 2048,
+          "demand": 1022,
+          "hits": 1026,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5118,
+          "wrong": 0
+        },
+        "repeat": {
+          "advice": 2048,
+          "demand": 1026,
+          "hits": 1022,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5122,
+          "wrong": 0
+        },
+        "transition": {
+          "advice": 2048,
+          "demand": 1034,
+          "hits": 1014,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5130,
+          "wrong": 0
+        }
+      },
+      "sample_sha256": "e24f5e7e5256f210a44951d74bec165a63f62e320a7c614fff943527081c9cea"
+    },
+    "persistent": {
+      "delta_vs_best": 44,
+      "delta_vs_repeat": 447,
+      "policies": {
+        "demand": {
+          "advice": 0,
+          "demand": 2048,
+          "hits": 0,
+          "preview": 0,
+          "refused": 0,
+          "total": 2048,
+          "wrong": 0
+        },
+        "learned": {
+          "advice": 2048,
+          "demand": 592,
+          "hits": 1456,
+          "preview": 2048,
+          "refused": 0,
+          "total": 4688,
+          "wrong": 0
+        },
+        "opposite": {
+          "advice": 2048,
+          "demand": 1009,
+          "hits": 1039,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5105,
+          "wrong": 0
+        },
+        "repeat": {
+          "advice": 2048,
+          "demand": 1039,
+          "hits": 1009,
+          "preview": 2048,
+          "refused": 0,
+          "total": 5135,
+          "wrong": 0
+        },
+        "transition": {
+          "advice": 2048,
+          "demand": 636,
+          "hits": 1412,
+          "preview": 2048,
+          "refused": 0,
+          "total": 4732,
+          "wrong": 0
+        }
+      },
+      "sample_sha256": "809bbeb9aae3cd4b750f504f8fd11b7463cb2ac92e6c9e07dd9bc31679ea77db"
+    }
+  },
+  "qualifies_for_more_testing": false
+}

@@ -33,6 +33,10 @@ start77:
 ; Source pages copied by launch_user, not execution addresses.
 select77:
     movzx eax,byte [CURRENT]
+%ifdef PREVIEW90
+    cmp eax,3
+    jae select90
+%endif
     cmp al,2
     je .model
 %ifdef WORK78
@@ -73,6 +77,9 @@ pick89:
 learned89: incbin 'build/learned89.bin'
 rule89:    incbin 'build/rule89.bin'
 end89:
+%ifdef PREVIEW90
+%include "x64/predict90.inc"
+%endif
 %else
     mov esi,model77
     mov ecx,end77-model77
@@ -190,6 +197,10 @@ capture77:
 
 ; Called only after the task pages and their user permissions are gone.
 finish77:
+%ifdef PREVIEW90
+    cmp byte [CURRENT],3
+    jae finish90
+%endif
     cmp byte [CURRENT],2
     je .proposal
 %ifdef WORK78
@@ -365,6 +376,15 @@ screen77:
 %endif
 %ifdef RETURN86
     mov esi,keys86
+%ifdef PREVIEW90
+    cmp byte [0x10023c],3
+    jne .usual90
+    cmp byte [MODE77],6
+    jne .usual90
+    call display90
+    jmp .legends90
+.usual90:
+%endif
 %else
     mov esi,key77
 %endif
@@ -373,6 +393,9 @@ screen77:
     mov esi,controls77
     mov edi,0xb8000+1920
     call paint77
+%ifdef PREVIEW90
+.legends90:
+%endif
 %ifdef JOURNAL82
     ; Arm a prompt before making its first character observable. Input
     ; left from the request or other fields can cancel but not confirm.
@@ -380,6 +403,26 @@ screen77:
     je drain82
     cmp byte [MODE77],7
     jae drain82
+%ifdef PREVIEW90
+    cmp byte [0x10023c],3
+    jne .publish82
+    cmp byte [MODE77],6
+    jne .publish82
+    cmp byte [PH90],3
+    je .flush90
+    cmp byte [PH90],4
+    jne .publish82
+.flush90:
+    in al,0x64
+    test al,1
+    jz .publish82
+    in al,0x60
+    cmp al,0x44
+    je stop77
+    test al,0x80
+    jnz .flush90
+    jmp cancel90
+%endif
 .publish82:
 %endif
 %ifdef REPAIR84
@@ -425,6 +468,14 @@ screen77:
 %endif
 %ifdef WORK78
 %ifdef JOURNAL82
+%ifdef PREVIEW90
+    cmp byte [MODE77],6
+    jne .other90
+    cmp byte [0x10023c],3
+    je key90
+    jmp .wait
+.other90:
+%endif
     cmp byte [MODE77],6
     je .wait
     cmp byte [MODE77],7
@@ -580,6 +631,12 @@ rollback77:
     mov esi,back77
     jmp notice77
 stop77:
+%ifdef PREVIEW90
+    cmp byte [0x10023c],3
+    jne .normal90
+    call reset90
+.normal90:
+%endif
     mov edi,TABLE77
     xor eax,eax
     mov ecx,256
@@ -638,7 +695,9 @@ pending79 db 'Proposal',0
 %endif
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef ADVICE89
+%ifdef PREVIEW90
+title77 db 'AXIOM   /   DISPATCH ONLY                                SEED 90',0
+%elifdef ADVICE89
 title77 db 'AXIOM   /   DISPATCH ONLY                                SEED 89',0
 %elifdef REPAIR84
 title77 db 'AXIOM   /   REVIEW RECOVERY ONLY                         SEED 84',0

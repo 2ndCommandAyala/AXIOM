@@ -50,7 +50,9 @@ failed:
 .halt:
     hlt
     jmp .halt
-%ifdef ADVICE89
+%ifdef PREVIEW90
+msg db 'AXIOM 90: BOOT REFUSED',0
+%elifdef ADVICE89
 msg db 'AXIOM 89: BOOT REFUSED',0
 %elifdef CRITICAL88
 msg db 'AXIOM 88: BOOT REFUSED',0

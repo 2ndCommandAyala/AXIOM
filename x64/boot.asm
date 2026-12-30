@@ -1312,6 +1312,9 @@ section .incident start=0xa000 vstart=0x10000
 %include "x64/arrival80.inc"
 %ifdef JOURNAL82
 %include "x64/recover82.inc"
+%ifdef PREVIEW90
+%include "x64/preview90.inc"
+%endif
 times 0x2400-($-$$) db 0
 %ifdef CRITICAL88
 incbin JOURNAL88

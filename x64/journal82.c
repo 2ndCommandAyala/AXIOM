@@ -271,6 +271,12 @@ unsigned journal82(unsigned op,unsigned cut)
     if(progress83(0)!=0) return 0;
 #endif
     if(!scan(0)) return 0;
+#ifdef PREVIEW90
+    /* Inspection never encodes, appends or changes the cached record. */
+    if(op==7)
+        return X[0]==2 && X[FRONT]==X[N] && B->used==2u*X[N] &&
+               equal(X,LIVE,WIDTH);
+#endif
     if(op==3 || op==4) {
         if(!B->used || B->used%2 || X[0]!=1 || !equal(X,LIVE,WIDTH)) return 0;
         if(op==4 && !B->manual) B->manual=X[UNITS]+1;
