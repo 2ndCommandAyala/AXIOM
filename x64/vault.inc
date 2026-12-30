@@ -7,6 +7,22 @@
 %define GATE46   0x117a71
 %define REASON46 0x117a72
 %define WORK46   0x117a78
+%ifdef LEDGER_LAB
+%define STORE49  0x119000
+%define PC49     STORE49
+%define RC49     (STORE49+1)
+%define LOOSE49  (STORE49+2)
+%define LOG49    (STORE49+16)
+%define ACT49    (STORE49+48)
+%define FSM49    (STORE49+80)
+%define SNAP49   (STORE49+128)
+%define IDX49    (STORE49+232)
+%define QGAP49   (STORE49+236)
+%define CUT49    (STORE49+237)
+%define MIN49    (STORE49+238)
+%define NEW49    (STORE49+1024)
+%define INV49    (STORE49+1536)
+%endif
 %endif
 %else
 %define PAY 0xd000
@@ -205,6 +221,31 @@ put_sector:
     cmp r14d,NEW
     jne .bad
 .issue:
+%endif
+%ifdef LEDGER_LAB
+    jmp .issue49
+; Separate, narrow entry. Ordinary queue writes cannot address this area.
+.ledger:
+    call media_check
+    jc .bad
+    movzx eax,byte [SECOND46]
+    movzx eax,byte [PC49+rax]
+    cmp eax,16
+    jae .bad
+    cmp eax,[IDX49]
+    jne .bad
+    lea eax,[rax*2+33]
+    mov edx,NEW49
+    test r13b,1
+    jnz .bound49
+    inc eax
+    mov edx,INV49
+.bound49:
+    cmp eax,r13d
+    jne .bad
+    cmp edx,r14d
+    jne .bad
+.issue49:
 %endif
     mov r8d,r13d
     mov r9b,0x30

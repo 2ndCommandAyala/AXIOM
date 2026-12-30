@@ -1,6 +1,8 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
-%ifdef FLOW_LAB
+%ifdef LEDGER_LAB
+title43 db 'AXIOM  /  SAVED BACKUP CHECKS + LOCAL PROPOSALS              SEED 49',0
+%elifdef FLOW_LAB
 title43 db 'AXIOM  /  BACKUP CHECKS + LOCAL NOTICE REVIEW                SEED 48',0
 %elifdef CLOCK_LAB
 title43 db 'AXIOM  /  DEADLINE CHECK                                     SEED 47',0

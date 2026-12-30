@@ -51,6 +51,9 @@ begin48:
     add eax,eax                  ; two records -> four outcomes
     mov [N48],al
     mov byte [FLOW48],1
+%ifdef LEDGER_LAB
+    jmp open49
+%endif
     mov edi,AT(6)
     mov esi,prompt48
     mov ah,0x0b
@@ -73,6 +76,16 @@ begin48:
 key48:
     cmp al,1
     je cancel48
+%ifdef LEDGER_LAB
+    cmp byte [FLOW48],5
+    je resume49
+    cmp byte [FLOW48],1
+    jne listen43
+    cmp al,0x1f                 ; S saves only
+    je save49
+    cmp al,0x2f
+    je invalid48
+%endif
     cmp byte [FLOW48],1
     jne listen43
     cmp al,0x2f                  ; V verifies; never G or Enter
@@ -95,6 +108,10 @@ key48:
 .back:
     test edi,edi
     jz listen43
+%ifdef LEDGER_LAB
+    cmp dil,[MIN49]
+    jbe listen43
+%endif
     dec byte [LEN48]
     mov byte [RAW48+rdi-1],0
 echo48:
@@ -113,6 +130,12 @@ echo48:
 .same:
     loop .next
 .cursor:
+%ifdef LEDGER_LAB
+    cmp byte [FLOW48],1
+    je .typing
+    ret
+.typing:
+%endif
     mov ax,0x0b5f
     stosw
     mov ax,0x0720
@@ -146,6 +169,10 @@ verify48:
     add eax,edx
     mov word [AT(9)+24+rax*2],0x0720
     mov byte [FLOW48],2
+%ifdef LEDGER_LAB
+    call same49
+    call checkraw49
+%endif
     call blank46
     mov edi,AT(6)
     mov ax,0x0720
@@ -155,6 +182,12 @@ verify48:
     mov esi,wait48
     mov ah,0x0e
     call text43
+%ifdef LEDGER_LAB
+    call arrange49
+    mov dword [INPUT],5
+    jmp obs_finish.next
+arrange49:
+%endif
     ; r8d is the round. Read order from each confirmed result; never
     ; infer job identity from its place in the incoming schedule.
     xor r8d,r8d
@@ -185,6 +218,9 @@ verify48:
     cmp al,[N48]
     jb .round
     jne fail48
+%ifdef LEDGER_LAB
+    ret
+%endif
     mov dword [INPUT],5
     jmp obs_finish.next          ; phase 6, proposer
 
@@ -363,6 +399,10 @@ finish48:
     mov edi,FINAL48
     rep movsb
     call obs_clear
+%ifdef LEDGER_LAB
+    call commit49
+paint49:
+%endif
     mov byte [FLOW48],3
     mov edi,AT(11)
     mov esi,order48
@@ -436,10 +476,18 @@ help48 db 'Backspace edits. V checks. Esc cancels. Nothing will be sent.',0
 error48 db 'Invalid outcomes. No result. Esc returns to the queue.',0
 wait48 db 'Checking both workers...',0
 failed48 db 'STOPPED   /   Outcome review failed. No proposals released.',0
+%ifdef LEDGER_LAB
+accepted48 db 'RECORDED   /   Checked history. Viewing never adds a proposal.',0
+%else
 accepted48 db 'AGREED   /   Workers and local rule agree. Simulation only.',0
+%endif
 order48 db 'Job order:',0
 answers48 db 'Decisions:',0
 total48 db 'Proposed notices: ',0
 keytext48 db 'O open    E escalate    R recover    H hold    - quiet',0
+%ifdef LEDGER_LAB
+return48 db 'Local history only. Nothing sent. Esc returns to the queue.',0
+%else
 return48 db 'No messages sent. No outcomes saved. Esc returns to the queue.',0
+%endif
 letters48 db '-?HOER'

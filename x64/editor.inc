@@ -18,6 +18,11 @@ key45:
 %endif
     cmp byte [DONE44],MAX45
     jae listen43
+%ifdef LEDGER_LAB
+    movzx edx,byte [PC49]
+    cmp edx,[DONE44]
+    jne listen43
+%endif
     cmp al,0x31                  ; N
     jne listen43
     call clear43
@@ -146,6 +151,9 @@ outcome45:
     jmp listen43
 
 report44:
+%ifdef LEDGER_LAB
+    call hint49
+%endif
     mov edi,AT(9)
     mov esi,empty45
     cmp dword [DONE44],0

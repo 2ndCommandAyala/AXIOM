@@ -256,6 +256,10 @@ write45:
 %ifdef TWIN_LAB
     call recheck46
     jc stale46
+%ifdef LEDGER_LAB
+    call same49
+    call queuegate49
+%endif
     mov rax,[DONE44]
 %else
     push qword [DONE44]

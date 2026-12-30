@@ -1,6 +1,9 @@
 ; Separate drive on the same emulated ATA bus. A receipt is a duplicate
 ; canonical record, not a command. Never dispatch or heal on cold start.
 start46:
+%ifdef LEDGER_LAB
+    jmp start49
+%endif
     call scan45
     call compare46
     jc prompt46
@@ -74,6 +77,10 @@ store46:
     ret
 
 prompt46:
+%ifdef LEDGER_LAB
+    cmp byte [GATE46],3
+    jae prompt49
+%endif
     mov esp,STACK_TOP
     mov byte [GATE46],1
     call clear43
@@ -103,6 +110,10 @@ prompt46:
     jmp listen43
 
 recovery_key46:
+%ifdef LEDGER_LAB
+    cmp byte [GATE46],3
+    jae repair49
+%endif
     cmp byte [GATE46],2
     je .confirm
     cmp al,0x2e                 ; C
@@ -118,6 +129,9 @@ recovery_key46:
     jne prompt46
     call recheck46
     jnc difference46
+%ifdef LEDGER_LAB
+    call same49
+%endif
     ; Reconstruct only the last primary record, using the cached validated
     ; prefix. The work drive cannot be a repair target.
     call last45
@@ -172,6 +186,10 @@ stop46:
     mov ah,0x0e
     call text43
     movzx eax,byte [REASON46]
+%ifdef LEDGER_LAB
+    cmp eax,9
+    je stopped49
+%endif
     cmp eax,8
     jbe .known
     xor eax,eax
@@ -211,9 +229,18 @@ ahead46 db 'Record beyond work history. Check for an old work disk.',0
 %ifdef CLOCK_LAB
 %include "x64/clock.inc"
 %endif
+%ifdef LEDGER_LAB
+lab_serial db 'AXIOM49-WORK-0000001'
+serial46 db 'AXIOM49-COPY-0000001'
+lab_marker db 'AXIOM49 WORK DISPOSABLE QEMU ONLY'
+times 512-($-lab_marker) db 0
+marker46 db 'AXIOM49 COPY DISPOSABLE QEMU ONLY'
+times 512-($-marker46) db 0
+%else
 lab_serial db 'AXIOM46-WORK-0000001'
 serial46 db 'AXIOM46-COPY-0000001'
 lab_marker db 'AXIOM46 WORK DISPOSABLE QEMU ONLY'
 times 512-($-lab_marker) db 0
 marker46 db 'AXIOM46 COPY DISPOSABLE QEMU ONLY'
 times 512-($-marker46) db 0
+%endif

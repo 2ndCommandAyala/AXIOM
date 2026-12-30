@@ -62,9 +62,15 @@ start:
     mov ax,0x1200
     mov es,ax
     xor bx,bx
+%ifdef LEDGER_LAB
+    mov ax,0x0210               ; include the recovery page at 0x13000
+    mov cx,0x0101
+    mov dx,0x0100
+%else
     mov ax,0x0208
     mov cx,0x0101
     mov dx,0x0100
+%endif
     int 0x13
     jc disk_stop
 %endif
@@ -563,6 +569,10 @@ protected:
 %ifdef FLOW_LAB
     mov dword [PT+18*8],0x12001
     page 0x118000,3
+%ifdef LEDGER_LAB
+    mov dword [PT+19*8],0x13001
+    page 0x119000,3
+%endif
 %endif
 %endif
     page 0x117000,3
@@ -1026,6 +1036,11 @@ times 0x2400-($-$$) db 0
 section .flow start=0xe800 vstart=0x12000
 %include "x64/flow.inc"
 times 4096-($-$$) db 0
+%ifdef LEDGER_LAB
+%include "x64/ledger.inc"
+%include "x64/ledger_ui.inc"
+times 8192-($-$$) db 0
+%endif
 times 1474560-0x6c00-($-$$) db 0
 %else
 times 1474560-0x4800-($-$$) db 0
