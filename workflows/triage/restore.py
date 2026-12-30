@@ -93,7 +93,12 @@ def compare(source,disk):
 def stage(source,disk,destination):
     # Use the exact snapshot bytes examined, not a later reopen. A partial
     # staging attempt is never a release: discard it and use a new directory.
-    review,db,media = load_pair(source,disk)
+    _,db,media = load_pair(source,disk)
+    return stage_bytes(db,media,destination)
+
+
+def stage_bytes(db,media,destination):
+    inspect_pair(db,media)
     paused = media[:2560]+bytes(1024)+media[3584:]
     dest = Path(destination)
     dest.mkdir(mode=0o700)

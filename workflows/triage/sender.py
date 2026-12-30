@@ -124,11 +124,12 @@ def parse(reply, count):
     return label,values
 
 
-def advance(path, exchange, checkpoint=lambda phase:None):
+def advance(path, exchange, checkpoint=lambda phase:None, progress=None):
     # Keep a single writer across both bounded, dedicated sessions. A dead
     # process releases the OS lock. A live stalled bridge needs a supervisor.
     with transaction(path) as db:
         stream,rows = snapshot(db)
+        known = progress.preflight(stream,rows) if progress is not None else None
         pending = next((row for row in rows if row[2] is None),None)
         if pending is None:
             return None
@@ -136,10 +137,18 @@ def advance(path, exchange, checkpoint=lambda phase:None):
         request = frame(stream,base,data)
         n = len(data)//3
         checkpoint('before-send')
-        _,first = parse(exchange(request),n)
+        query = request
+        if progress is not None:
+            header = b'AX37'+request[4:-2]
+            query = header+bytes([sum(header)%256,10])
+        label,first = parse(exchange(query if known is not None else request),n)
+        if known is not None:
+            require(label==b'RECEIPT' and first==known)
         checkpoint('after-reply')
-        label,again = parse(exchange(request),n)
+        label,again = parse(exchange(query),n)
         require(label==b'RECEIPT' and first==again)
+        if progress is not None:
+            progress.confirm(stream,rows,first,checkpoint)
         changed = db.execute('UPDATE batch SET actions=?,digest=? WHERE base=? AND actions IS NULL',
                              (first,digest(stream,base,data,first),base))
         require(changed.rowcount==1)
@@ -152,7 +161,7 @@ def advance(path, exchange, checkpoint=lambda phase:None):
 
 
 def bridge(request):
-    # Hex framing is confined to the test relay. Only the binary AX31
+    # Hex framing is confined to the test relay. Only a binary AX31 or AX37
     # request crosses COM1; no keyboard commands, labels or path names.
     print('TX',request.hex(),flush=True)
     answer = sys.stdin.buffer.readline(220)
@@ -160,9 +169,9 @@ def bridge(request):
     return answer[:-1]
 
 
-def main(path, checkpoint=lambda phase:None):
+def main(path, checkpoint=lambda phase:None, progress=None):
     try:
-        result = advance(path,bridge,checkpoint)
+        result = advance(path,bridge,checkpoint,progress)
     except (OSError,sqlite3.Error,ValueError):
         print('HOLD',flush=True)
         return 2

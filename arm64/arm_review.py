@@ -12,7 +12,13 @@ from tempfile import TemporaryDirectory
 import time
 
 
-def run_arm(queues,disks):
+def run_arm(queues,disks,progress=None):
+    inputs=[('queues',0x42000000,queues),('disks',0x41000000,disks)]
+    elf,version='build/restore-arm.elf',b'36'
+    if progress is not None:
+        assert len(progress)==14*1024
+        inputs.append(('progress',0x42200000,progress))
+        elf,version='build/progress-arm.elf',b'37'
     assert len(queues)==14*1024 and len(disks)==14*1048576
     with TemporaryDirectory() as work:
         root=Path(work)
@@ -20,10 +26,10 @@ def run_arm(queues,disks):
         args=[os.getenv('QEMU_ARM','qemu-system-aarch64'),'-machine','virt,accel=tcg',
               '-cpu','cortex-a53','-m','128M','-smp','1','-nodefaults','-display','none',
               '-serial','stdio','-nic','none','-no-reboot','-monitor','none',
-              '-qmp',f'unix:{qmp},server=on,wait=off','-kernel','build/restore-arm.elf']
+              '-qmp',f'unix:{qmp},server=on,wait=off','-kernel',elf]
         if 'QEMU_DATA' in os.environ:
             args.extend(['-L',os.environ['QEMU_DATA']])
-        for name,addr,blob in [('queues',0x42000000,queues),('disks',0x41000000,disks)]:
+        for name,addr,blob in inputs:
             (root/name).write_bytes(blob)
             args.extend(['-device',f'loader,file={root/name},addr={addr},force-raw=on'])
         with subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
@@ -31,7 +37,7 @@ def run_arm(queues,disks):
             try:
                 data=b''
                 limit=time.monotonic()+45
-                while not data.endswith(b'END36\n'):
+                while not data.endswith(b'END'+version+b'\n'):
                     if not select.select([p.stdout],[],[],max(0,limit-time.monotonic()))[0]:
                         raise TimeoutError(('ARM guest',data[:240]))
                     block=os.read(p.stdout.fileno(),512)
@@ -39,7 +45,7 @@ def run_arm(queues,disks):
                         raise RuntimeError(p.stderr.read(400))
                     data+=block
                     assert len(data)<512
-                assert re.fullmatch(rb'AXIOM36 ARM64\n([0-7]{14}\n){14}END36\n',data),data
+                assert re.fullmatch(b'AXIOM'+version+rb' ARM64\n([0-7]{14}\n){14}END'+version+b'\n',data),data
                 result=bytes(c-48 for row in data.splitlines()[1:-1] for c in row)
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(10)
@@ -57,7 +63,7 @@ def run_arm(queues,disks):
                         call('stop')
                         regs=call('human-monitor-command',**{'command-line':'info registers'})
                         assert 'EL1h' in regs and re.search(r'PC=0*4008[0-9a-fA-F]{4}',regs),regs[:890]
-                        for pos,blob in [(0x42100000,result),(0x41000000,disks),(0x42000000,queues)]:
+                        for pos,blob in [(0x42100000,result)]+[(addr,blob) for _,addr,blob in inputs]:
                             dest=root/'memory'
                             call('pmemsave',val=pos,size=len(blob),filename=str(dest))
                             assert dest.read_bytes()==blob

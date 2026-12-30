@@ -140,6 +140,9 @@ class Trial:
         assert self.media.stat().st_ino==self.inode
         return audit(self.db,self.key,self.rows,self.codes,self.ends,done)
 
+    def expected_request(self,start,end):
+        return request(self.key,start,self.rows[start:end])
+
     def boot(self,name,op,frame=None,start=0,end=0):
         old = self.media.read_bytes()
         expected = old
@@ -147,7 +150,7 @@ class Trial:
         kind = None
         count = 0
         if op in ('RUN','CUT3'):
-            assert frame==request(self.key,start,self.rows[start:end])
+            assert frame==self.expected_request(start,end)
             if start==self.committed:
                 kind = 'ACTIONS'
                 count = end

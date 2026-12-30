@@ -37,3 +37,4 @@
 - Seed 34: An operator pause survives restart
 - Seed 35: What if the sender dies too?
 - Seed 36: Restore a pair, not two plausible files
+- Seed 37: Matching is not the same as current

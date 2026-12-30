@@ -120,6 +120,10 @@ stream_prepare:
     cmp eax,[CHOICE]
     ja fail_task
     jb .retry
+%ifdef PROGRESS_LAB
+    cmp dword [OBS_FRAME],'AX31' ; an AX37 query must already be on disk
+    jne fail_task
+%endif
     rep movsb
     mov [TOTAL],edx
     ret
@@ -154,6 +158,10 @@ stream_finish:
     mov edi,receipt_tag
     jmp .ready
 .append:
+%ifdef PROGRESS_LAB
+    cmp dword [OBS_FRAME],'AX31'
+    jne fail_task
+%endif
     call vault_save
     jc fail_task
     mov edi,obs_result

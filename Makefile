@@ -378,3 +378,27 @@ build/restore-arm.elf: $(RESTORE_SRC) arm64/start.S arm64/restore.c arm64/restor
 .PHONY: restore-arm
 restore-arm: build/pause.img build/restore.so build/restore-arm.elf
 	python3 x64/test.py --restore-arm
+
+# Separately retained confirmed work and receipt-only guest requests.
+build/progress.so: $(RESTORE_SRC) workflows/triage/progress.c
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $^
+build/progress.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc x64/stream.inc x64/vault.inc x64/witness.inc x64/pause.inc build/observed.bin build/witness.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DVAULT_LAB=1 -DCOLD_LAB=1 -DSTREAM_LAB=1 -DWITNESS_LAB=1 -DPAUSE_LAB=1 -DPROGRESS_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: progress progress-check
+progress-check: build/progress.img build/progress.so build/restore.so
+	python3 x64/test.py --progress-check
+progress: build/progress.img build/progress.so build/restore.so
+	python3 x64/test.py --progress
+
+build/progress-arm.elf: $(RESTORE_SRC) workflows/triage/progress.c arm64/start.S arm64/restore.c arm64/restore.ld
+	mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/p-start-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -DPROGRESS_LAB -c arm64/restore.c -o build/p-harness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/restore.c -o build/p-restore-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/witness.c -o build/p-witness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/progress.c -o build/p-progress-arm.o
+	$(LD_ARM) --no-undefined -T arm64/restore.ld -o $@ build/p-start-arm.o build/p-harness-arm.o build/p-restore-arm.o build/p-witness-arm.o build/p-progress-arm.o
+.PHONY: progress-arm
+progress-arm: build/progress.img build/progress.so build/restore.so build/progress-arm.elf
+	python3 x64/test.py --progress-arm

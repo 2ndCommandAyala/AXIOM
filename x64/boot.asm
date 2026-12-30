@@ -399,7 +399,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef PAUSE_LAB
+%ifdef PROGRESS_LAB
+hello db 'AXIOM 37 / BIOS',13,10,0
+%elifdef PAUSE_LAB
 hello db 'AXIOM 34 / BIOS',13,10,0
 %elifdef RANK_LAB
 hello db 'AXIOM 33 / BIOS',13,10,0

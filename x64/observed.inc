@@ -39,6 +39,11 @@ obs_read:
     call .bytes
 %ifdef STREAM_LAB
     cmp dword [OBS_FRAME],'AX31'
+%ifdef PROGRESS_LAB
+    je .recognized
+    cmp dword [OBS_FRAME],'AX37'
+.recognized:
+%endif
 %elifdef RANK_LAB
     cmp dword [OBS_FRAME],'AX33'
 %else
