@@ -1,8 +1,10 @@
 # AXIOM | Agentic OS
 
-**How can a machine decide whether to accept a change to its own behavior?** AXIOM explores this question from the boot sector up. It combines x86 assembly, a small Lisp-like language and a monitor that can reject a candidate before it goes live.
+An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
+**First experiment:** [Can an untrusted model change which job runs first?](workflows/window/HYPOTHESIS.md) The model proposes a policy. The kernel must reject unsafe changes independently, even if they improve the overall score. The operator can restore the old behavior without the model. This is a test plan, not a claim of success.
+
+![Seed 1 runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
 ## Seed 76 · recover a lost reply without accepting the same notice twice
 

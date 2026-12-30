@@ -858,7 +858,7 @@ build/archive75.img: build/cycle74.img build/archive75.bin x64/boot.asm
 archive75: build/archive75.img build/triage.so
 	python3 -u x64/archive75_test.py
 
-build/direct75.img: build/archive75.bin x64/boot.asm x64/lisp.inc x64/note66.inc x64/timer.inc x64/clock.inc
+build/direct75.img: build/archive75.img build/archive75.bin x64/boot.asm x64/lisp.inc x64/note66.inc x64/timer.inc x64/clock.inc
 	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -DFRESH72=1 -DUNIQUE73=1 -DCYCLE74=1 -DARCHIVE75=1 -DDIRECT75=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
 .PHONY: direct75
 direct75: build/direct75.img build/archive75.img build/triage.so

@@ -77,3 +77,4 @@
 - Seed 74: the first report after a counter reset
 - Seed 75: recover both working volumes with the compiler offline
 - Seed 76: recover a lost reply without accepting the same notice twice
+  - Clean-build correction: include all prior image prerequisites. Next: test untrusted model control of dispatch under independent constraints.
