@@ -2,7 +2,14 @@
 ; its operator, operand phase and first value. No tokens or postfix VM.
 %define FRAMES (USTACK+256)
     movzx r12d,byte [SOURCE]
+%ifdef TRANSLATE_TASK
+%ifdef TEST_DIRECT_WRITE
+    mov byte [TEXT_INPUT],0
+%endif
+    cmp r12d,143
+%else
     cmp r12d,127
+%endif
     ja .length
     xor edi,edi
 .restart:
@@ -22,6 +29,23 @@
     je .open
     cmp al,'x'
     je .x
+%ifdef TRANSLATE_TASK
+    cmp al,'p'
+    je .lhs
+    cmp al,'q'
+    je .rhs
+    cmp al,'r'
+    jne .ordinary
+    movzx eax,byte [TEXT_INPUT+2]
+    jmp .reduce
+.lhs:
+    movzx eax,byte [TEXT_INPUT+4]
+    jmp .reduce
+.rhs:
+    movzx eax,byte [TEXT_INPUT+6]
+    jmp .reduce
+.ordinary:
+%endif
 %ifdef BIND_TASK
     cmp al,'a'
     jb .not_name

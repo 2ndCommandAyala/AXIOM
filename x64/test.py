@@ -8,7 +8,8 @@ task = sys.argv[1:] == ['--task']
 vault = sys.argv[1:] == ['--vault']
 switch = vault or sys.argv[1:] == ['--switch']
 review = switch or sys.argv[1:] == ['--review']
-generate = sys.argv[1:] == ['--generate']
+translate = sys.argv[1:] == ['--translate']
+generate = translate or sys.argv[1:] == ['--generate']
 bundle = generate or sys.argv[1:] == ['--bundle']
 bind = bundle or sys.argv[1:] == ['--bind']
 branch = bind or sys.argv[1:] == ['--branch']
@@ -18,7 +19,7 @@ rule = dual or review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 if bundle:
@@ -32,6 +33,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if translate: options.append('-DTRANSLATE_TASK=1')
     if generate: options.append('-DGENERATE_TASK=1')
     if bundle: options.append('-DBUNDLE_TASK=1')
     if bind: options.append('-DBIND_TASK=1')
@@ -97,7 +99,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -178,6 +180,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         elif review:
                             from review_test import check_review
                             check_review(case,probe,inject,lines,field,mem)
+                        elif translate:
+                            from translate_test import check_translation
+                            check_translation(before,probe,inject,lines,field,mem)
                         elif generate:
                             from generate_test import check_generated
                             check_generated(before,probe,inject,lines,field,mem)
@@ -271,6 +276,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if translate:
+    from translate_test import run
+    run(session,original)
+    print(len(passed),'translator boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if generate:
     from generate_test import run
     run(session)

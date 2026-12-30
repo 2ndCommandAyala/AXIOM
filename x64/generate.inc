@@ -24,6 +24,10 @@ prepare_generated:
 %ifdef TEST_GEN_DRIFT
     inc dword [FIRST+24]
 %endif
+%ifdef TEST_INPUT_BOTH
+    mov dword [FIRST+28],2
+    mov dword [SECOND+28],2
+%endif
     mov esi,FIRST
     mov edi,SECOND
     mov ecx,32
@@ -69,6 +73,10 @@ prepare_generated:
     mov ecx,ebp
     call verify_stream.words
     jc .bad
+%ifdef TRANSLATE_TASK
+    call verify_translation
+    jc .bad
+%endif
     mov byte [CURRENT],0
     mov [INPUT],ebp
     mov qword [PHASE],1
@@ -97,7 +105,11 @@ compare_generated:
     jne .say
     xor ecx,ecx
 .loop:
+%ifdef TRANSLATE_TASK
+    call expression_reference
+%else
     movzx eax,byte [contract+rcx]
+%endif
     cmp [OUTPUT+16+rcx*4],eax
     jne .mismatch
     inc ecx

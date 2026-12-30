@@ -75,6 +75,14 @@ verify_stream:
     lodsd
     cmp eax,65536
     jbe .push
+%ifdef TRANSLATE_TASK
+    cmp eax,65539
+    ja .ordinary
+    cmp qword [PHASE],0         ; raw-byte atoms only in translator VM
+    jne .bad
+    jmp .push
+.ordinary:
+%endif
 %ifdef BRANCH_TASK
 %ifdef BIND_TASK
     cmp eax,0x60000
@@ -321,6 +329,17 @@ vm_only:
     int 32
 .normal_vm:
 %endif
+%endif
+%ifdef TEST_INPUT_WRITE
+    mov byte [TEXT_INPUT+2],0
+%elifdef TEST_INPUT_EXEC
+    mov eax,TEXT_INPUT
+    jmp rax
+%elifdef TEST_INPUT_REUSE
+    cmp edi,3
+    jne .normal_input
+    movzx eax,byte [TEXT_INPUT+2]
+.normal_input:
 %endif
     lea edi,[BCPAGE+rdi*4]
     %include "x64/run.inc"

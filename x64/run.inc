@@ -20,6 +20,18 @@
     mov eax,edi
     jmp .store
 .binary:
+%ifdef TRANSLATE_TASK
+    cmp eax,65539
+    ja .ordinary
+    mov edx,2
+    cmp eax,65539
+    je .read_input
+    lea edx,[rax*2-131070]       ; p at +4, q at +6
+.read_input:
+    movzx eax,byte [TEXT_INPUT+rdx]
+    jmp .store
+.ordinary:
+%endif
 %ifdef BRANCH_TASK
 %ifdef BIND_TASK
     cmp eax,0x60000

@@ -11,6 +11,11 @@
 %define USS 0x3b
 %define RETURN_VECTOR 32
 %define WORK 34
+%ifdef TRANSLATE_TASK
+%define TEXT_INPUT 0x115000
+%define TEXT_PTE (PT+((TEXT_INPUT>>12)*8))
+%define TEXT_FLAGS 0x100650
+%endif
 %ifdef GENERATE_TASK
 %define OUTPUT 0x100500
 %define PHASE 0x100600
@@ -135,9 +140,16 @@ launch_user:
 %endif
     mov esi,proposal
     mov edi,SOURCE
+%ifdef TRANSLATE_TASK
+    mov ecx,144                 ; fixed translator, ends at component_lengths
+%else
     mov ecx,129
+%endif
     rep movsb
 .ready:
+%ifdef TRANSLATE_TASK
+    call install_expression
+%endif
 %endif
     ; U/S at every ancestor; only the two selected leaves allow user mode.
     or dword [PML4],4
@@ -386,6 +398,9 @@ task_log:
     jmp park
 %ifdef RULE_TASK
 revoke_user:
+%ifdef TRANSLATE_TASK
+    call remove_expression
+%endif
 %ifdef SPLIT_TASK
     call clear_stream
 %endif
@@ -394,6 +409,9 @@ revoke_user:
 %endif
 %ifdef GENERATE_TASK
 %include "x64/generate.inc"
+%ifdef TRANSLATE_TASK
+%include "x64/translate.inc"
+%endif
 %endif
 fail_task:
 %ifdef RULE_TASK

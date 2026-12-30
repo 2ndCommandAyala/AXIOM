@@ -327,7 +327,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef GENERATE_TASK
+%ifdef TRANSLATE_TASK
+hello db 'AXIOM 18 / BIOS',13,10,0
+%elifdef GENERATE_TASK
 hello db 'AXIOM 17 / BIOS',13,10,0
 %elifdef BUNDLE_TASK
 hello db 'AXIOM 16 / BIOS',13,10,0
@@ -580,6 +582,10 @@ long_entry:
     mov eax,0xd010
     jmp rax
 %endif
+%ifdef TRANSLATE_TASK
+    call validate_expression
+    jc invalid_expression
+%endif
     page 0x110000,3
     page 0x112000,3
     call flush
@@ -721,7 +727,10 @@ stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
 times 0x2300-($-$$) db 0
-%ifdef GENERATE_TASK
+%ifdef TRANSLATE_TASK
+proposal db translator_end-proposal-1,'(if0 x 3 (if0 (- x 1) (if0 (- 120 p) 1 (- p 43)) (if0 (- x 2) (if0 (- 120 q) 1 (- q 43)) (if0 (- x 3) (if0 (- r 42) 4 (if0 (- r 43) 2 3)) 0))))'
+translator_end:
+%elifdef GENERATE_TASK
 proposal db gen_end-proposal-1,'(if0 x 3 (if0 (- x 1) 1 (if0 (- x 2) 7 (if0 (- x 3) 4 0))))'
 gen_end:
 %elifdef BIND_TASK
@@ -740,6 +749,10 @@ component_lengths dd end_a-worker_a, end_b-worker_b, vm_end-vm_only
 component_crcs times 3 dd 0      ; filled by pack.py, never by the guest
 %endif
 times 0x23c0-($-$$) db 0
+%ifdef TRANSLATE_TASK
+expression db 7,'(* x 2)'
+    times 8 db 0
+%else
 ; Independent supervisor fixture. Default contract: 2 units/job.
 contract:
 %assign i 0
@@ -747,6 +760,7 @@ contract:
     db 2*i
 %assign i i+1
 %endrep
+%endif
 %endif
 times 0x2400-($-$$) db 0
 %ifdef VAULT_LAB

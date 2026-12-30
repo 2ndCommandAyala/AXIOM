@@ -10,7 +10,11 @@
 %endif
     mov r14,rdi                 ; query x
     movzx ebp,byte [SOURCE]
+%ifdef TRANSLATE_TASK
+    cmp ebp,143
+%else
     cmp ebp,127
+%endif
     ja .length
     mov esi,SOURCE+1
     add ebp,esi                 ; exclusive limit, not a sentinel
@@ -52,6 +56,16 @@
     je .list
     cmp al,'x'
     je .variable
+%ifdef TRANSLATE_TASK
+    cmp al,'p'
+    jb .ordinary
+    cmp al,'r'
+    ja .ordinary
+    movzx eax,al
+    add eax,65537-'p'
+    jmp .emit
+.ordinary:
+%endif
 %ifdef BIND_TASK
     cmp al,'a'
     jb .not_name
