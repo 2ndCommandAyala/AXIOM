@@ -9,6 +9,10 @@
 %define PACKET 0x116400            ; AX40 count:u16 x:u32 source sum LF
 %define LSIG   0x100220
 
+%ifdef WINDOW_LAB
+%include "x64/window.inc"
+%endif
+
 obs_clear:
     xor eax,eax
     mov edi,COPY
@@ -17,6 +21,9 @@ obs_clear:
     mov qword [LSIG],0
     ret
 obs_read:
+%ifdef WINDOW_LAB
+    call window_reset
+%endif
 %ifdef DESK_LAB
     call desk_start
 %endif
@@ -93,8 +100,12 @@ obs_stage:
     call .transfer
     jmp .seal
 .run:
+%ifdef WINDOW_LAB
+    call window_stage
+%else
     mov eax,[PACKET+6]
     mov [LREAD+3076],eax
+%endif
 .seal:
     mov dword [LPTE],LREAD|5    ; read-only, NX; launch_user reloads CR3
     ret
@@ -240,7 +251,9 @@ obs_finish:
     shr rax,32
     cmp rax,1
     jne fail_task
-%ifdef DESK_LAB
+%ifdef WINDOW_LAB
+    jmp window_result
+%elifdef DESK_LAB
     jmp desk_value
 %else
     mov [LSIG],rcx
@@ -253,7 +266,9 @@ obs_finish:
     mov edi,returned_text
     call puts64
     jmp park
+%endif
 
+%ifndef DESK_LAB
 read_program:
     mov edi,built
     call puts64
@@ -262,13 +277,24 @@ read_program:
     xor ebx,ebx
     mov ecx,10
     call .bytes
+%ifdef WINDOW_LAB
+    cmp dword [PACKET],'AX42'
+%else
     cmp dword [PACKET],'AX40'
+%endif
     jne fail_task
     movzx ecx,word [PACKET+4]
     test ecx,ecx
     jz fail_task
     cmp ecx,2048
     ja fail_task
+%ifdef WINDOW_LAB
+    movzx eax,word [PACKET+6]
+    dec eax
+    cmp eax,63
+    ja fail_task
+    lea ecx,[rcx+rax*8+8]
+%endif
     call .bytes
     call .get
     cmp al,bl
@@ -276,6 +302,9 @@ read_program:
     call .get
     cmp al,10
     jne fail_task
+%ifdef WINDOW_LAB
+    call window_validate
+%endif
     ret
 .bytes:
     call .get

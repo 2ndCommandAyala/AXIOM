@@ -26,7 +26,7 @@ def frame(src,x=0):
     return b+bytes([sum(b)%256,10])
 
 
-def boot(packet,image=ORIGINAL):
+def boot(packet,image=ORIGINAL,*,window=False):
     with TemporaryDirectory() as work:
         root=Path(work)
         path=root/'test.img'
@@ -53,7 +53,7 @@ def boot(packet,image=ORIGINAL):
                     g=Guest(proc,sock,root)
                     lines=[]
                     try:
-                        while len(lines)<16:
+                        while len(lines)<(150 if window else 16):
                             line=g.line()
                             lines.append(line)
                             if line==b'B1=B2=B3 PROGRAM?':
@@ -74,7 +74,10 @@ def boot(packet,image=ORIGINAL):
                         tables=unpack_from('<2048Q',mem(0x1000,0x4000))
                         assert all(not (e&4) for e in tables)
                         assert all(not tables[1536+n] for n in [272,274,276])
-                        return lines,mem(0x115000,8192),mem(0x100200,64)
+                        info=mem(0x100200,64)
+                        if window:
+                            info+=mem(0x100500,1024)
+                        return lines,mem(0x115000,8192),info
                     finally:
                         g.reader.close()
             finally:

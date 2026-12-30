@@ -473,3 +473,17 @@ build/desk.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc x64/desk.in
 .PHONY: desk
 desk: build/desk.img
 	python3 x64/desk_test.py
+
+# Isolated shadow orders for four synthetic checks. No scheduling authority.
+build/window.img: x64/boot.asm x64/task.inc x64/timer.inc x64/lisp.inc x64/window.inc build/lisp.bin build/bootstrap.dat
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DWINDOW_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+build/window-check.so: lisp/vm.c
+	mkdir -p build
+	$(CC) -std=c11 -O2 -Wall -Werror -fPIC -shared -o $@ $<
+.PHONY: window window-check
+window-check: build/window.img build/window-check.so
+	python3 workflows/window/dev.py
+	python3 x64/window_test.py --check
+window: window-check
+	python3 x64/window_test.py --trial
+	python3 workflows/window/audit.py

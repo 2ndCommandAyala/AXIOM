@@ -433,7 +433,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef LISP_LAB
+%ifdef WINDOW_LAB
+hello db 'AXIOM 42 / BIOS',13,10,0
+%elifdef LISP_LAB
 hello db 'AXIOM 40 / BIOS',13,10,0
 %elifdef MOTION_LAB
 hello db 'AXIOM 38 / BIOS',13,10,0

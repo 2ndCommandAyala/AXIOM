@@ -236,7 +236,15 @@ receipt_ok db 'USER MATCH VECTOR=',0
 %endif
 worker_a:
 %ifdef LISP_LAB
-%ifdef TEST_DESK_SPIN
+%ifdef TEST_WINDOW_SPIN
+    cmp edi,5
+    je $
+%elifdef TEST_WINDOW_FAULT
+    cmp edi,5
+    jne .normal
+    ud2
+.normal:
+%elifdef TEST_DESK_SPIN
     cmp edi,5
     jne .normal
     cmp dword [LREAD+3076],99
