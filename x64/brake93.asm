@@ -21,6 +21,19 @@ poll93:
     in al,0x60
     cmp al,0x44
     je halt93
+%ifdef RUN95
+    ; Leave P latched through both writes and the user return. Continue
+    ; scanning for F10, which always overrides the recoverable pause.
+    cmp al,25
+    jne .skip
+    cmp byte [0x100211],5
+    je .remember
+    cmp byte [0x100211],3
+    jne .skip
+.remember:
+    mov byte [0x10035e],1
+.skip:
+%endif
     loop .next
     jmp halt93
 .done:

@@ -255,6 +255,9 @@ digit78:
     jmp grant80
 
 advance80:
+%ifdef RUN95
+    jmp key95
+%else
 %ifdef PAUSE94
     cmp al,25
     je pause94
@@ -263,7 +266,15 @@ advance80:
     je grant80
     mov esi,step80
     jmp screen77
+%endif
 grant80:
+%ifdef RUN95
+    call 0x13800
+    cmp byte [UNIT80],0
+    je .clear
+    cmp byte [LATCH95],0
+    jne pause94
+%else
     in al,0x64
     test al,1
     jz .clear
@@ -271,6 +282,7 @@ grant80:
     cmp al,0x44
     je F10_TARGET
     jmp grant80
+%endif
 .clear:
     movzx ebx,byte [CURRENT]
     mov al,[DONE80+rbx]
@@ -454,6 +466,13 @@ returned78:
     jz fail82
 %endif
     mov byte [MODE77],5
+%ifdef RUN95
+    cmp byte [LEFT95],0
+    je .step95
+    mov esi,running95
+    jmp screen77
+.step95:
+%endif
     mov esi,step80
     jmp screen77
 .complete:

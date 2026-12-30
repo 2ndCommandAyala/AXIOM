@@ -96,3 +96,4 @@
 - Seed 92: keep one reservation outside the restored set
 - Seed 93: stop before the next action
 - Seed 94: pause and withdraw the learned order without replay
+- Seed 95: limit one approval to four additional reports

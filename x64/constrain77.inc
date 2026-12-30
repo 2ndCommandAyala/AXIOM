@@ -12,6 +12,12 @@
 %define CHOICE77 0x10022c
 %ifdef PAUSE94
 %define PAUSED94 0x10035d
+%ifdef RUN95
+%define LATCH95  0x10035e
+%define OFFER95  0x10035f
+%define LEFT95   0x100360
+%define DEBITS95 0x100361
+%endif
 %endif
 %define TABLE77 0x100400
 %define PENDING77 0x100800
@@ -442,6 +448,14 @@ screen77:
     jmp cancel90
 %endif
 .publish82:
+%ifdef RUN95
+    cmp byte [MODE77],5
+    jne .status95
+    call 0x13800
+    cmp byte [LATCH95],0
+    jne pause94
+.status95:
+%endif
 %endif
 %ifdef REPAIR84
     ; Stop is terminal. Finish the explanation before exposing the status
@@ -464,6 +478,10 @@ screen77:
 %endif
     cmp byte [MODE77],2
     je park
+%ifdef RUN95
+    cmp byte [MODE77],5
+    je next95
+%endif
     ; Only keyboard events grant a decision. No UART or host verdict.
 .wait:
     in al,0x64

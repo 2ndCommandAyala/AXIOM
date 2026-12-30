@@ -1251,3 +1251,29 @@ pause94: ready94
 	python3 -B workflows/window/remainder94.py
 	python3 -B x64/pause94_test.py > build/pause94.jsonl
 	python3 -I workflows/window/audit94.py build/pause94.jsonl
+
+# Keep Seed 93's 6144-byte journal span and replace only its input poller.
+build/work95.brake: x64/brake93.asm
+	nasm -DRUN95=1 -f bin -Werror -o $@ $<
+build/work95.bin: build/work93.bin build/work95.brake
+	head -c 6144 $< > $@
+	cat build/work95.brake >> $@
+	test "$$(wc -c < $@)" = 8192
+build/work95.img: build/pause94.img build/work95.bin x64/boot.asm x64/pause94.inc x64/run95.inc x64/constrain77.inc x64/arrival80.inc x64/return86.inc x64/recover82.inc
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DBRAKE93=1 -DPAUSE94=1 -DRUN95=1 -DCRITICAL88=1 -DJOURNAL88='"build/work95.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK95 = workflows/window/pack95.py workflows/window/layout85.py build/work95.img build/pause94.img
+build/slots95.dat: $(PACK95)
+	python3 -I workflows/window/pack95.py table
+build/menu95.bin: build/slots95.dat x64/menu85.asm x64/check85.inc
+	nasm -DSELECT95=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first95.bin: build/menu95.bin x64/first85.asm x64/check85.inc $(PACK95)
+	crc=$$(python3 -I workflows/window/pack95.py menu-crc) && nasm -DSELECT95=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/run95.img: build/first95.bin build/menu95.bin $(PACK95)
+	python3 -I workflows/window/pack95.py image
+.PHONY: ready95
+ready95: ready94 build/run95.img
+.PHONY: run95
+run95: ready95
+	python3 -I workflows/window/budget95.py
+	python3 -B x64/run95_test.py > build/run95.jsonl
+	python3 -I workflows/window/audit95.py build/run95.jsonl

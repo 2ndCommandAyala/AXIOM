@@ -1,6 +1,11 @@
 ; Supervisor only. P is a checkpoint between grants, not a timer
 ; interrupt. A paused session can never fall through to ordinary input.
 pause94:
+%ifdef RUN95
+    mov byte [MODE77],0
+    mov word [LATCH95],0
+    mov byte [LEFT95],0
+%endif
     cmp byte [STATE80],1
     jne fail82
     cmp byte [UNIT80],0
@@ -117,10 +122,19 @@ legends94:
     mov esi,controls77
     jmp .line
 paused94 db 'PAUSED. Progress kept. No active policy or grant.',0
+%ifdef RUN95
+waiting94 db 'Paused. Resume first. Space grants one; B asks for up to four.',0
+%else
 waiting94 db 'Paused. Wait for each prompt. Only Space after resume runs a report.',0
+%endif
 pauseKeys94 db 'W recheck  R resume  F4 manual AB  Y confirm  Esc cancel  F9 menu  F10 stop',0
 plainKeys94 db 'R resume  F4 manual AB  Y confirm  Esc cancel  F9 menu  F10 stop',0
 manualKeys94 db 'F4 manual AB  Y confirm  Esc cancel  F9 menu  F10 stop',0
+%ifdef RUN95
+runKeys94 db 'Space next   B run (3+ left)   P pause   F9 menu   F10 stop',0
+one94 db 'Up to 4 more with B then Y. P pauses at the next verified boundary.',0
+%else
 runKeys94 db 'Space next   P pause and withdraw policy   F9 menu   F10 stop',0
 one94 db 'One grant per Space. Pause only between verified reports.',0
+%endif
 manual94 db 'Manual AB remainder. First new intent records the switch.',0

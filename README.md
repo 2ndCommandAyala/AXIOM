@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Pause and withdraw a learned order](workflows/window/DEMO94.md)** · Run `make -j1 pause94`. The supervisor preserves completed work and requires fresh approval to continue. In 11 emulated shifts, every position ran once. Restoring the original order can still delay a report.
+**[Try a bounded run](workflows/window/DEMO95.md)** · Run `make -j1 run95`. Space grants one report. B and a fresh Y can grant up to four. Eight emulated shifts took 18 instead of 28 post-entry keys, with the same 36 report positions in each strategy. This measures keys, not elapsed time.
 
-[Protocol](workflows/window/TRIAL94.md) · [Observations](evidence/rehearsal/pause94.jsonl) · [Supervisor](x64/pause94.inc) · [Stop limits](workflows/window/DEMO93.md)
+[Protocol](workflows/window/TRIAL95.md) · [Observations](evidence/rehearsal/run95.jsonl) · [Supervisor](x64/run95.inc) · [Withdrawal](workflows/window/DEMO94.md)
 
-## Seed 94 · pause and withdraw the learned order without replay
+## Seed 95 · limit one approval to four additional reports
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 94 reference
+### Reproduce the Seed 95 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed94.sha256)
-    sha256sum -c reference/seed94.sha256
+    make -j1 $(awk '{print $2}' reference/seed95.sha256)
+    sha256sum -c reference/seed95.sha256
 
 ## Try the experiment
 

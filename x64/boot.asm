@@ -1316,6 +1316,9 @@ section .incident start=0xa000 vstart=0x10000
 %include "x64/preview90.inc"
 %ifdef PAUSE94
 %include "x64/pause94.inc"
+%ifdef RUN95
+%include "x64/run95.inc"
+%endif
 %endif
 %endif
 times 0x2400-($-$$) db 0

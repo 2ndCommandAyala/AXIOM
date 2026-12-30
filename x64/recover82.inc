@@ -148,6 +148,10 @@ drain82:
 finished82:
     mov esi,complete82
 seal82:
+%ifdef RUN95
+    mov word [LATCH95],0
+    mov byte [LEFT95],0
+%endif
     mov byte [MODE77],6
     jmp screen77
 fail82:
