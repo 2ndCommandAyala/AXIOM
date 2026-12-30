@@ -751,6 +751,19 @@ long_entry:
     stosw
     stosq
 %endif
+%ifdef IDLE_LAB
+    ; IRQ1 gate at 41; keyboard allowed only while halted in supervisor.
+    mov rax,keyirq55
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0x8e00
+    stosw
+    shr rax,16
+    stosw
+    xor eax,eax
+    stosq
+%endif
     lidt [rel idtr]
     ; Freeze the descriptor tables after installing the gates and TSS.
     and dword [PT+10*8],~2
@@ -933,7 +946,9 @@ section .text
 %endif
 gdtr64 dw 63
     dq GDT_COPY
-%ifdef TIMER_TASK
+%ifdef IDLE_LAB
+idtr dw 42*16-1
+%elifdef TIMER_TASK
 idtr dw 41*16-1
 %else
 idtr dw 33*16-1

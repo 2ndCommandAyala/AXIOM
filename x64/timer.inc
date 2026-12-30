@@ -140,6 +140,10 @@ timer_arm:
     ret
 
 deadline:
+%ifdef IDLE_LAB
+    cmp qword [rsp+8],CODE64
+    je tickirq55
+%endif
     cld
     push qword 0
     push qword 40

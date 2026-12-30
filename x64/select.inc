@@ -250,6 +250,10 @@ listen43:
     jne .idle
     jmp tick54
 .idle:
+%ifdef IDLE_LAB
+    cmp byte [0x118000],5
+    je sleep55
+%endif
 %endif
     pause
     jmp listen43

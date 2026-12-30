@@ -283,6 +283,11 @@ stage48:
     jmp $
 %endif
 %endif
+%ifdef TEST_USER55
+%if %1=6
+    int 41
+%endif
+%endif
 %ifdef TEST_FLOW_FAULT
 %if TEST_FLOW_FAULT = %1
     ud2

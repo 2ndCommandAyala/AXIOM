@@ -602,3 +602,10 @@ build/due.img: build/route.img x64/due.inc x64/rtc.inc x64/ledger_ui.inc x64/flo
 .PHONY: due
 due: build/due.img build/keeper.img build/peer.img build/desk.img
 	python3 x64/due_test.py
+
+# Kernel idle wake experiment, same synthetic lab and disk format.
+build/idle.img: build/due.img x64/idle.inc x64/timer.inc x64/boot.asm x64/select.inc
+	nasm $(LINK_FLAGS) -DROUTE_LAB=1 -DDUE_LAB=1 -DIDLE_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: idle
+idle: build/idle.img build/keeper.img build/peer.img build/desk.img
+	python3 x64/idle_test.py

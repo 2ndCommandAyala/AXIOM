@@ -2,6 +2,8 @@
 screen_text:
 %ifdef KEEPER_LAB
 title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%elifdef IDLE_LAB
+title43 db 'AXIOM  /  INTERRUPT WAIT                                    SEED 55',0
 %elifdef DUE_LAB
 title43 db 'AXIOM  /  SCHEDULED LOCAL REVIEW                            SEED 54',0
 %elifdef ROUTE_LAB

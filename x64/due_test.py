@@ -49,7 +49,9 @@ class Drives(route.Device):
 
 
 @contextmanager
-def boot(files,blob=DUE,date=DATE,old=False,wall=False):
+def boot(files,blob=None,date=DATE,old=False,wall=False):
+    if blob is None:
+        blob=DUE
     global N
     d=Drives(w.SEND,files,wall)
     d.date,d.old=date,old

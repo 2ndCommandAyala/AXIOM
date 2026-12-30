@@ -55,3 +55,4 @@
 - Seed 52: rebuild from signed sources, without existing build files
 - Seed 53: from a blank queue to a local receipt
 - Seed 54: scheduled local review
+- Seed 55: interrupt-driven local review waits

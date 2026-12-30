@@ -256,7 +256,11 @@ tick54:
     call now54
     call valid54
     cmp eax,[DUE54]
+%ifdef IDLE_LAB
+    jb sleep55
+%else
     jb listen43
+%endif
     jmp verify48
 
 admit54:
@@ -315,3 +319,6 @@ keys54 db 'A arm    P pause    C cancel timer    Esc close and pause',0
 late54 db 'EXPIRED  /  No dispatch. C cancels timer for manual review. Esc closes.',0
 timebad54 db 'STOPPED  /  RTC invalid or reversed. No timer permission retained.',0
 bad54 db 'STOPPED  /  Schedule or storage check failed. Inspect test media.',0
+%ifdef IDLE_LAB
+%include "x64/idle.inc"
+%endif
