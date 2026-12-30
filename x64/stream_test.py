@@ -38,7 +38,7 @@ class Disk(Exchange):
     def attach(self, root, cmd):
         if self.media is None:
             return
-        assert self.serial in (SERIAL,'AXIOM29-TEST-0000001')
+        assert self.serial in (SERIAL,'AXIOM29-TEST-0000001','AXIOM34-TEST-0000001')
         self.path = root/'stream.raw'
         with self.path.open('xb') as f:
             f.write(self.media)
@@ -211,6 +211,9 @@ def run(session, original, only_checks, witness=False):
     for control in ('OBS_LEN','OBS_BAD','OBS_FAULT','OBS_SPIN'):
         boot(control,two,msg,control=control)
     if witness:
+        # Older images must refuse even a single differing control identifier.
+        boot('seed34-serial',two,msg,serial='AXIOM34-TEST-0000001')
+        boot('seed34-marker',b'AXIOM34 DISPOSABLE QEMU ONLY'.ljust(512,b'\0')+two[512:],msg)
         # The first case is precisely the previously accepted bad opening.
         boot('wrong-but-shaped',EMPTY,request(key,0,rows[:1]),control='OBS_VALID')
         boot('false-recovery',EMPTY,request(key,0,rows[:2]),control='FALSE_RECOVER')

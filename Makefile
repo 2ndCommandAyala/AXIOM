@@ -336,3 +336,12 @@ rank-check: build/rank.img
 	python3 x64/test.py --rank-check
 rank: build/rank.img
 	python3 x64/test.py --rank
+
+# Emulated keyboard + dedicated serial/marker. Never attach a real disk.
+build/pause.img: x64/boot.asm x64/task.inc x64/timer.inc x64/observed.inc x64/stream.inc x64/vault.inc x64/witness.inc x64/pause.inc build/observed.bin build/witness.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DVAULT_LAB=1 -DCOLD_LAB=1 -DSTREAM_LAB=1 -DWITNESS_LAB=1 -DPAUSE_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: pause pause-check
+pause: build/pause.img
+	python3 x64/test.py --pause
+pause-check: build/pause.img
+	python3 x64/test.py --pause-check

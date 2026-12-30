@@ -28,6 +28,9 @@ start_pair:
     mov dword [INPUT],WORK
     mov byte [PROOF],0
 %ifdef OBS_TASK
+%ifdef PAUSE_LAB
+    call operator_gate
+%endif
     call obs_read
 %elifdef RESUME_TASK
     call clear_resume
@@ -377,6 +380,8 @@ worker_b:
     jmp .loop
 %elifdef TEST_WIT_FAULT
     ud2
+%elifdef TEST_GATE_IO
+    in al,0x60                   ; user must not own keyboard I/O
 %elifdef TEST_WIT_PRIVATE
     movzx ecx,byte [OBS_RET]
 %elifdef TEST_WIT_ARCHIVE

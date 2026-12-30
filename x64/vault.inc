@@ -141,6 +141,21 @@ put_sector:
     lea eax,[r13-1]
     cmp eax,3
     ja .bad
+%ifdef PAUSE_LAB
+    jmp .issue
+; Distinct entry. The decision writer still cannot address sectors 5/6.
+.control:
+    mov byte [0xda50],1
+    mov [0xda51],r13b
+    call media_check
+    jc .bad
+    lea eax,[r13-5]
+    cmp eax,1
+    ja .bad
+    cmp r14d,NEW
+    jne .bad
+.issue:
+%endif
     mov r8d,r13d
     mov r9b,0x30
 %ifdef COLD_LAB
@@ -427,7 +442,10 @@ cut_power:
     mov edi,cut_tag
     call puts64
     jmp park
-%ifdef STREAM_LAB
+%ifdef PAUSE_LAB
+%include "x64/pause.inc"
+lab_serial db 'AXIOM34-TEST-0000001'
+%elifdef STREAM_LAB
 lab_serial db 'AXIOM31-TEST-0000001'
 %elifdef COLD_LAB
 lab_serial db 'AXIOM29-TEST-0000001'
@@ -437,7 +455,9 @@ lab_serial db 'AXIOM11-TEST-0000001'
 gen_tag db 'RECOVERY GEN=',0
 off_tag db 'RECOVERY OFFLINE',13,10,0
 cut_tag db 'HALT CUT',13,10,0
-%ifdef STREAM_LAB
+%ifdef PAUSE_LAB
+lab_marker db 'AXIOM34 DISPOSABLE QEMU ONLY'
+%elifdef STREAM_LAB
 lab_marker db 'AXIOM31 DISPOSABLE QEMU ONLY'
 %elifdef COLD_LAB
 lab_marker db 'AXIOM29 DISPOSABLE QEMU ONLY'
