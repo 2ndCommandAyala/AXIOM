@@ -45,12 +45,27 @@ static const char *action70(unsigned v)
     }
 }
 
+#ifdef HISTORY71
+#include "history71.h"
+#endif
 static int operate70(unsigned active,const char *msg)
 {
     /* A manual rollback retains these supervisor-owned job states. */
     struct state jobs[2]={{-1,UNKNOWN},{-1,UNKNOWN}};
     unsigned count=0,notices=0,last=7,index=32,who=2,seq=10;
     if (!active) erase68();
+#ifdef HISTORY71
+    Log71 history={0};
+    if (!scan71(&history,1)) return stop68("Incident history refused.");
+    for (;count<history.sectors/2;++count) {
+        Entry71 e=history.items[count];
+        struct state *j=jobs+e.job;
+        index=4*j->level+e.signal+(j->seq>=e.seq?16:0);
+        last=triage_step(j,e.seq,e.signal);
+        notices+=last>=OPEN;
+    }
+    if (count) msg="Restored history. No new proposal.";
+#endif
     for (;;) {
         GATE70=active;
         heading68(active?"CHECKED RULE   /   32 of 32 transitions":"ORIGINAL POLICY   /   Local only");
@@ -67,6 +82,13 @@ static int operate70(unsigned active,const char *msg)
         text(12,2,7,"Decision:               Events:         Proposals:");
         if (last<7) text(12,12,14,action70(last));
         num(12,38,count);num(12,57,notices);
+#ifdef HISTORY71
+        if (history.sectors&1) {
+            text(15,2,14,"Incomplete event. F7 reviews the pending input. No other entry.");
+        } else if (count==LIMIT71) {
+            text(15,2,14,"History full. No further entries.");
+        } else
+#endif
         text(15,2,7,"Key in: job A/B, sequence 0-9, then signal. Esc clears.");
         text(16,2,7,"V verified   F failed   C critical   D done but unverified");
         text(18,2,11,"Entry:");
@@ -84,14 +106,40 @@ static int operate70(unsigned active,const char *msg)
             msg="Rolled back. Entry discarded.";
             goto rollback;
         }
+#ifdef HISTORY71
+        unsigned signal;
+        if (count==LIMIT71) continue;
+        if (history.sectors&1) {
+            if (k!=0x41) continue;
+            Entry71 e=history.items[count];
+            heading68("PENDING   /   Y confirms this event. Esc returns. F10 stops.");
+            text(6,2,11,e.job?"Job B   Sequence:":"Job A   Sequence:");
+            num(6,21,e.seq);
+            text(8,2,7,e.signal==VERIFIED?"VERIFIED":e.signal==FINISHED?"FINISHED (unverified)":level70(e.signal));
+            if (in(0x64)&1) return stop68("Busy keyboard.");
+            k=key(11);
+            if (k==STOP) {
+                zero((volatile byte *)STATE70,32);
+                return stop68("Session ended.");
+            }
+            if (k!=Y) continue;
+            who=e.job;seq=e.seq;signal=e.signal;
+        } else {
+#endif
         if (k==1) {who=2;seq=10;continue;}
         if (who==2 && (k==30 || k==48)) {who=k==48;continue;}
         if (who!=2 && seq==10 && k>=2 && k<=11) {seq=(k-1)%10;continue;}
-        unsigned signal=k==47?VERIFIED:k==33?FAILED:k==46?CRITICAL:k==32?FINISHED:4;
+#ifndef HISTORY71
+        unsigned
+#endif
+        signal=k==47?VERIFIED:k==33?FAILED:k==46?CRITICAL:k==32?FINISHED:4;
         if (seq>9 || who>1 || signal>3) {
             msg="Invalid entry. No event.";
             who=2;seq=10;continue;
         }
+#ifdef HISTORY71
+        }
+#endif
         if (count>=99999) return stop68("Session full.");
 #ifdef TEST_70_USE
         if (active && count==1) TABLE70[31]^=1;
@@ -108,6 +156,10 @@ static int operate70(unsigned active,const char *msg)
             j->level=value>>3;
             if (seq>j->seq) j->seq=seq;
         } else last=triage_step(j,seq,signal);
+#ifdef HISTORY71
+        Entry71 event={who,seq,signal,8*j->level+last};
+        if (!save71(&history,count,event)) return stop68("Save unresolved. Reboot and check history.");
+#endif
         ++count;
         if (last>=OPEN) ++notices;
         msg=last>=OPEN?"Local notice proposed. Not sent.":"No new proposal.";

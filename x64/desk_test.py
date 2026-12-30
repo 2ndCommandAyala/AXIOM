@@ -82,12 +82,23 @@ def boot(blob=ORIGINAL,*,scratch_disk=None):
         with subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL) as p:
             try:
                 limit=monotonic()+5
-                while not qmp.exists():
-                    assert p.poll() is None and monotonic()<limit
-                    sleep(.01)
-                with socket.socket(socket.AF_UNIX) as sock:
+                # A bound path can precede listen(). Retry only the
+                # initial connect, never a QMP operation or a keystroke.
+                while True:
+                    sock=socket.socket(socket.AF_UNIX)
                     sock.settimeout(5)
-                    sock.connect(str(qmp))
+                    try:
+                        sock.connect(str(qmp))
+                        break
+                    except (FileNotFoundError,ConnectionRefusedError):
+                        sock.close()
+                        if p.poll() is not None or monotonic()>=limit:
+                            raise
+                        sleep(.01)
+                    except BaseException:
+                        sock.close()
+                        raise
+                with sock:
                     g=Console(p,sock,root)
                     try:
                         yield g

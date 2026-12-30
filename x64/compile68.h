@@ -74,7 +74,10 @@ static void erase68(void)
 {
     zero(BUILD(3),1360);
     zero((byte *)0x116000,5*4096);
-#if defined(TRIAL69) || defined(POLICY70)
+#ifdef HISTORY71
+    /* The eight control words end exactly where the job record begins. */
+    zero((volatile byte *)BUTTON,32);
+#elif defined(TRIAL69) || defined(POLICY70)
     zero((volatile byte *)BUTTON,36);
 #else
     zero((volatile byte *)BUTTON,24);
@@ -83,7 +86,11 @@ static void erase68(void)
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
-#ifdef POLICY70
+#ifdef HISTORY71
+    text(0,2,11,"AXIOM   /   INCIDENT HISTORY                                 SEED 71");
+    text(23,2,7,"Synthetic events. Local journal only. No sending.");
+    text(2,2,14,s);
+#elif defined(POLICY70)
     text(0,2,11,"AXIOM   /   INCIDENT RULE                                    SEED 70");
     text(23,2,7,"Synthetic jobs. Local proposals only. No sending or disk writes.");
     text(2,2,14,s);

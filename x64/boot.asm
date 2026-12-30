@@ -65,6 +65,17 @@ start:
     xor dx,dx
     int 0x13
     jc disk_stop
+%ifdef HISTORY71
+    ; Cylinder 1 head 1, sectors 1..8, image 6c00 -> supervisor 12000.
+    mov ax,0x1200
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0208
+    mov cx,0x0101
+    mov dx,0x0100
+    int 0x13
+    jc disk_stop
+%endif
     xor ax,ax
     mov es,ax
 %endif
@@ -613,6 +624,9 @@ protected:
 %ifdef NOTE66
     mov dword [PT+16*8],0x10001
     mov dword [PT+17*8],0x11001
+%ifdef HISTORY71
+    mov dword [PT+18*8],0x12001
+%endif
     page 0x117000,3
 %ifdef EDIT67
     page 0x118000,3
@@ -1104,7 +1118,11 @@ times 0x2400-($-$$) db 0
     incbin 'build/bootstrap.dat'
 %ifdef NOTE66
 times 0x4800-($-$$) db 0
-%ifdef POLICY70
+%ifdef HISTORY71
+    incbin 'build/history71.bin',0,8192
+    times 0x6c00-($-$$) db 0
+    incbin 'build/history71.bin',8192
+%elifdef POLICY70
     incbin 'build/policy70.bin'
 %elifdef TRIAL69
     incbin 'build/trial69.bin'
@@ -1115,7 +1133,11 @@ times 0x4800-($-$$) db 0
 %else
     incbin 'build/note66.bin'
 %endif
+%ifdef HISTORY71
+times 0x7c00-($-$$) db 0
+%else
 times 0x6800-($-$$) db 0
+%endif
 %endif
 %ifdef SELECT_LAB
 %ifdef INBOX_LAB

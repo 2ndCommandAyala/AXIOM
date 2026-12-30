@@ -800,3 +800,14 @@ build/policy70.img: build/trial69.img build/policy70.bin x64/lisp.inc x64/timer.
 .PHONY: policy70
 policy70: build/policy70.img
 	python3 -u x64/policy70_test.py
+
+build/history71.bin: x64/note66.c x64/edit67.h x64/compile68.h x64/policy70.h x64/history71.h workflows/triage/policy.c x64/ata_read.h x64/history71.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DPOLICY70 -DHISTORY71 -c x64/note66.c -o build/history71.o
+	$(LD) -T x64/history71.ld -o build/history71.elf build/history71.o
+	objcopy -O binary -j .text build/history71.elf $@
+build/history71.img: build/policy70.img build/history71.bin x64/lisp.inc x64/timer.inc x64/note66.inc x64/clock.inc x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DPOLICY70 -DHISTORY71=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: history71
+history71: build/history71.img
+	python3 -u x64/history71_test.py
