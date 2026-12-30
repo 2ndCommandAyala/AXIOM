@@ -266,3 +266,10 @@ build/resume.img: x64/boot.asm x64/task.inc x64/timer.inc x64/resume.inc build/r
 .PHONY: resume
 resume: build/resume.img build/resume.so
 	python3 x64/test.py --resume
+
+# Emulator only. Explicit synthetic, serial- and marker-checked ATA lab.
+build/cold.img: x64/boot.asm x64/task.inc x64/timer.inc x64/resume.inc x64/vault.inc x64/cold.inc build/resume.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DRECEIPT_TASK=1 -DRESUME_TASK=1 -DVAULT_LAB=1 -DCOLD_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: cold
+cold: build/cold.img
+	python3 x64/test.py --cold

@@ -29,11 +29,12 @@ split = branch or sys.argv[1:] == ['--split']
 dual = split or sys.argv[1:] == ['--dual']
 rule = dual or review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
-resume = sys.argv[1:] == ['--resume']
+cold = sys.argv[1:] == ['--cold']
+resume = cold or sys.argv[1:] == ['--resume']
 receipts = resume or sys.argv[1:] == ['--receipts']
 timer = receipts or mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/resume.img' if resume else 'build/receipts.img' if receipts else 'build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/cold.img' if cold else 'build/resume.img' if resume else 'build/receipts.img' if receipts else 'build/retry.img' if retry else 'build/module.img' if module else 'build/order.img' if order else 'build/cursor.img' if cursor else 'build/reader.img' if reader else 'build/nested.img' if nested else 'build/translate.img' if translate else 'build/generate.img' if generate else 'build/bundle.img' if bundle else 'build/bind.img' if bind else 'build/branch.img' if branch else 'build/split.img' if split else 'build/dual.img' if dual else 'build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 if retry:
@@ -42,7 +43,7 @@ elif module:
     assert not any(original[0x2400:0x4c00]) and not any(original[0x8c00:])
 elif bundle:
     assert not any(original[0x2400:0x4c00]) and not any(original[0x7c00:])
-elif vault:
+elif vault or cold:
     assert not any(original[0x2400:0x4800]) and not any(original[0x5400:])
 else:
     assert not any(original[0x2400:])
@@ -51,6 +52,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if cold: options += ['-DVAULT_LAB=1', '-DCOLD_LAB=1']
     if resume: options.append('-DRESUME_TASK=1')
     if receipts: options.append('-DRECEIPT_TASK=1')
     if retry: options.append('-DRETRY_TASK=1')
@@ -94,15 +96,16 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
             use=root/'probe.img'
             build(use,inject)
         if probe:
+            reference = use.read_bytes() if cold else original
             use=root/'data.img'
-            use.write_bytes(probe.image(original))
+            use.write_bytes(probe.image(reference))
         before=use.read_bytes()
         cmd=[os.getenv('QEMU','qemu-system-x86_64'),'-machine','pc,accel=tcg',
              '-cpu',cpu,'-m',f'{memory}M','-vga','none','-nic','none',
              '-display','none','-monitor','none','-serial','stdio','-no-reboot',
              '-qmp',f'unix:{qmp},server=on,wait=off','-boot','a',
              '-drive',f'file={use},if=floppy,format=raw,readonly=on']
-        if vault:
+        if vault or cold:
             disk.attach(root,cmd)
         for env,flag in [('SEABIOS','-bios'),('QEMU_DATA','-L')]:
             if env in os.environ:cmd.extend([flag,os.environ[env]])
@@ -131,7 +134,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 28 / BIOS' if resume else 'AXIOM 27 / BIOS' if receipts else 'AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 29 / BIOS' if cold else 'AXIOM 28 / BIOS' if resume else 'AXIOM 27 / BIOS' if receipts else 'AXIOM 24 / BIOS' if retry else 'AXIOM 23 / BIOS' if module else 'AXIOM 22 / BIOS' if order else 'AXIOM 21 / BIOS' if cursor else 'AXIOM 20 / BIOS' if reader else 'AXIOM 19 / BIOS' if nested else 'AXIOM 18 / BIOS' if translate else 'AXIOM 17 / BIOS' if generate else 'AXIOM 16 / BIOS' if bundle else 'AXIOM 15 / BIOS' if bind else 'AXIOM 14 / BIOS' if branch else 'AXIOM 13 / BIOS' if split else 'AXIOM 12 / BIOS' if dual else 'AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -205,7 +208,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                                 want[1536+page]=nx|(page<<12)|1
                         if retry:
                             want[1536+16]=0x10001|(nx if lines[-1]=='HALT COMPONENT' else 0)
-                        if vault:
+                        if vault or cold:
                             want[1536+12] = 0xc001
                             want[1536+13] = nx|0xd003
                         assert actual==want,(lines,regs[:720],actual)
@@ -259,6 +262,8 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         elif mail:
                             from mail_test import check_mail
                             check_mail(inject,lines,field,mem)
+                        elif cold:
+                            disk.verify(lines,field,mem)
                         elif resume:
                             from resume_test import check_resume
                             check_resume(probe,inject,lines,field,mem)
@@ -287,12 +292,12 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     io.close()
             finally:
                 if proc.poll() is None:
-                    if vault and disk.cut:
+                    if (vault or cold) and disk.cut:
                         proc.kill()
                     else:
                         proc.terminate()
                     proc.wait(timeout=5)
-        if vault:
+        if vault or cold:
             disk.compare()
         assert use.read_bytes()==before and image.read_bytes()==original
         passed.append((case,lines[-1]))
@@ -334,6 +339,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if cold:
+    from cold_test import run
+    run(session,original)
+    print(len(passed),'cold boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if resume:
     from resume_test import run
     run(session,original)

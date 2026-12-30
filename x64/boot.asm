@@ -399,7 +399,9 @@ hello db 'AXIOM 08 / BIOS',13,10,0
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
 %else
-%ifdef RESUME_TASK
+%ifdef COLD_LAB
+hello db 'AXIOM 29 / BIOS',13,10,0
+%elifdef RESUME_TASK
 hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0

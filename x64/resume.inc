@@ -8,6 +8,24 @@
 %define FRAME_IN (USTACK+16)
 %define STATE_IO (USTACK+80)
 
+%ifdef COLD_LAB
+    db 'AXRS29:x'
+cold_frame:
+    db 4, 0,0,1,'F', 1,0,2,'P', 2,0,2,'U', 3,0,2,'G'
+    times 61-($-cold_frame) db 0
+cold_expected:
+    dq 1
+    db 1,0,0,0, 0,0,0,0,0,3, 0,0,0,0,0,3
+    dq 0x13
+    db 1,1,0,0, 1,0,0,1,1,1, 0,0,0,0,0,3
+    dq 0x132
+    db 1,2,1,0, 2,1,1,1,1,1, 0,0,0,0,0,3
+    dq 0x1322
+    db 1,3,2,0, 2,1,1,1,1,1, 0,0,0,0,0,3
+    dq 0x13225
+    db 1,4,3,0, 2,1,0,0,2,0, 0,0,0,0,0,3
+    times 384-($-cold_expected) db 0
+%else
     db 'AXRS28:x'
 segments:
     db 2, 0,0,1,'F', 1,0,2,'P'
@@ -18,6 +36,7 @@ answers: dq 0x132,0x125
 states:
     db 1,2,1,0, 2,1,1,1,1,1, 0,0,0,0,0,3
     db 1,4,3,0, 2,1,0,0,2,0, 0,0,0,0,0,3
+%endif
 initial_state: db 1,0,0,0, 0,0,0,0,0,3, 0,0,0,0,0,3
 resume_ok db 'USER SEGMENT VECTOR=',0
 
@@ -48,6 +67,9 @@ stage_resume:
     mov ecx,512
     repe scasq
     jne fail_task
+%ifdef COLD_LAB
+    call cold_stage
+%else
     mov esi,initial_state
     test edx,edx
     jz .copy
@@ -94,6 +116,7 @@ stage_resume:
     mov byte [FRAME_IN+8],'?'     ; error only after a valid first event
 %endif
 .staged:
+%endif
     inc byte [STAGED_COUNT]
     ret
 
@@ -106,6 +129,10 @@ capture_resume:
 
 ; Only reached after normal exit, validated selectors, stack and teardown.
 accept_resume:
+%ifdef COLD_LAB
+    call cold_compare
+    jc rejected
+%else
     movzx edx,byte [CURRENT]
     mov rax,[EVENT+56]
     test rax,rax
@@ -118,6 +145,7 @@ accept_resume:
     mov ecx,16
     repe cmpsb
     jne rejected
+%endif
     lea edi,[SLOTS+rdx]
     mov esi,CANDIDATE
     mov ecx,16

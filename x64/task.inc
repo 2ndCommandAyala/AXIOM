@@ -442,6 +442,9 @@ task_log:
     inc eax
     cmp [ACCEPTS],al
     jne fail_task
+%ifdef COLD_LAB
+    jmp cold_finish
+%endif
 %endif
 %ifdef DUAL_TASK
     cmp byte [CURRENT],1

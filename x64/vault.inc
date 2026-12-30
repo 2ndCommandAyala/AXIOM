@@ -14,9 +14,20 @@
 ; Wait for BSY=0, ERR/DF clear and DRQ matching BL. Bound every poll.
 ata_wait:
     mov dx,ATA_STATUS
+%ifdef COLD_LAB
+    ; Keep a finite ceiling even if a virtual write completes slowly.
+    mov ecx,4000000
+%else
     mov ecx,1000000
+%endif
 .poll:
     in al,dx
+%ifdef TEST_BUSY
+    cmp byte [0xda50],4
+    jne .real_status
+    mov al,0x80                  ; simulated BSY during invalidate flush
+.real_status:
+%endif
     cmp al,0xff
     je .bad
     test al,al
@@ -31,6 +42,10 @@ ata_wait:
 .again:
     loop .poll
 .bad:
+%ifdef COLD_LAB
+    mov [0xda52],al
+    mov [0xda54],ecx
+%endif
     stc
     ret
 .ok:
@@ -117,6 +132,10 @@ media_check:
 ; r12d = payload sector (1 or 3); r13d = exact target; r14d = buffer.
 ; Re-identify before each write. Flush and read back before continuing.
 put_sector:
+%ifdef COLD_LAB
+    mov byte [0xda50],1          ; identify, command, transfer, flush, read, compare
+    mov [0xda51],r13b
+%endif
     call media_check
     jc .bad
     lea eax,[r13-1]
@@ -124,22 +143,37 @@ put_sector:
     ja .bad
     mov r8d,r13d
     mov r9b,0x30
+%ifdef COLD_LAB
+    mov byte [0xda50],2
+%endif
     call ata_issue
     jc .bad
     mov dx,ATA_DATA
     mov esi,r14d
     mov ecx,256
     rep outsw
+%ifdef COLD_LAB
+    mov byte [0xda50],3
+%endif
     xor ebx,ebx
     call ata_wait
     jc .bad
+%ifdef COLD_LAB
+    mov byte [0xda50],4
+%endif
     mov al,0xe7
     out dx,al
     call ata_wait
     jc .bad
+%ifdef COLD_LAB
+    mov byte [0xda50],5
+%endif
     mov edi,IO_BUF
     call ata_read
     jc .bad
+%ifdef COLD_LAB
+    mov byte [0xda50],6
+%endif
 %ifdef TEST_BAD_READBACK
     ; Force a mismatch after flushing the first (invalidation) write.
     xor byte [IO_BUF+511],1
@@ -155,6 +189,9 @@ put_sector:
     stc
     ret
 
+%ifdef COLD_LAB
+%include "x64/cold.inc"
+%else
 ; Build a canonical record from verified RAM, never from disk code.
 ; r10 = generation, r11d = INITIAL or TRIAL2. V1 always present.
 encode_record:
@@ -194,6 +231,7 @@ encode_record:
     stc
     ret
 
+%endif
 vault_load:
     mov edi,PAY
     xor eax,eax
@@ -211,6 +249,15 @@ vault_load:
     mov edi,SEAL
     call ata_read
     jc .off
+%ifdef COLD_LAB
+    mov edi,PAY
+    mov ecx,128
+    xor eax,eax
+    repe scasq
+    je .pristine
+    mov byte [NONZERO],1
+.pristine:
+%endif
     mov ecx,64
 .sealed:
     mov rax,[PAY+rcx*8-8]
@@ -238,17 +285,27 @@ vault_load:
     jne .next
     mov [GEN],r10
     mov [CHOICE],r11d
+%ifdef COLD_LAB
+    mov rax,[PAY+24]
+    mov [LEDGER],rax
+    mov esi,PAY+32
+    mov edi,RESTORED
+    mov ecx,2
+    rep movsq
+%endif
 .next:
     add r12d,2
     cmp r12d,3
     je .slot
     mov byte [ENABLED],1
+%ifndef COLD_LAB
     ; A fresh candidate can be staged by this boot's trial, never
     ; by the journal. Only a valid active v2 selection changes live.
     cmp dword [CHOICE],TRIAL2
     jne .report
     mov dword [ROLES],TRIAL2
 .report:
+%endif
     mov edi,gen_tag
     call puts64
     mov rax,[GEN]
@@ -267,13 +324,33 @@ vault_save:
     mov r10,[GEN]
     inc r10
     jz .deny
+%ifdef COLD_LAB
+    mov r11d,r10d
+%else
     mov r11d,[ROLES]
     cmp r11d,STAGED2
     jne .pack
     mov r11d,INITIAL
 .pack:
+%endif
     call encode_record
     jc .deny
+%ifdef COLD_LAB
+    ; Persist the task's verified output, not the reference fixture.
+    mov rax,[NEXT_VECTOR]
+    cmp rax,[NEW+24]
+    jne .deny
+    mov [NEW+24],rax
+    mov esi,SLOTS
+    mov edi,NEW+32
+    mov ecx,16
+    repe cmpsb
+    jne .deny
+    mov esi,SLOTS
+    mov edi,NEW+32
+    mov ecx,16
+    rep movsb
+%endif
     mov r12d,1
     test r10b,1
     jnz .start
@@ -321,12 +398,24 @@ vault_save:
     ret
 
 cut_power:
+%ifdef COLD_LAB
+    ; Test-only irreversible park: discard the pending vault_save call.
+    mov esp,STACK_TOP
+%endif
     mov edi,cut_tag
     call puts64
     jmp park
+%ifdef COLD_LAB
+lab_serial db 'AXIOM29-TEST-0000001'
+%else
 lab_serial db 'AXIOM11-TEST-0000001'
+%endif
 gen_tag db 'RECOVERY GEN=',0
 off_tag db 'RECOVERY OFFLINE',13,10,0
 cut_tag db 'HALT CUT',13,10,0
+%ifdef COLD_LAB
+lab_marker db 'AXIOM29 DISPOSABLE QEMU ONLY'
+%else
 lab_marker db 'AXIOM11 DISPOSABLE QEMU ONLY'
+%endif
 times 512-($-lab_marker) db 0

@@ -29,6 +29,9 @@ start_pair:
     mov byte [PROOF],0
 %ifdef RESUME_TASK
     call clear_resume
+%ifdef COLD_LAB
+    call cold_start
+%endif
 %endif
 %ifdef DUAL_TASK
     call streams_init
