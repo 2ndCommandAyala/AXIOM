@@ -43,6 +43,9 @@ switch_console:
     inc qword [HISTORY+128+56]
 %endif
 .ready:
+%ifdef VAULT_LAB
+    call vault_load
+%endif
     mov edi,operator_tag
     call puts64
     ; Discard any bytes already waiting before arming the console.
@@ -88,6 +91,14 @@ switch_console:
     je .activate
     cmp ebx,0x523032            ; R02 revoke v2, restore v1
     je .rollback
+%ifdef VAULT_LAB
+    cmp ebx,0x433030            ; C00 explicitly checkpoint live/prior
+    jne .not_save
+    call vault_save
+    jc .deny
+    jmp .ok
+.not_save:
+%endif
     cmp ebx,0x533030            ; S00 status
     je .ok
     mov eax,ebx
@@ -270,7 +281,11 @@ check_trial:
     stc
     ret
 
+%ifdef VAULT_LAB
+operator_tag db 'SHADOW DONE / Q00..50 S00 A02 R02 C00 X00 / LF',13,10,0
+%else
 operator_tag db 'SHADOW DONE / Q00..50 S00 A02 R02 X00 / LF',13,10,0
+%endif
 control_tag db 'CONTROL',13,10,0
 ok_tag db 'OK ',0
 no_tag db 'NO ',0

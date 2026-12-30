@@ -69,3 +69,11 @@ build/switch.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.
 .PHONY: switch
 switch: build/switch.img
 	python3 x64/test.py --switch
+
+# Emulator-only. One dedicated, explicitly marked disposable IDE medium.
+build/vault.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/review.inc x64/switch.inc x64/vault.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DREVIEW_TASK=1 -DSWITCH_TASK=1 -DVAULT_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: vault
+vault: build/vault.img
+	python3 x64/test.py --vault

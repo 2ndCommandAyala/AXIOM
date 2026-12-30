@@ -5,21 +5,26 @@ import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile,
 if not __debug__:
     raise RuntimeError("assertions required")
 task = sys.argv[1:] == ['--task']
-switch = sys.argv[1:] == ['--switch']
+vault = sys.argv[1:] == ['--vault']
+switch = vault or sys.argv[1:] == ['--switch']
 review = switch or sys.argv[1:] == ['--review']
 rule = review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/vault.img' if vault else 'build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
-assert not any(original[0x2400:])
+if vault:
+    assert not any(original[0x2400:0x4800]) and not any(original[0x5400:])
+else:
+    assert not any(original[0x2400:])
 nx = 1 << 63
 passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if vault: options.append('-DVAULT_LAB=1')
     if switch: options.append('-DSWITCH_TASK=1')
     if review: options.append('-DREVIEW_TASK=1')
     if rule: options.append('-DRULE_TASK=1')
@@ -29,7 +34,7 @@ def build(dest, inject):
     subprocess.run(['nasm','-f','bin','-Werror','-w-reloc-abs-word',
                     *options,'x64/boot.asm','-o',dest],check=True)
 
-def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None, probe=None):
+def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, event=None, probe=None, disk=None):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         qmp=root/'qmp'
@@ -46,6 +51,8 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
              '-display','none','-monitor','none','-serial','stdio','-no-reboot',
              '-qmp',f'unix:{qmp},server=on,wait=off','-boot','a',
              '-drive',f'file={use},if=floppy,format=raw,readonly=on']
+        if vault:
+            disk.attach(root,cmd)
         for env,flag in [('SEABIOS','-bios'),('QEMU_DATA','-L')]:
             if env in os.environ:cmd.extend([flag,os.environ[env]])
         with subprocess.Popen(cmd,stdout=subprocess.PIPE,stdin=subprocess.PIPE if switch else subprocess.DEVNULL,
@@ -55,7 +62,10 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                 limit=time.monotonic()+7
                 observe=inject=='OBSERVE'
                 dialogue = None
-                if switch:
+                if vault:
+                    dialogue = disk
+                    limit += 10
+                elif switch:
                     from switch_test import Dialogue
                     dialogue = Dialogue(case)
                     limit += 10
@@ -70,7 +80,7 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 11 / BIOS' if vault else 'AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -139,6 +149,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                         for page in (1,2,3,4,5,8,9,10,11,28,31,256):
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
+                        if vault:
+                            want[1536+12] = 0xc001
+                            want[1536+13] = nx|0xd003
                         assert actual==want,(lines,regs[:720],actual)
                         if switch:
                             dialogue.verify(lines,field,mem)
@@ -173,8 +186,13 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                     io.close()
             finally:
                 if proc.poll() is None:
-                    proc.terminate()
+                    if vault and disk.cut:
+                        proc.kill()
+                    else:
+                        proc.terminate()
                     proc.wait(timeout=5)
+        if vault:
+            disk.compare()
         assert use.read_bytes()==before and image.read_bytes()==original
         passed.append((case,lines[-1]))
         print(case,lines[-1],flush=True)
@@ -215,6 +233,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if vault:
+    from vault_test import run
+    run(session)
+    print(len(passed),'vault boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if switch:
     from switch_test import run
     run(session)

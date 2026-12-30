@@ -21,6 +21,15 @@ start:
     xor dh,dh
     int 0x13
     jc disk_stop
+%ifdef VAULT_LAB
+    ; Cylinder 1 head 0, sectors 1..6. Image offset 4800 -> c400.
+    mov ax,0x0206
+    mov bx,0xc400
+    mov cx,0x0101
+    xor dx,dx
+    int 0x13
+    jc disk_stop
+%endif
     jmp 0:entry
 disk_stop:
     mov ax,0x0e45
@@ -266,7 +275,11 @@ tx16:
 %ifdef RULE_TASK
 %ifdef REVIEW_TASK
 %ifdef SWITCH_TASK
+%ifdef VAULT_LAB
+hello db 'AXIOM 11 / BIOS',13,10,0
+%else
 hello db 'AXIOM 10 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 09 / BIOS',13,10,0
 %endif
@@ -330,6 +343,10 @@ protected:
     page 0x1c000,3
     page 0x1f000,3
     page 0x100000,3
+%ifdef VAULT_LAB
+    mov dword [PT+12*8],0xc001
+    page 0xd000,3
+%endif
 %ifdef USER_TASK
     ; Freshly initialized as supervisor-only data. See launch_user.
     page 0x110000,3
@@ -627,4 +644,9 @@ contract:
 %endrep
 %endif
 times 0x2400-($-$$) db 0
+%ifdef VAULT_LAB
+times 0x4800-($-$$) db 0
+%include "x64/vault.inc"
+times 0x5400-($-$$) db 0
+%endif
 times 1474560-($-$$) db 0
