@@ -951,3 +951,17 @@ review80: build/arrival80.img build/desk.img build/triage.so
 	python3 -I workflows/window/reference80.py
 	python3 -B x64/capture80.py > build/review80.jsonl
 	python3 -I workflows/window/audit80.py build/review80.jsonl
+
+build/prefix81.bin: workflows/window/prefix81.c x64/prefix81.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -c $< -o build/prefix81.o
+	$(LD) -T x64/prefix81.ld -o build/prefix81.elf build/prefix81.o
+	objcopy -O binary -j .text build/prefix81.elf $@
+build/review81.img: build/arrival80.img build/prefix81.bin x64/boot.asm
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DCONSTRAIN77=1 -DWORK78=1 -DREADY78=1 -DREPLACE79=1 -DARRIVAL80=1 -DREVIEW81=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: review81
+review81: build/review81.img build/desk.img build/triage.so
+	python3 -B workflows/window/domain81.py
+	python3 -I workflows/window/reference80.py
+	python3 -B x64/review81_test.py > build/review81.jsonl
+	python3 -I workflows/window/audit81.py build/review81.jsonl

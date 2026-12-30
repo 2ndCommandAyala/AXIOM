@@ -560,7 +560,9 @@ hello db 'AXIOM 28 / BIOS',13,10,0
 %elifdef RECEIPT_TASK
 hello db 'AXIOM 27 / BIOS',13,10,0
 %else
-%ifdef ARRIVAL80
+%ifdef REVIEW81
+hello db 'AXIOM 81 / BIOS',13,10,0
+%elifdef ARRIVAL80
 hello db 'AXIOM 80 / BIOS',13,10,0
 %elifdef REPLACE79
 hello db 'AXIOM 79 / BIOS',13,10,0

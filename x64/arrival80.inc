@@ -234,6 +234,24 @@ digit78:
     add edi,8
     dec r8d
     jnz .parse
+%ifdef REVIEW81
+    mov al,[FIRST80]
+    mov [0x1002b9],al            ; immutable request for this submitted shift
+    test al,al
+    jz grant80
+    mov edi,SLOT80
+    movzx esi,byte [SIZE80]
+    movzx edx,byte [ROW80+2]
+    movzx ecx,byte [ROW80+3]
+    call prefix81
+    cmp eax,10
+    ja stop77
+    mov [0x1002b8],al            ; first unsafe arrival, zero if BA permitted
+    test al,al
+    jz grant80
+    mov byte [FIRST80],0
+    mov byte [CURRENT],0
+%endif
     jmp grant80
 
 advance80:
@@ -463,6 +481,25 @@ locked78:
 
 ; Paint only the released prefix. Keep EBP (the final status line) intact.
 show78:
+%ifdef REVIEW81
+    cmp byte [STATE80],0
+    je .entry
+    mov edi,0xb8000+1280
+    mov esi,ab81
+    cmp byte [0x1002b9],0
+    je .order
+    mov esi,ba81
+    cmp byte [0x1002b8],0
+    je .order
+    mov esi,guard81
+    call paint77
+    mov esi,0x1002b8
+    call number80
+    jmp .entry
+.order:
+    call paint77
+.entry:
+%endif
     mov edi,0xb8000+2240
     mov esi,entry80
     call paint77
@@ -555,6 +592,12 @@ entry80 db 'Input: ',0
 stats80 db 'Units / visible / notices / finish A B / error (hex): ',0
 hint80 db 'Header: costs AB, due AB, lab 0. Reports: 0 A / 1 B, run 00-99, signal 0-3.',0
 key80 db '0 verified  1 failed  2 critical  3 finished    @ review unit   No delivery',0
+%ifdef REVIEW81
+ab81 db 'Last shift: AB requested and selected.',0
+ba81 db 'Last shift: BA passed the review check.',0
+guard81 db 'Last shift: BA declined. AB protects report (hex) ',0
+prefix81: incbin 'build/prefix81.bin'
+%endif
 type80 db 'Enter header and reports. Enter runs one. Esc cancels.',0
 bad80 db 'Invalid shift. No work started.',0
 step80 db 'Step verified. Space runs one more. F10 stops.',0

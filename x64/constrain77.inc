@@ -474,7 +474,9 @@ count79:
 pending79 db 'Proposal',0
 ba79 db '   BA rows: ',0
 tie79 db 'No strict gain. Incumbent retained.',0
-%ifdef ARRIVAL80
+%ifdef REVIEW81
+title77 db 'AXIOM   /   PROTECTED INCIDENT REVIEW                    SEED 81',0
+%elifdef ARRIVAL80
 title77 db 'AXIOM   /   ORDERED INCIDENT REVIEW                       SEED 80',0
 %else
 title77 db 'AXIOM   /   REPLACEMENT OR RESTORE?                     SEED 79',0
