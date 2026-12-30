@@ -11,6 +11,12 @@
 %define USS 0x3b
 %define RETURN_VECTOR 32
 %define WORK 34
+%ifdef GENERATE_TASK
+%define OUTPUT 0x100500
+%define PHASE 0x100600
+%define DIFFERENCE (PHASE+8)
+%define SOURCE_META (PHASE+16)
+%endif
 %define SOURCE (USTACK+16)
 
 %ifdef SPLIT_TASK
@@ -320,6 +326,10 @@ task_log:
     cmp [0x100000],rax
     jne fail_task
 %ifdef TIMER_TASK
+%ifdef GENERATE_TASK
+    cmp qword [PHASE],1
+    je .generated_done
+%endif
     call save_event
 %ifdef DUAL_TASK
     cmp byte [CURRENT],1
@@ -343,6 +353,9 @@ task_log:
     mov dword [INPUT],21
 %endif
 %endif
+%ifdef GENERATE_TASK
+.stage:
+%endif
     ; All user mappings were removed. Restore supervisor-only staging
     ; leaves before wiping and copying the second fixture.
     page UTEXT,3
@@ -352,6 +365,16 @@ task_log:
 .complete:
 %ifdef DUAL_TASK
     call compare_runs
+%ifdef GENERATE_TASK
+    call prepare_generated
+    jnc .stage
+    mov edi,output_reject
+    call puts64
+    jmp .done
+.generated_done:
+    call compare_generated
+.done:
+%endif
 %endif
 %ifdef SWITCH_TASK
     call switch_console
@@ -368,6 +391,9 @@ revoke_user:
 %endif
     discard_pages
     ret
+%endif
+%ifdef GENERATE_TASK
+%include "x64/generate.inc"
 %endif
 fail_task:
 %ifdef RULE_TASK

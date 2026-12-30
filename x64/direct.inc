@@ -277,6 +277,11 @@
     cmp edi,51
     jb .restart
 .ok:
+%ifdef TEST_EMIT_STALL
+    jmp $
+%elifdef TEST_EMIT_CRASH
+    ud2
+%endif
     xor eax,eax
     int 32
     ud2

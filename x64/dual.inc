@@ -29,6 +29,12 @@ sample:
     movzx ebx,byte [CURRENT]
     shl ebx,8
     add ebx,FIRST
+%ifdef GENERATE_TASK
+    cmp qword [PHASE],1
+    jne .ordinary
+    mov ebx,OUTPUT
+.ordinary:
+%endif
     cmp qword [rbx+8],0
     jne .deny
     cmp rdi,51
@@ -78,6 +84,12 @@ stream_valid:
     movzx ecx,byte [CURRENT]
     shl ecx,8
     add ecx,FIRST
+%ifdef GENERATE_TASK
+    cmp qword [PHASE],1
+    jne .ordinary
+    mov ecx,OUTPUT
+.ordinary:
+%endif
     mov rax,[EVENT+56]
     cmp qword [rcx+8],0
     jne .bad

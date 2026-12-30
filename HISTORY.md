@@ -17,3 +17,4 @@
 - Seed 14: bounded conditionals
 - Seed 15: names with a limited lifetime
 - Seed 16: checked read-only compiler components
+- Seed 17: generated arithmetic programs

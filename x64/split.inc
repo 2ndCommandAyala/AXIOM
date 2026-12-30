@@ -13,6 +13,12 @@ split_init:
     mov edi,COMP_FRAME
     mov ecx,160
     rep stosq
+%ifdef GENERATE_TASK
+    mov edi,OUTPUT
+    mov ecx,64
+    rep stosq
+    mov qword [DIFFERENCE],-1
+%endif
     mov edi,HISTORY
     mov ecx,32
     rep stosq
@@ -48,6 +54,9 @@ verify_stream:
     mov rcx,[EVENT+56]
     cmp qword [EVENT+112],0
     jne .source_failure
+%ifdef GENERATE_TASK
+.words:
+%endif
     test rcx,rcx
     jz .bad
     cmp rcx,127
@@ -235,6 +244,12 @@ install_stream:
 %ifdef TEST_COPY_DAMAGE
     inc dword [BCPAGE+4]
 %endif
+%ifdef TEST_GEN_COPY
+    cmp qword [PHASE],1
+    jne .original
+    inc dword [BCPAGE]
+.original:
+%endif
     mov dword [BCPTE],BCPAGE|5  ; read-only, NX remains set
     call flush
     mov edi,BCPAGE
@@ -282,6 +297,30 @@ vm_only:
     mov eax,[ACCEPTED]
 %elifdef TEST_VM_HANG
     jmp $
+%endif
+%ifdef GENERATE_TASK
+    ; Control images only: default generator has more than 3 words.
+%ifdef TEST_GEN_SPIN
+    cmp edi,3
+    je $
+%elifdef TEST_GEN_WRITE
+    cmp edi,3
+    jne .normal_vm
+    mov byte [BCPAGE],0
+.normal_vm:
+%elifdef TEST_GEN_EXEC
+    cmp edi,3
+    jne .normal_vm
+    mov eax,BCPAGE
+    jmp rax
+.normal_vm:
+%elifdef TEST_GEN_EARLY
+    cmp edi,3
+    jne .normal_vm
+    xor eax,eax
+    int 32
+.normal_vm:
+%endif
 %endif
     lea edi,[BCPAGE+rdi*4]
     %include "x64/run.inc"
