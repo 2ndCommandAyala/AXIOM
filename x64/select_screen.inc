@@ -2,6 +2,8 @@
 screen_text:
 %ifdef KEEPER_LAB
 title43 db 'AXIOM  /  RECIPIENT + ACCEPTANCE LOG                         SEED 51',0
+%elifdef ROUTE_LAB
+title43 db 'AXIOM  /  LOCAL WORK AND RECEIPTS                            SEED 53',0
 %elifdef LINK_LAB
 %ifdef PEER_LAB
 title43 db 'AXIOM  /  LOCAL RECIPIENT                                    SEED 50',0
@@ -24,7 +26,9 @@ title43 db 'AXIOM  /  BATCH RECOVERY                                     SEED 44
 title43 db 'AXIOM  /  RULE SELECTION                                    SEED 43',0
 %endif
 boot43 db 'Checking compiler and rule...',0
-%ifdef LINK_LAB
+%ifdef ROUTE_LAB
+label43 db 'Simulation only. After eight reviews: Esc then F2 for local sender.',0
+%elifdef LINK_LAB
 label43 db 'Simulation only. Private serial link. No network or real accounts.',0
 %elifdef INBOX_LAB
 label43 db 'Synthetic only. ID 01-99, four duration (1-8) / deadline (01-20) pairs.',0

@@ -588,3 +588,10 @@ keeper: build/keeper.img build/send.img build/desk.img build/keeper.so
 	python3 x64/keeper_test.py
 keeper-arm: build/keeper-arm.elf build/keeper.so build/send.img build/peer.img build/desk.img
 	python3 x64/keeper_test.py --arm
+
+# New disposable media only. One-way ledger -> private UART handoff.
+build/route.img: build/send.img x64/route.inc
+	nasm $(LINK_FLAGS) -DROUTE_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: route
+route: build/route.img build/keeper.img build/peer.img build/desk.img
+	python3 x64/route_test.py

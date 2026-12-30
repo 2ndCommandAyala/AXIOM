@@ -4,7 +4,7 @@
 
 ![AXIOM runtime monitor: an over-budget rule fails while the live rule stays active](monitor.png)
 
-## Seed 52 · rebuild from signed sources, without existing build files
+## Seed 53 · from a blank queue to a local receipt
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 

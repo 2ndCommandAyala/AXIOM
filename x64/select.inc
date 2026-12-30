@@ -130,7 +130,9 @@ select_ready:
     call local_check
     cmp eax,24
     jae desk_halt
-%ifdef LINK_LAB
+%ifdef ROUTE_LAB
+    call boot53
+%elifdef LINK_LAB
     jmp start50
 %else
     call boot45
@@ -228,7 +230,12 @@ display_mode:
 
 ; Require matching make and break, no chord or intervening make.
 listen43:
-%ifdef LINK_LAB
+%ifdef ROUTE_LAB
+    cmp byte [0x11afff],0
+    je .local
+    call poll50
+.local:
+%elifdef LINK_LAB
     call poll50
 %endif
     in al,0x64
@@ -257,7 +264,10 @@ listen43:
     mov byte [KEY_DOWN],0
     cmp al,0x44                  ; F10
     je desk_halt
-%ifdef LINK_LAB
+%ifdef ROUTE_LAB
+    cmp byte [0x11afff],0
+    jne key50
+%elifdef LINK_LAB
     jmp key50
 %endif
 %ifdef INBOX_LAB
@@ -293,7 +303,10 @@ command45:
     jmp redraw43
 listen43.cancel:
     mov byte [KEY_DOWN],0
-%ifdef LINK_LAB
+%ifdef ROUTE_LAB
+    cmp byte [0x11afff],0
+    jne cancel50
+%elifdef LINK_LAB
     jmp cancel50
 %endif
 %ifdef INBOX_LAB

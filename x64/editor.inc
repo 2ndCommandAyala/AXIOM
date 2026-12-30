@@ -16,6 +16,10 @@ key45:
     cmp al,0x18                 ; O
     je begin48
 %endif
+%ifdef ROUTE_LAB
+    cmp al,0x3c                 ; F2 only at an idle ledger prompt
+    je enter53
+%endif
     cmp byte [DONE44],MAX45
     jae listen43
 %ifdef LEDGER_LAB

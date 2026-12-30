@@ -699,3 +699,6 @@ reason50 db 'No further operation. A missing reply means unknown, not rejected.'
 %ifdef KEEPER_LAB
 %include "x64/keeper.inc"
 %endif
+%ifdef ROUTE_LAB
+%include "x64/route.inc"
+%endif
