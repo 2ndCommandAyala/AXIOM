@@ -240,7 +240,7 @@ static unsigned key(unsigned state)
         }
     }
 }
-#ifndef COMPILE68
+#if !defined(COMPILE68) || defined(TRIAL69)
 static byte character(unsigned k)
 {
     static const char lower[]="..1234567890-=.\tqwertyuiop....asdfghjkl;....zxcvbnm...... ";

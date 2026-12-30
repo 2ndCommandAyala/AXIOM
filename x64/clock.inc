@@ -91,6 +91,10 @@ exit47:
 %ifdef TEST_CLOCK_LATE
     ; The user has already returned through INT 32. Keep IF clear at
     ; the boundary until the real IRQ is pending; do not forge a tick.
+%ifdef TEST_69_MODE
+    cmp dword [0x100258],TEST_69_MODE
+    jne .sample
+%endif
     cmp dword [INPUT],TEST_CLOCK_LATE
     jne .sample
     cmp al,RETURN_VECTOR

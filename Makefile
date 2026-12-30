@@ -776,3 +776,15 @@ build/compile68.img: build/edit67.img build/compile68.bin x64/lisp.inc x64/timer
 .PHONY: compile68
 compile68: build/compile68.img
 	python3 -u x64/compile68_test.py
+
+# Seed 69: volatile, separately approved compiler trials. Never run a product.
+build/trial69.bin: x64/note66.c x64/edit67.h x64/compile68.h x64/trial69.h x64/ata_read.h x64/reconcile.ld
+	mkdir -p build
+	$(CC) $(WS63_CFLAGS) -DEDIT67 -DCOMPILE68 -DTRIAL69 -c x64/note66.c -o build/trial69.o
+	$(LD) -T x64/reconcile.ld -o build/trial69.elf build/trial69.o
+	objcopy -O binary -j .text build/trial69.elf $@
+build/trial69.img: build/compile68.img build/trial69.bin x64/lisp.inc x64/timer.inc x64/note66.inc x64/boot.asm
+	nasm $(NOTE66_FLAGS) -DEDIT67=1 -DCOMPILE68=1 -DTRIAL69=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: trial69
+trial69: build/trial69.img
+	python3 -u x64/trial69_test.py

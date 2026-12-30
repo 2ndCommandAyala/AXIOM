@@ -248,7 +248,18 @@ worker_a:
 %ifdef WORKSPACE63
 %include "x64/plan63.inc"
 %elifdef LISP_LAB
-%ifdef TEST_68_FORBIDDEN
+%ifdef TEST_69_CAND
+    cmp edi,3
+    jne .normal
+    cmp word [LREAD],409         ; trial fixture differs from original
+    je .normal
+%ifdef TEST_69_SPIN
+    jmp $
+%else
+    mov al,[0x118000]
+%endif
+.normal:
+%elifdef TEST_68_FORBIDDEN
     cmp edi,TEST_68_FORBIDDEN
     jne .normal
     mov eax,0x118000           ; supervisor-only cached history

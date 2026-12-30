@@ -74,14 +74,24 @@ static void erase68(void)
 {
     zero(BUILD(3),1360);
     zero((byte *)0x116000,5*4096);
+#ifdef TRIAL69
+    zero((volatile byte *)BUTTON,36);
+#else
     zero((volatile byte *)BUTTON,24);
+#endif
 }
 static void heading68(const char *s)
 {
     for (unsigned i=0;i<2000;++i) VGA[i]=0x0720;
+#ifdef TRIAL69
+    text(0,2,11,"AXIOM   /   COMPILER TRIAL                                    SEED 69");
+    text(23,2,7,"Compiler sandbox only. No program execution, installation or writes.");
+    text(2,2,14,s);
+#else
     text(0,2,11,"AXIOM   /   READ-ONLY BUILD DESK                              SEED 68");
     text(2,2,14,s);
     text(23,2,7,"No execution. No installation. No disk writes.");
+#endif
 }
 static int stop68(const char *s)
 {
@@ -96,6 +106,7 @@ static int snapshot68(void)
     return t && t<=COUNT && n && n<=CAP && check67(1)
         && identical67(t-1,n) && shape(S,n) && intact68();
 }
+#ifndef TRIAL69
 static int show68(void)
 {
     unsigned n=SIZE68;
@@ -124,6 +135,9 @@ static int show68(void)
         if (k==1 || k==STOP) return stop68("Output erased.");
     }
 }
+#else
+#include "trial69.h"
+#endif
 static unsigned page68(unsigned p,unsigned n)
 {
     unsigned y=5,x=0;
@@ -143,8 +157,13 @@ static unsigned page68(unsigned p,unsigned n)
 __attribute__((section(".text.entry")))
 int boot61(unsigned event,unsigned result)
 {
+#ifdef TRIAL69
+    if (event>=7) return trial69(event,result);
+    MODE69=0;
+#else
     (void)result;
     if (event==7) return show68();
+#endif
     if (event) return stop68(event==1?"Compiler refused the document.":
                              event==5?"Compiler timeout.":"Safety stop.");
     SUBMISSIONS=0;

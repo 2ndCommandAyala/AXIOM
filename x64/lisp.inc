@@ -69,6 +69,19 @@ obs_stage:
     jmp .seal
 .vm:
 %endif
+%ifdef TRIAL69
+    ; Trial calls reuse the first compile slot (3), never the run slot.
+    cmp eax,3
+    jne .baseline
+    mov esi,0x117c00
+    cmp dword [0x100258],1
+    jb .baseline
+    cmp dword [0x100258],3
+    jbe .code
+    cmp dword [0x100258],4
+    jne fail_task
+.baseline:
+%endif
     mov esi,LBOOT
     test eax,eax
     jz .code
@@ -189,6 +202,30 @@ obs_finish:
     mov esi,EVENT
     mov ecx,16
     rep movsq
+%ifdef TRIAL69
+    cmp dword [0x100258],0
+    je .boot_path
+    cmp dword [INPUT],3
+    jne fail_task
+    ; The ordinary handler has checked and revoked user pages. A bad
+    ; return, timeout or page fault can never count as a translation.
+    mov edi,9
+    xor ecx,ecx
+    cmp byte [PROOF],1
+    jne console66
+    mov rcx,[EVENT+56]
+    cmp rcx,640
+    ja fail_task
+%ifdef TEST_69_CORRUPT
+    cmp dword [0x100258],TEST_69_CORRUPT
+    jne .unedited
+    xor byte [COPY+1],1
+.unedited:
+%endif
+    mov edi,8
+    jmp console66
+.boot_path:
+%endif
 %ifdef SELECT_LAB
     cmp dword [INPUT],5
     je select_check

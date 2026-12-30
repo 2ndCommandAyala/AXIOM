@@ -40,7 +40,12 @@ console66:
     mov esp,STACK_TOP
 %ifdef COMPILE68
     cmp edi,7
+%ifdef TRIAL69
+    mov esi,ecx                  ; pass checked byte count on direct entry
+    jae .invoke
+%else
     je .invoke                    ; retain reviewed snapshot through final check
+%endif
 %endif
     mov r8d,edi
     mov edx,ecx
