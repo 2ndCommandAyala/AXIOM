@@ -33,7 +33,8 @@ cold = sys.argv[1:] == ['--cold']
 resume = cold or sys.argv[1:] == ['--resume']
 receipts = resume or sys.argv[1:] == ['--receipts']
 sender_mode = sys.argv[1:] in (['--sender'],['--sender-check'])
-pause = sender_mode or sys.argv[1:] in (['--pause'], ['--pause-check'])
+restore_mode = sys.argv[1:] in (['--restore'],['--restore-check'],['--restore-arm'])
+pause = restore_mode or sender_mode or sys.argv[1:] in (['--pause'], ['--pause-check'])
 witness = pause or sys.argv[1:] in (['--witness'], ['--witness-check'])
 stream = witness or sys.argv[1:] in (['--stream'], ['--stream-check'])
 rank = sys.argv[1:] in (['--rank'], ['--rank-check'])
@@ -354,6 +355,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if restore_mode:
+    from restore_test import run
+    run(session,original,sys.argv[1]=='--restore-check',sys.argv[1]=='--restore-arm')
+    if passed:
+        print(len(passed),'restore boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    else:
+        print('offline controls passed; no guest started')
+    sys.exit(0)
 if sender_mode:
     from sender_test import run
     run(session,original,sys.argv[1]=='--sender-check')

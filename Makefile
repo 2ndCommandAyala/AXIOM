@@ -352,3 +352,29 @@ sender: build/pause.img
 	python3 x64/test.py --sender
 sender-check: build/pause.img
 	python3 x64/test.py --sender-check
+
+# Offline backup review. Same freestanding C source for the host harness.
+RESTORE_SRC = workflows/triage/restore.c workflows/triage/witness.c
+build/restore.so: $(RESTORE_SRC)
+	mkdir -p build
+	$(CC) $(RECEIPT_CFLAGS) -fPIC -shared -Wl,-z,defs,-z,noexecstack -o $@ $(RESTORE_SRC)
+.PHONY: restore-check restore
+restore-check: build/pause.img build/restore.so
+	python3 x64/test.py --restore-check
+restore: build/pause.img build/restore.so
+	python3 x64/test.py --restore
+
+# Optional cross-check on an emulated ARMv8 core without a guest OS.
+CC_ARM ?= clang
+LD_ARM ?= ld.lld
+ARMCFLAGS = --target=aarch64-none-elf -std=c11 -Wall -Wextra -Werror -Os -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only
+build/restore-arm.elf: $(RESTORE_SRC) arm64/start.S arm64/restore.c arm64/restore.ld
+	mkdir -p build
+	$(CC_ARM) --target=aarch64-none-elf -c arm64/start.S -o build/start-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c arm64/restore.c -o build/harness-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/restore.c -o build/restore-arm.o
+	$(CC_ARM) $(ARMCFLAGS) -c workflows/triage/witness.c -o build/witness-arm.o
+	$(LD_ARM) --no-undefined -T arm64/restore.ld -o $@ build/start-arm.o build/harness-arm.o build/restore-arm.o build/witness-arm.o
+.PHONY: restore-arm
+restore-arm: build/pause.img build/restore.so build/restore-arm.elf
+	python3 x64/test.py --restore-arm
