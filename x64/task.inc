@@ -20,6 +20,9 @@
 %include "x64/rule.inc"
 %endif
 %include "x64/mail.inc"
+%ifdef REVIEW_TASK
+%include "x64/review.inc"
+%endif
 %endif
 %endif
 %macro discard_pages 0
@@ -46,6 +49,12 @@ launch_user:
     mov ecx,end_a-worker_a
     cmp byte [CURRENT],0
     je .copy
+%ifdef REVIEW_TASK
+    mov esi,review_worker
+    mov ecx,review_end-review_worker
+    cmp byte [CURRENT],REVIEWER
+    je .copy
+%endif
     mov esi,worker_b
     mov ecx,end_b-worker_b
 .copy:
@@ -54,6 +63,19 @@ launch_user:
     mov ecx,fixture_end-fixture
 %endif
     rep movsb
+%ifdef REVIEW_TASK
+    cmp byte [CURRENT],REVIEWER
+    jne .ordinary
+    mov esi,SAMPLES
+    mov edi,SOURCE
+    mov ecx,51
+    rep movsb
+%ifdef TEST_COPY
+    dec byte [SOURCE+50]
+%endif
+    jmp .ready
+.ordinary:
+%endif
 %ifdef RULE_TASK
     cmp byte [CURRENT],0
     jne .ready
@@ -174,6 +196,14 @@ record_frame:
     jne rejected
 %ifdef TIMER_TASK
 %ifdef RULE_TASK
+%ifdef REVIEW_TASK
+    cmp byte [CURRENT],REVIEWER
+    jne .not_review
+    call verdict
+    jc rejected
+    jmp .check
+.not_review:
+%endif
     cmp byte [CURRENT],0
     jne .receiver
     call expected_rule
@@ -224,6 +254,11 @@ task_log:
     jne fail_task
 %ifdef TIMER_TASK
     call save_event
+%ifdef REVIEW_TASK
+    cmp byte [CURRENT],1
+    je .complete
+    call advance_review
+%else
     cmp byte [CURRENT],0
     jne .complete
 %ifdef MAIL_TASK
@@ -231,6 +266,7 @@ task_log:
 %else
     mov byte [CURRENT],1
     mov dword [INPUT],21
+%endif
 %endif
     ; All user mappings were removed. Restore supervisor-only staging
     ; leaves before wiping and copying the second fixture.

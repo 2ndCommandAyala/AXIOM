@@ -87,6 +87,9 @@
     inc eax
 %endif
     int 33
+%ifdef TEST_SELF_REVIEW
+    int 35
+%endif
 %ifdef TEST_AFTER
     int 34
 %elifdef TEST_HANG

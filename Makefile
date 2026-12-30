@@ -55,3 +55,10 @@ build/rule.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.in
 .PHONY: rule
 rule: build/rule.img
 	python3 x64/test.py --rule
+
+build/review.img: x64/boot.asm x64/task.inc x64/timer.inc x64/mail.inc x64/rule.inc x64/eval.inc x64/review.inc
+	mkdir -p build
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DMAIL_TASK=1 -DRULE_TASK=1 -DREVIEW_TASK=1 -f bin -Werror -w-reloc-abs-word -o $@ $<
+.PHONY: review
+review: build/review.img
+	python3 x64/test.py --review

@@ -264,7 +264,11 @@ tx16:
 %ifdef TIMER_TASK
 %ifdef MAIL_TASK
 %ifdef RULE_TASK
+%ifdef REVIEW_TASK
+hello db 'AXIOM 09 / BIOS',13,10,0
+%else
 hello db 'AXIOM 08 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 07 / BIOS',13,10,0
 %endif
@@ -426,7 +430,20 @@ long_entry:
     xor eax,eax
     stosw
     stosq
+%ifdef REVIEW_TASK
+    mov eax,review_sample
+    stosw
+    mov ax,CODE64
+    stosw
+    mov ax,0xee00
+    stosw
+    xor eax,eax
+    stosw
+    stosq
+    mov ecx,8
+%else
     mov ecx,10
+%endif
 %else
     mov ecx,12
 %endif

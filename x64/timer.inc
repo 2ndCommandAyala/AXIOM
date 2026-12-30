@@ -2,6 +2,11 @@
 ; IRQ0 -> vector 40, masked for kernel work; IRQ1..15 always masked.
 ; Default divisor 59659 / 1193182 Hz = about 50 ms of virtual time.
 %define CURRENT 0x100200
+%ifdef REVIEW_TASK
+; 0 = author, 1 = receiver. Keep their original history slots.
+%define REVIEWER 2
+%define REVIEW_FRAME 0x100600
+%endif
 %define INPUT   0x100204
 %define PROOF   0x100208
 %define HISTORY 0x100300
@@ -59,10 +64,46 @@ timer_arm:
     in al,0x21                 ; all IRQs masked before loading counter
     cmp al,0xff
     jne fail_task
+%ifdef TEST_IRQ_A
+%define INJECT_IRR 1
+%elifdef TEST_IRQ_REVIEW
+%define INJECT_IRR 1
+%endif
+%ifdef INJECT_IRR
+    ; Force a real pending IRQ while masked. The normal IRR read below
+    ; must reject startup; a polling timeout is NOT evidence of success.
+%ifdef TEST_IRQ_A
+    cmp byte [CURRENT],0
+%else
+    cmp byte [CURRENT],REVIEWER
+%endif
+    jne .normal
+    mov al,0x30
+    out 0x43,al
+    mov al,32
+    out 0x40,al
+    xor eax,eax
+    out 0x40,al
+    mov al,0x0a
+    out 0x20,al
+    mov ecx,100000
+.wait_irr:
+    in al,0x20
+    test al,1
+    jnz .latched
+    loop .wait_irr
+    jmp fail_task
+.latched:
+    mov byte [PROOF],1
+.normal:
+%endif
     mov al,0x0a
     out 0x20,al
     in al,0x20
-%ifdef TEST_ARM_A
+%ifdef TEST_ARM_REVIEW
+    cmp byte [CURRENT],REVIEWER
+    je fail_task
+%elifdef TEST_ARM_A
     cmp byte [CURRENT],0
     je fail_task
 %elifdef TEST_ARM_B
@@ -106,6 +147,11 @@ timed_out:
     jmp task_log
 
 save_event:
+%ifdef REVIEW_TASK
+    mov edi,REVIEW_FRAME
+    cmp byte [CURRENT],REVIEWER
+    je .record
+%endif
     mov edi,HISTORY
     cmp byte [CURRENT],0
     je .record

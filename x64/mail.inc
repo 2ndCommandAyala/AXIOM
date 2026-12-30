@@ -17,6 +17,12 @@
 %define ARRIVAL MBOX+104
 
 grant_init:
+%ifdef REVIEW_TASK
+    mov edi,REVIEW_FRAME
+    xor eax,eax
+    mov ecx,32
+    rep stosq
+%endif
 %ifdef RULE_TASK
     mov edi,SHADOW
     xor eax,eax
@@ -126,11 +132,27 @@ settle_offer:
 %ifdef TEST_CHANGED_ROUTE
     mov qword [TARGET],3
 %endif
-%ifdef RULE_TASK
+%ifdef REVIEW_TASK
+    call review_log
+%elifdef RULE_TASK
     call rule_log
 %endif
     mov edx,21
     mov esi,default_log
+%ifdef REVIEW_TASK
+    cmp byte [CURRENT],REVIEWER
+    jne .close
+    call verdict
+    jc .close
+    cmp rax,[REVIEW_FRAME+56]
+    jne .close
+    cmp qword [REVIEW_FRAME],RETURN_VECTOR
+    jne .close
+    cmp qword [REVIEW_FRAME+40],UTOP
+    jne .close
+    call valid_sender
+    jc .close
+%else
     cmp qword [USED],1
     jne .close
     cmp byte [CURRENT],0
@@ -159,6 +181,7 @@ settle_offer:
     jne .close
     cmp [EVENT+56],rax
     jne .close
+%endif
     mov edx,eax
     mov esi,delivered_log
     inc qword [COMMIT]
