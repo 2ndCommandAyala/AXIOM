@@ -9,13 +9,21 @@
 ; 6=fault. An expiry or fault is never converted to a successful proof.
 reset47:
     mov edi,VALID47
+%ifdef FLOW_LAB
+    mov ecx,18
+%else
     mov ecx,14
+%endif
     xor eax,eax
     rep stosq
     ret
 slot47:
     mov edi,[INPUT]
+%ifdef FLOW_LAB
+    cmp edi,7
+%else
     cmp edi,5
+%endif
     ja fail_task
     shl edi,4
     add edi,CLOCK47
@@ -136,7 +144,11 @@ exit47:
     mov al,3
 .refuse:
     cmp dword [INPUT],5
+%ifdef FLOW_LAB
+    jae .end
+%else
     je .end
+%endif
     mov [WHY47],al
 .end:
     ret

@@ -1,5 +1,9 @@
 ; All commands come through the make/break gate in listen43.
 key45:
+%ifdef FLOW_LAB
+    cmp byte [0x118000],0
+    jne key48
+%endif
     cmp al,1                     ; Escape
     je cancel45
     cmp byte [EDIT45],1
@@ -8,6 +12,10 @@ key45:
     je save45
     test byte [DONE44],1
     jnz .pending
+%ifdef FLOW_LAB
+    cmp al,0x18                 ; O
+    je begin48
+%endif
     cmp byte [DONE44],MAX45
     jae listen43
     cmp al,0x31                  ; N
@@ -89,6 +97,10 @@ save45:
     jne cancel45
     call write45
 cancel45:
+%ifdef FLOW_LAB
+    cmp byte [0x118000],0
+    jne cancel48
+%endif
     call clear_line45
     cmp byte [MODE],BLOCKED
     je redraw43

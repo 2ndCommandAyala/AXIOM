@@ -150,6 +150,9 @@ blank46:
     ret
 
 stop46:
+%ifdef FLOW_LAB
+    call wipe48
+%endif
 %ifdef CLOCK_LAB
     cmp byte [0x100df1],0
     jne report47

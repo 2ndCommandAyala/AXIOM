@@ -1,6 +1,8 @@
 ; Last two sectors of the read-only data track, at linear 0xe000.
 screen_text:
-%ifdef CLOCK_LAB
+%ifdef FLOW_LAB
+title43 db 'AXIOM  /  BACKUP CHECKS + LOCAL NOTICE REVIEW                SEED 48',0
+%elifdef CLOCK_LAB
 title43 db 'AXIOM  /  DEADLINE CHECK                                     SEED 47',0
 %elifdef TWIN_LAB
 title43 db 'AXIOM  /  LOCAL QUEUE + SEPARATE RECEIPTS                    SEED 46',0
@@ -20,7 +22,11 @@ label43 db 'Synthetic checks. Enter commits 16 queues to a disposable test disk.
 label43 db 'Four synthetic backup checks per queue. No real jobs or writes.',0
 %endif
 %ifdef INBOX_LAB
+%ifdef FLOW_LAB
+guide43 db 'N New   P/Y Select   G Run   R Arrival   O Outcomes   F10 Stop',0
+%else
 guide43 db 'N New    P Preview    Y Confirm    G Run    R Arrival    F10 Stop',0
+%endif
 gate43 db 'Format: ID T DD T DD T DD T DD B     B: 0 unknown, 1 qualified, 2 high',0
 %else
 guide43 db 'P  Preview     Y  Confirm     Enter  Run     R  Roll back     F10  Stop',0

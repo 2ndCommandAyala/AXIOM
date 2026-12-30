@@ -57,6 +57,17 @@ start:
     xor dx,dx
     int 0x13
     jc disk_stop
+%ifdef FLOW_LAB
+    ; Cylinder 1 head 1 sectors 1..8. One supervisor integration page.
+    mov ax,0x1200
+    mov es,ax
+    xor bx,bx
+    mov ax,0x0208
+    mov cx,0x0101
+    mov dx,0x0100
+    int 0x13
+    jc disk_stop
+%endif
     xor ax,ax
     mov es,ax
 %endif
@@ -549,6 +560,10 @@ protected:
     mov dword [PT+16*8],0x10001
 %ifdef INBOX_LAB
     mov dword [PT+17*8],0x11001
+%ifdef FLOW_LAB
+    mov dword [PT+18*8],0x12001
+    page 0x118000,3
+%endif
 %endif
     page 0x117000,3
 %endif
@@ -1006,7 +1021,15 @@ times 8192-($-$$) db 0
 %else
 times 4096-($-$$) db 0
 %endif
+%ifdef FLOW_LAB
+times 0x2400-($-$$) db 0
+section .flow start=0xe800 vstart=0x12000
+%include "x64/flow.inc"
+times 4096-($-$$) db 0
+times 1474560-0x6c00-($-$$) db 0
+%else
 times 1474560-0x4800-($-$$) db 0
+%endif
 %else
 times 1474560-($-$$) db 0
 %endif

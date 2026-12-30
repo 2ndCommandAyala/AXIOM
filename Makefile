@@ -541,3 +541,10 @@ clock-check: build/clock.img build/desk.img
 	python3 x64/clock_test.py --controls
 clock: clock-check
 	python3 x64/clock_test.py --series
+
+# The two-drive keyboard lab plus volatile, isolated outcome review.
+build/flow.img: build/clock.img x64/flow.inc build/observed.bin build/witness.bin
+	nasm -DUSER_TASK=1 -DTIMER_TASK=1 -DOBS_TASK=1 -DLISP_LAB=1 -DDESK_LAB=1 -DSELECT_LAB=1 -DKEEP_LAB=1 -DINBOX_LAB=1 -DTWIN_LAB=1 -DCLOCK_LAB=1 -DFLOW_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: flow
+flow: build/flow.img build/desk.img
+	python3 x64/flow_test.py

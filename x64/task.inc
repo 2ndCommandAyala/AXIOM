@@ -100,6 +100,13 @@ launch_user:
     ; Both fresh pages and unused space start zero. Copy under NX.
     call wipe
     mov edi,UTEXT
+%ifdef FLOW_LAB
+    cmp dword [INPUT],6
+    jb .ordinary_vm
+    call choose48
+    jmp .copy
+.ordinary_vm:
+%endif
 %ifdef TIMER_TASK
 %ifdef SPLIT_TASK
     mov esi,vm_only
@@ -131,7 +138,16 @@ launch_user:
     mov esi,fixture
     mov ecx,fixture_end-fixture
 %endif
-%ifdef BUNDLE_TASK
+%ifdef FLOW_LAB
+    mov ebx,esi
+    mov edx,ecx
+    rep movsb
+    mov esi,ebx
+    mov ecx,edx
+    mov edi,UTEXT
+    repe cmpsb
+    jne fail_task
+%elifdef BUNDLE_TASK
     ; Trusted assembly labels, not addresses or sizes from the medium.
     mov ebx,esi
     mov edx,ecx

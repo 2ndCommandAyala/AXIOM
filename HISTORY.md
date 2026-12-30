@@ -48,3 +48,4 @@
 - Seed 45: enter work after boot
 - Seed 46: check a separate history before resuming
 - Seed 47: distinguish expired work from a valid return
+- Seed 48: follow a checked order to a local proposal

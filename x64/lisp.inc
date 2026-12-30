@@ -21,6 +21,9 @@ obs_clear:
     mov qword [LSIG],0
     ret
 obs_read:
+%ifdef FLOW_LAB
+    call wipe48
+%endif
 %ifdef CLOCK_LAB
     call reset47
 %endif
@@ -55,6 +58,13 @@ obs_stage:
     mov ecx,512
     rep stosq
     mov eax,[INPUT]
+%ifdef FLOW_LAB
+    cmp eax,6
+    jb .vm
+    call stage48
+    jmp .seal
+.vm:
+%endif
     mov esi,LBOOT
     test eax,eax
     jz .code
@@ -165,6 +175,10 @@ obs_return:
 
 obs_finish:
     mov esp,STACK_TOP
+%ifdef FLOW_LAB
+    cmp dword [INPUT],6
+    jae finish48
+%endif
     mov eax,[INPUT]
     shl eax,7
     lea edi,[rax+FRAMES]
