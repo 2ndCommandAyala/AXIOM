@@ -137,7 +137,9 @@ review_worker:
     xor edi,edi
     xor ebx,ebx
     mov qword [USTACK],0x909
-%ifdef TEST_REVIEW_SEND
+%ifdef TEST_CONTROL_WRITE
+    mov byte [0x100700],2
+%elifdef TEST_REVIEW_SEND
     mov edx,1
     mov esi,2
     mov eax,68

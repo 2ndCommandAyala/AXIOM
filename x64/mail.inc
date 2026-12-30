@@ -35,8 +35,14 @@ grant_init:
     rep stosq
     mov qword [OWNER],0
     mov qword [TARGET],2
+%ifdef SWITCH_TASK
+    ; Reviewer sees the proposed version number, not an activation grant.
+    mov qword [STAMP],2
+    mov qword [EPOCH],2
+%else
     mov qword [STAMP],1
     mov qword [EPOCH],1
+%endif
     mov qword [ACTIVE],1
 %ifdef TEST_SMALL
     mov dword [INPUT],17

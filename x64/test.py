@@ -5,12 +5,13 @@ import sys, hashlib, json, os, re, select, socket, struct, subprocess, tempfile,
 if not __debug__:
     raise RuntimeError("assertions required")
 task = sys.argv[1:] == ['--task']
-review = sys.argv[1:] == ['--review']
+switch = sys.argv[1:] == ['--switch']
+review = switch or sys.argv[1:] == ['--review']
 rule = review or sys.argv[1:] == ['--rule']
 mail = rule or sys.argv[1:] == ['--mail']
 timer = mail or sys.argv[1:] == ['--timer']
 assert task or timer or not sys.argv[1:]
-image = Path('build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
+image = Path('build/switch.img' if switch else 'build/review.img' if review else 'build/rule.img' if rule else 'build/mail.img' if mail else 'build/timer.img' if timer else 'build/task.img' if task else 'build/x64.img').resolve()
 original = image.read_bytes()
 assert len(original)==1474560 and original[510:512]==b'\x55\xaa'
 assert not any(original[0x2400:])
@@ -19,6 +20,7 @@ passed=[]
 
 def build(dest, inject):
     options = [f'-DTEST_{inject}=1'] if inject else []
+    if switch: options.append('-DSWITCH_TASK=1')
     if review: options.append('-DREVIEW_TASK=1')
     if rule: options.append('-DRULE_TASK=1')
     if mail: options.append('-DMAIL_TASK=1')
@@ -46,22 +48,29 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
              '-drive',f'file={use},if=floppy,format=raw,readonly=on']
         for env,flag in [('SEABIOS','-bios'),('QEMU_DATA','-L')]:
             if env in os.environ:cmd.extend([flag,os.environ[env]])
-        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stdin=subprocess.DEVNULL,
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stdin=subprocess.PIPE if switch else subprocess.DEVNULL,
                               stderr=subprocess.PIPE) as proc:
             try:
                 data=b''
                 limit=time.monotonic()+7
                 observe=inject=='OBSERVE'
+                dialogue = None
+                if switch:
+                    from switch_test import Dialogue
+                    dialogue = Dialogue(case)
+                    limit += 10
                 while not re.search(rb'(?:READY64|HALT [A-Z0-9_/]+| HALTED)\r\n$',data):
                     if not select.select([proc.stdout],[],[],max(0,limit-time.monotonic()))[0]:
                         raise TimeoutError((case,data))
                     block=os.read(proc.stdout.fileno(),2048)
                     if not block: raise RuntimeError((case,data,proc.stderr.read(512)))
                     data+=block
+                    if switch:
+                        dialogue.drive(proc.stdin,data)
                     if observe and re.search(rb'LONG64 RAM64 OK E820_COUNT=[0-9A-F]{16}\r\n$',data):
                         break
                 lines=data.decode('ascii').splitlines()
-                assert lines[0]==('AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
+                assert lines[0]==('AXIOM 10 / BIOS' if switch else 'AXIOM 09 / BIOS' if review else 'AXIOM 08 / BIOS' if rule else 'AXIOM 07 / BIOS' if mail else 'AXIOM 06 / BIOS' if timer else 'AXIOM 05 / BIOS' if task else 'AXIOM 04 / BIOS'),lines
                 with socket.socket(socket.AF_UNIX) as sock:
                     sock.settimeout(4)
                     sock.connect(str(qmp))
@@ -131,7 +140,9 @@ def session(case, cpu='qemu64', memory=32, inject=None, refuse=None, trap=None, 
                             flags=1 if page in (8,9) else (nx|1 if page in (5,10,11) else nx|3)
                             want[1536+page]=(page<<12)|flags
                         assert actual==want,(lines,regs[:720],actual)
-                        if review:
+                        if switch:
+                            dialogue.verify(lines,field,mem)
+                        elif review:
                             from review_test import check_review
                             check_review(case,probe,inject,lines,field,mem)
                         elif rule:
@@ -204,6 +215,11 @@ with tempfile.TemporaryDirectory() as tmp:
     rebuilt=Path(tmp)/'rebuilt.img'
     build(rebuilt,None)
     assert rebuilt.read_bytes()==original
+if switch:
+    from switch_test import run
+    run(session)
+    print(len(passed),'switch boots passed; SHA256',hashlib.sha256(original).hexdigest())
+    sys.exit(0)
 if review:
     from review_test import run
     run(session)

@@ -265,7 +265,11 @@ tx16:
 %ifdef MAIL_TASK
 %ifdef RULE_TASK
 %ifdef REVIEW_TASK
+%ifdef SWITCH_TASK
+hello db 'AXIOM 10 / BIOS',13,10,0
+%else
 hello db 'AXIOM 09 / BIOS',13,10,0
+%endif
 %else
 hello db 'AXIOM 08 / BIOS',13,10,0
 %endif

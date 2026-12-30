@@ -10,3 +10,4 @@
 - Seed 7: one-use scalar grant
 - Seed 8: protected rule replay
 - Seed 9: independent review before delivery
+- Seed 10: reversible activation in protected RAM

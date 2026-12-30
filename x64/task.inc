@@ -275,6 +275,9 @@ task_log:
     call flush
     jmp launch_user
 .complete:
+%ifdef SWITCH_TASK
+    call switch_console
+%endif
 %endif
     mov rdi,returned_text
     call puts64
@@ -363,3 +366,7 @@ fixture:
     int RETURN_VECTOR
     ud2
 fixture_end:
+
+%ifdef SWITCH_TASK
+%include "x64/switch.inc"
+%endif
