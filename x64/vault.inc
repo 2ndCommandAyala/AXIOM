@@ -6,7 +6,7 @@
 %define SECOND46 0x117a70
 %ifdef SHARED_LAB
 ; Lane selection is not an ATA device selector. The pool has one
-; drive; SECOND46 remains zero for its entire lifetime.
+; drive except in Seed 59, which reserves the slave for witness sectors.
 %define LANE56  0x11a190
 %define TAG56   'AX57SLOT'
 %else
@@ -95,7 +95,9 @@ ata_issue:
     cmp byte [SECOND46],0
     je .role
 %ifdef SHARED_LAB
+%ifndef PROGRESS59_LAB
     jmp .invalid
+%endif
 %endif
     cmp byte [SECOND46],1
     jne .invalid

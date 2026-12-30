@@ -6,7 +6,12 @@
 %define EDIT58   rbp+56
 %define VERSION58 (SCR56+16)
 %define BEFORE58  (SCR56+20)
+%ifdef PROGRESS59_LAB
+%define TAG58    'AX59WORK'
+%include "x64/progress59.inc"
+%else
 %define TAG58    'AX58SWAP'
+%endif
 
 ; Validate one canonical 16-byte job, including all padding. ESI points
 ; to kind, timestamp, four observations and (only if done) four results.
@@ -86,6 +91,9 @@ valid58:
     ret
 
 scan56:
+%ifdef PROGRESS59_LAB
+    call read59
+%endif
     call media_check
     jc mediafail57
     movzx r8d,byte [LANE56]
@@ -116,6 +124,12 @@ scan56:
     mov ecx,128
     repe scasq
     jne .bad
+%ifdef PROGRESS59_LAB
+    mov edi,WBUF59
+    mov ecx,64
+    repe scasq
+    jne .bad
+%endif
     clc
     ret
 .committed:
@@ -161,6 +175,10 @@ scan56:
     repe cmpsq
     jne .bad
 .copy:
+%ifdef PROGRESS59_LAB
+    call match59
+    jc .bad
+%endif
     mov esi,IO_BUF+16
     mov edi,SCR56
     mov ecx,2
@@ -280,6 +298,14 @@ store56:
     dec dword [NEW49+12]
 %endif
     mov r14d,NEW49
+%ifdef PROGRESS59_LAB
+    push r13
+    call write59
+    pop r13
+%ifdef TEST_PROGRESS59
+    jmp stop50
+%endif
+%endif
     call put_sector.swap
     jc quarantine56
 %ifdef TEST_AFTER58
@@ -315,6 +341,10 @@ authorize58:
     add eax,LEFT56
     cmp eax,ebp
     jne .bad
+%ifdef PROGRESS59_LAB
+    cmp r14d,WBUF59
+    je authorize_claim59
+%endif
     mov edi,NEW49
     call valid58
     jc .bad
@@ -365,6 +395,14 @@ authorize58:
     mov ecx,2
     repe cmpsq
     jne .bad
+%ifdef PROGRESS59_LAB
+    cmp byte [SECOND46],0
+    je .primary
+    cmp r14d,NEW49
+    jne .bad
+    jmp target59
+.primary:
+%endif
     cmp r14d,NEW49
     jne .commit
     cmp r10d,r13d
@@ -459,6 +497,10 @@ info58:
 prev58 db 'Prior version ',0
 cancelled58 db '   CANCELLED',0
 done58 db '   DONE    ',0
+%ifdef PROGRESS59_LAB
+badinfo58 db 'Unconfirmed review. Preserve both disks. No retry or replacement.',0
+%else
 badinfo58 db 'Record conflict. No replacement allowed.',0
+%endif
 noinfo58 db 'No prior version. Only an explicit arm can start a review.',0
 new58 db 'Replacement draft (D save paused / Esc discard): ',0

@@ -59,3 +59,4 @@
 - Seed 56: two independently scheduled reviews
 - Seed 57: one journal for four independent reviews
 - Seed 58: reuse a completed review slot
+- Seed 59: separately retained review progress

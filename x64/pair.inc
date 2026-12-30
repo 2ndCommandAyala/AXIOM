@@ -482,6 +482,9 @@ tick56:
     sub edx,[rbp+4]
     cmp edx,3
     ja expired56
+%ifdef PROGRESS59_LAB
+    call claim59
+%endif
     mov [rbp+20],eax
     cmp byte [rbp+17],0
     jne stop50
@@ -578,7 +581,11 @@ accept56:
 reject56:
     mov esp,STACK_TOP
     call resume56
+%ifdef PROGRESS59_LAB
+    mov byte [STATUS56],BAD56  ; unresolved claim, no further dispatch
+%else
     mov byte [STATUS56],FAILED56
+%endif
 reset56:
     call obs_clear
     call wipe48
