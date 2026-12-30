@@ -1184,6 +1184,9 @@ contract:
 %endrep
 %endif
 %endif
+%ifdef RETURN86
+%include "x64/return86.inc"
+%endif
 times 0x2400-($-$$) db 0
 %ifdef RECONCILE61
 %ifdef PAIR65

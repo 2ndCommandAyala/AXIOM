@@ -224,7 +224,11 @@ paint:
 .end:
     ret
 
+%ifdef RETURN86
+title85   db 'AXIOM   /   CHOOSE ONE ROLE                         SEED 86',0
+%else
 title85   db 'AXIOM   /   CHOOSE ONE ROLE                         SEED 85',0
+%endif
 one85     db '1   Dispatch     Run a checked shift. Cannot accept it.',0
 two85     db '2   Review       Inspect a finished shift. Cannot dispatch.',0
 three85   db '3   Recovery     Fill missing review sectors. No new acceptance.',0
@@ -241,5 +245,9 @@ stop85 db 'STOPPED. Restart required.',0
 refused85 db 'ROLE REFUSED. Read or integrity check failed. Restart required.',0
 role db 0xff
 cylinder db 0
+%ifdef RETURN86
+checks: incbin 'build/slots86.dat'
+%else
 checks: incbin 'build/slots85.dat'
+%endif
 times 4096-($-$$) db 0

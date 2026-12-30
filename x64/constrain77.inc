@@ -311,9 +311,17 @@ screen77:
     mov esi,TRACE77
     call paint77
 %ifdef WORK78
+%ifdef RETURN86
+    call render86
+%else
     call show78
 %endif
+%endif
+%ifdef RETURN86
+    mov esi,keys86
+%else
     mov esi,key77
+%endif
     mov edi,0xb8000+1600
     call paint77
     mov esi,controls77
@@ -357,8 +365,15 @@ screen77:
     in al,0x60
     test al,0x80
     jnz .wait
+%ifdef RETURN86
+    ; Preserve all cross-span addresses used by the journal and scheduler.
+    jmp near keyboard86
+    times 3 nop
+.continue86:
+%else
     cmp al,0x44
     je stop77
+%endif
 %ifdef REVIEWER83
     jmp keyboard83
 %endif

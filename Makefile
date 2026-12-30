@@ -1033,3 +1033,28 @@ roles85: build/roles85.img build/desk.img build/triage.so build/park83_1.img bui
 	python3 -I workflows/window/layout85.py
 	python3 -B x64/roles85_test.py > build/roles85.jsonl
 	python3 -I workflows/window/audit85.py build/roles85.jsonl
+
+RETURN86_FLAGS = $(JOURNAL82_FLAGS) -DSET83=1 -DRETURN86=1
+RETURN86_FILES = build/roles85.img x64/boot.asm x64/constrain77.inc x64/return86.inc x64/task.inc
+build/work86.img: $(RETURN86_FILES) build/dispatch83.bin
+	nasm $(RETURN86_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/review86.img: $(RETURN86_FILES) build/accept83.bin
+	nasm $(RETURN86_FLAGS) -DREVIEWER83=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+build/repair86.img: $(RETURN86_FILES) build/mend84.bin
+	nasm $(RETURN86_FLAGS) -DREVIEWER83=1 -DREPAIR84=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK86 = workflows/window/pack86.py workflows/window/layout85.py
+build/slots86.dat: build/work86.img build/review86.img build/repair86.img $(PACK86)
+	python3 -I workflows/window/pack86.py table
+build/menu86.bin: build/slots86.dat x64/menu85.asm x64/check85.inc
+	nasm -DRETURN86=1 -f bin -Werror -o $@ x64/menu85.asm
+build/first86.bin: build/menu86.bin x64/first85.asm x64/check85.inc $(PACK86)
+	crc=$$(python3 -I workflows/window/pack86.py menu-crc) && nasm -DRETURN86=1 -DMENU_CRC=$$crc -f bin -Werror -o $@ x64/first85.asm
+build/return86.img: build/first86.bin build/menu86.bin $(PACK86)
+	python3 -I workflows/window/pack86.py image
+
+.PHONY: return86
+return86: build/return86.img build/desk.img build/triage.so build/park83_1.img build/park83_2.img build/park83_3.img build/park83_4.img
+	python3 -I workflows/window/audit85.py evidence/rehearsal/roles85.jsonl
+	python3 -I workflows/window/burden86.py evidence/rehearsal/roles85.jsonl
+	python3 -B x64/return86_test.py > build/return86.jsonl
+	python3 -I workflows/window/audit86.py build/return86.jsonl

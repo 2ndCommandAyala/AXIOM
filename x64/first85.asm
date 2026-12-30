@@ -50,7 +50,11 @@ failed:
 .halt:
     hlt
     jmp .halt
+%ifdef RETURN86
+msg db 'AXIOM 86: BOOT REFUSED',0
+%else
 msg db 'AXIOM 85: BOOT REFUSED',0
+%endif
 %include "x64/check85.inc"
 times 510-($-$$) db 0
 dw 0xaa55
