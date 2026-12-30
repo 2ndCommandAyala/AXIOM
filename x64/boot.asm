@@ -184,7 +184,11 @@ entry:
     mov es,ax
     mov ax,0xa5a5
     mov di,0xc000
+%ifdef MODULE_TASK
+    mov cx,8192
+%else
     mov cx,6144
+%endif
     rep stosw
     mov bx,0xc000
     mov ax,0x0210
@@ -200,7 +204,14 @@ entry:
     xor ax,ax
     mov es,ax
     mov bx,0xe000
+%ifdef MODULE_TASK
+    mov ax,0x0210               ; LBA 54..69: VM plus source, end at ffff
+%ifdef TEST_MODULE_SHORT
+    dec ax
+%endif
+%else
     mov ax,0x0208
+%endif
     mov cx,0x0101
     mov dx,0x0100
 %ifdef TEST_BUNDLE_IO
@@ -327,7 +338,9 @@ hello db 'AXIOM 09 / BIOS',13,10,0
 %else
 %ifdef DUAL_TASK
 %ifdef SPLIT_TASK
-%ifdef ORDER_TASK
+%ifdef MODULE_TASK
+hello db 'AXIOM 23 / BIOS',13,10,0
+%elifdef ORDER_TASK
 hello db 'AXIOM 22 / BIOS',13,10,0
 %elifdef CURSOR_TASK
 hello db 'AXIOM 21 / BIOS',13,10,0
@@ -591,6 +604,9 @@ long_entry:
     jmp rax
 %endif
 %ifdef TRANSLATE_TASK
+%ifdef MODULE_TASK
+    call validate_module
+%endif
     call validate_expression
     jc invalid_expression
 %endif
@@ -707,6 +723,9 @@ put64:
 %include "x64/task.inc"
 %ifdef BUNDLE_TASK
 %include "x64/bundle.inc"
+%ifdef MODULE_TASK
+%include "x64/module.inc"
+%endif
 %endif
 gdtr64 dw 63
     dq GDT_COPY
@@ -734,7 +753,9 @@ cr2_tag db ' CR2=',0
 stopped db ' HALTED',13,10,0
 %ifdef RULE_TASK
 ; Fixed offsets for data-only replay. Never copy these bytes into user text.
-%ifdef ORDER_TASK
+%ifdef MODULE_TASK
+; No embedded source. The module is read from the last data slot.
+%elifdef ORDER_TASK
 times 0x22a0-($-$$) db 0
 proposal db order_end-proposal-1,'(let a (at x) (let b (* 16 s) (: (+ x 1) (if0 (- a 32) b (if0 (- a 40) b (if0 (- a 41) (+ (* 16 u) (+ t 1)) (if0 (- a 42) (+ (* 4 b) 48) (if0 (- a 43) (+ (* 4 b) 16) (if0 (- a 45) (+ (* 4 b) 32) (+ b (if0 (- 120 a) 1 (- a 43))))))))))))'
 order_end:

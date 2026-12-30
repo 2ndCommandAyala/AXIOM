@@ -39,7 +39,14 @@
 %define DIFFERENCE (PHASE+8)
 %define SOURCE_META (PHASE+16)
 %endif
+%ifdef MODULE_TASK
+%define MODULE_BASE 0xf000
+%define MODULE_PTE (PT+15*8)
+%define MODULE_FLAGS 0x100680
+%define SOURCE (MODULE_BASE+15)  ; text at SOURCE+1, u16 length at SOURCE-1
+%else
 %define SOURCE (USTACK+16)
+%endif
 
 %ifdef SPLIT_TASK
 %define BCPAGE 0x114000
@@ -155,6 +162,12 @@ launch_user:
     jmp .ready
 .source:
 %endif
+%ifdef MODULE_TASK
+    ; Only compiler and direct reader reach .source. No writable copy.
+    cmp qword [MODULE_PTE],0
+    jne fail_task
+    page MODULE_BASE,5
+%else
     mov esi,proposal
     mov edi,SOURCE
 %ifdef ORDER_TASK
@@ -167,6 +180,7 @@ launch_user:
     mov ecx,129
 %endif
     rep movsb
+%endif
 .ready:
 %ifdef TRANSLATE_TASK
     call install_expression
@@ -427,6 +441,17 @@ task_log:
     jmp park
 %ifdef RULE_TASK
 revoke_user:
+%ifdef MODULE_TASK
+    movzx edx,byte [CURRENT]
+    cmp qword [PHASE],1
+    jne .module_stage
+    mov edx,3
+.module_stage:
+    mov rax,[MODULE_PTE]
+    mov [MODULE_FLAGS+rdx*8],rax
+    mov qword [MODULE_PTE],0
+    call flush
+%endif
 %ifdef TRANSLATE_TASK
     call remove_expression
 %endif

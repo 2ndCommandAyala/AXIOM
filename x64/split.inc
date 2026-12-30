@@ -14,6 +14,11 @@ split_init:
     mov ecx,160
     rep stosq
 %ifdef GENERATE_TASK
+%ifdef MODULE_TASK
+    mov edi,MODULE_FLAGS
+    mov ecx,4
+    rep stosq
+%endif
     mov edi,OUTPUT
     mov ecx,64
     rep stosq
@@ -380,6 +385,14 @@ vm_only:
     int 32
 .normal_vm:
 %endif
+%endif
+%ifdef TEST_MODULE_VM
+    movzx eax,byte [SOURCE+1]
+%elifdef TEST_MODULE_REUSE
+    test esi,esi
+    jnz .no_module_read
+    movzx eax,byte [SOURCE+1]
+.no_module_read:
 %endif
 %ifdef TEST_INPUT_WRITE
     mov byte [TEXT_INPUT+2],0

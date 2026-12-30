@@ -95,7 +95,7 @@ def run(session,full):
     print('81 four-operator sequences; 121 distinct pending stacks including empty')
 
 
-def check_order(image,probe,kind,lines,field,mem):
+def check_order(image,probe,kind,lines,field,mem,*,module_offset=None):
     rule=RULE
     if isinstance(probe,Probe) and probe.valid:
         rule=probe.rule
@@ -104,7 +104,14 @@ def check_order(image,probe,kind,lines,field,mem):
         refused(probe,'LATE_AT' if kind in LATE else kind,lines,field,mem,
                 history=receipt,controls=FAULTS)
         return
-    assert image[OFFSET+1:OFFSET+1+len(rule)]==rule
+    offset,width=OFFSET,1
+    if module_offset is not None:
+        offset,width=module_offset+14,2
+        size=int.from_bytes(image[offset:offset+width],'little')
+        assert 0<size<=512
+        rule=image[offset+width:offset+width+size]
+    else:
+        assert image[OFFSET+1:OFFSET+1+len(rule)]==rule
     raw=render(probe.tree if probe else DEFAULT)
     if kind is None and (probe is None or probe.invalid is None):
         for i in (0,1):
@@ -112,4 +119,4 @@ def check_order(image,probe,kind,lines,field,mem):
             assert trail==receipt(raw),(lines,i,trail.hex(),mem(0x100300+i*128,128).hex())
             assert unpack('<Q',mem(0x100370+i*128,8))[0]>>32==len(raw)
         assert unpack('<Q',mem(0x100170,8))[0]>>32==0
-    check_nested(image,probe,kind,lines,field,mem,rule_size=len(rule),rule_offset=OFFSET)
+    check_nested(image,probe,kind,lines,field,mem,rule_size=len(rule),rule_offset=offset,rule_width=width)

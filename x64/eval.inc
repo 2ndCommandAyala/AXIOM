@@ -14,6 +14,16 @@
     xor r10d,r10d               ; number of visible binding names
 %endif
     mov r14,rdi                 ; query x
+%ifdef MODULE_TASK
+%ifdef TEST_MODULE_WRITE
+    mov byte [SOURCE+1],0
+%elifdef TEST_MODULE_EXEC
+    mov eax,SOURCE+1
+    jmp rax
+%endif
+    movzx ebp,word [SOURCE-1]
+    cmp ebp,512
+%else
     movzx ebp,byte [SOURCE]
 %ifdef ORDER_TASK
     cmp ebp,239
@@ -23,6 +33,7 @@
     cmp ebp,143
 %else
     cmp ebp,127
+%endif
 %endif
     ja .length
     mov esi,SOURCE+1

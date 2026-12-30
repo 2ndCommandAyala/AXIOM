@@ -1,12 +1,24 @@
 ; Ring 3. Re-read the source for every x. Each open list holds only
 ; its operator, operand phase and first value. No tokens or postfix VM.
 %define FRAMES (USTACK+256)
+%ifdef MODULE_TASK
+%ifdef TEST_MODULE_DIRECT
+    mov byte [SOURCE+1],0
+%elifdef TEST_MODULE_JUMP
+    mov eax,SOURCE+1
+    jmp rax
+%endif
+    movzx r12d,word [SOURCE-1]
+%else
     movzx r12d,byte [SOURCE]
+%endif
 %ifdef TRANSLATE_TASK
 %ifdef TEST_DIRECT_WRITE
     mov byte [TEXT_INPUT],0
 %endif
-%ifdef ORDER_TASK
+%ifdef MODULE_TASK
+    cmp r12d,512
+%elifdef ORDER_TASK
     cmp r12d,239
 %elifdef CURSOR_TASK
     cmp r12d,191
