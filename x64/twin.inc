@@ -236,6 +236,13 @@ times 512-($-lab_marker) db 0
 serial46 db 'AXIOM51-KEEP-0000001'
 marker46 db 'AXIOM51 KEEP DISPOSABLE QEMU ONLY'
 times 512-($-marker46) db 0
+%elifdef SHARED_LAB
+lab_serial db 'AXIOM57-POOL-0000001'
+lab_marker db 'AXIOM57 POOL DISPOSABLE QEMU ONLY'
+times 512-($-lab_marker) db 0
+; Satisfy fixed labels. Selecting the secondary fails in ata_issue.
+serial46 equ lab_serial
+marker46 equ lab_marker
 %elifdef PAIR_LAB
 lab_serial db 'AXIOM56-LEFT-0000001'
 lab_marker db 'AXIOM56 LEFT DISPOSABLE QEMU ONLY'

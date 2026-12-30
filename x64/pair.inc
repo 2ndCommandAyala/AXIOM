@@ -3,11 +3,19 @@
 ; sender and all its UART routines are absent from this image.
 %define LEFT56   0x11a000
 %define RIGHT56  0x11a040
+%ifdef SHARED_LAB
+%define SELECT56 0x11a180
+%define TOTAL56  0x11a181
+%define CLOCK56  0x11a184
+%define VIEW56   0x11a188
+%define TICK56   0x11a18c
+%else
 %define SELECT56 0x11a080
 %define TOTAL56  0x11a081
 %define CLOCK56  0x11a084
 %define VIEW56   0x11a088
 %define TICK56   0x11a08c
+%endif
 %define SCR56    0x11a100
 %define ROUTED53 0x11afff
 %define DATE54   0x11a814
@@ -35,9 +43,13 @@
 %define EMPTY56  8
 
 pick56:
+%ifdef SHARED_LAB
+    cmp al,3
+%else
     cmp al,1
+%endif
     ja stop50
-    mov [SECOND46],al
+    mov [LANE56],al
     movzx ebp,al
     shl ebp,6
     add ebp,LEFT56
@@ -49,9 +61,9 @@ pack56:
     xor eax,eax
     mov ecx,64
     rep stosq
-    mov rax,'AX56LANE'
+    mov rax,TAG56
     mov [NEW49],rax
-    mov al,[SECOND46]
+    mov al,[LANE56]
     mov [NEW49+8],al
     mov al,[SCR56]
     mov [NEW49+9],al
@@ -71,6 +83,12 @@ pack56:
 
 ; ECX is not preserved. AL=0 if empty, 1 if any data; carry on I/O error.
 read56:
+%ifdef SHARED_LAB
+    movzx edx,byte [LANE56]
+    cmp edx,3
+    ja stop50
+    lea r8d,[r8+rdx*4]
+%endif
     mov edi,PAY45
     call ata_read
     jc .out
@@ -97,7 +115,11 @@ compare56:
 
 scan56:
     call media_check
+%ifdef SHARED_LAB
+    jc mediafail57
+%else
     jc .bad
+%endif
     mov qword [SCR56],0
     mov qword [SCR56+8],0
     mov r8d,1
@@ -178,6 +200,16 @@ store56:
     jne stop50
     mov r13d,3
 .save:
+%ifdef SHARED_LAB
+    movzx eax,byte [LANE56]
+    lea r13d,[r13+rax*4]
+%ifdef TEST_REDIRECT57
+    add r13d,TEST_REDIRECT57
+%endif
+%ifdef TEST_ROW57
+    xor byte [NEW49+8],1
+%endif
+%endif
     mov r14d,NEW49
     call put_sector.pair
     jc quarantine56
@@ -186,6 +218,9 @@ store56:
     je stop50
 %endif
     inc r13d
+%ifdef TEST_REDIRECT_SEAL57
+    add r13d,TEST_REDIRECT_SEAL57
+%endif
     mov r14d,INV49
     call put_sector.pair
     jc quarantine56
@@ -228,9 +263,18 @@ start50:
 %ifdef TEST_PAIR56
     mov dword [CLOCK56],1000
 %endif
+%ifdef SHARED_LAB
+    mov byte [SECOND46],0
+%endif
     call load56
     mov al,1
     call load56
+%ifdef SHARED_LAB
+    mov al,2
+    call load56
+    mov al,3
+    call load56
+%endif
     jmp reset56
 
 ; Keyboard events are deliberately separate from work. Each command
@@ -244,6 +288,12 @@ key50:
     je .left
     cmp al,0x11                   ; W
     je .right
+%ifdef SHARED_LAB
+    cmp al,0x12                  ; E
+    je .third
+    cmp al,0x13                  ; R
+    je .fourth
+%endif
 %ifdef TEST_PAIR56
     cmp al,0x22                   ; G: release both deadlines in tests
     jne .other
@@ -260,7 +310,11 @@ key50:
     add dword [CLOCK56],90
     jmp tick56
 .other3:
+%ifdef SHARED_LAB
+    cmp al,0x30                   ; B: regress shared clock
+%else
     cmp al,0x13                   ; R: regress shared clock
+%endif
     jne .other4
     sub dword [CLOCK56],3
     jmp tick56
@@ -296,6 +350,14 @@ key50:
     call same56
     mov byte [SCR56],2
     jmp store56
+%ifdef SHARED_LAB
+.third:
+    mov byte [SELECT56],2
+    jmp draw56
+.fourth:
+    mov byte [SELECT56],3
+    jmp draw56
+%endif
 .left:
     mov byte [SELECT56],0
     jmp draw56
@@ -344,16 +406,34 @@ tick56:
     cmp byte [LEFT56+16],ARMED56
     je .clock
     cmp byte [RIGHT56+16],ARMED56
+%ifdef SHARED_LAB
+    je .clock
+    cmp byte [LEFT56+128+16],ARMED56
+    je .clock
+    cmp byte [LEFT56+192+16],ARMED56
+%endif
     jne sleep55
 .clock:
     call now54
     mov [TICK56],eax
+%ifdef SHARED_LAB
+    mov r9d,4
+%else
     mov r9d,2
+%endif
     xor eax,eax
     call .visit
     mov al,1
     call .visit
+%ifdef SHARED_LAB
+    mov al,2
+    call .visit
+    mov al,3
+    call .visit
+    cmp r9d,4
+%else
     cmp r9d,2
+%endif
     je sleep55
     mov eax,r9d
     call pick56
@@ -406,12 +486,20 @@ tick56:
     sub eax,edx
     cmp eax,3
     ja expired56
+%ifdef SHARED_LAB
+    cmp r9d,4
+    je .take
+    mov ecx,r9d
+    shl ecx,6
+    cmp edx,[LEFT56+rcx+4]
+%else
     cmp r9d,2
     je .take
     cmp edx,[LEFT56+4]
+%endif
     jae .skip
 .take:
-    movzx r9d,byte [SECOND46]
+    movzx r9d,byte [LANE56]
 .skip:
     ret
 expired56:
@@ -420,7 +508,7 @@ expired56:
     jmp draw56
 
 resume56:
-    mov al,[SECOND46]
+    mov al,[LANE56]
     call pick56
     cmp byte [STATUS56],RUN56
     jne stop50
@@ -489,9 +577,36 @@ draw56:
     xor eax,eax
     mov edi,AT(8)
     call .row
+%ifdef SHARED_LAB
+    mov al,1
+    mov edi,AT(9)
+    call .row
+    mov al,2
+    mov edi,AT(10)
+    call .row
+    mov al,3
+    mov edi,AT(11)
+    call .row
+    mov esi,full57
+    xor ecx,ecx
+.count:
+    cmp byte [LEFT56+rcx+16],EMPTY56
+    je .free
+    add ecx,64
+    cmp ecx,256
+    jb .count
+    jmp .capacity
+.free:
+    mov esi,available57
+.capacity:
+    mov ah,0x0b
+    mov edi,AT(16)
+    call text43
+%else
     mov al,1
     mov edi,AT(10)
     call .row
+%endif
     mov edi,AT(13)
     mov esi,legend56
     mov ah,7
@@ -605,8 +720,22 @@ empty56 db 'EMPTY',0
 header56 db '  JOB   STATE          INPUT     DUE (RTC)       REVIEW',0
 legend56 db 'Inputs: 0 finished only   1 or 2 failure   3 verified',0
 info56 db 'Results: H hold   O open   - quiet      RTC seconds since 2000',0
+%ifdef SHARED_LAB
+choose56 db 'Q W E R select 1-4   Type four digits   Esc clear selected draft',0
+full57 db 'FULL  /  No empty slots. New input refused. No automatic reuse.',0
+available57 db 'One shared disk. Use an EMPTY slot for new work.',0
+mediafail57:
+    mov esi,mediaerr57
+    jmp stop54
+mediaerr57 db 'STOPPED  /  Shared drive not verified. All permissions cleared.',0
+%else
 choose56 db 'Q select 1   W select 2   Enter four digits   Esc clear draft',0
+%endif
 help56 db 'D save (+12 s)   A arm   P pause   C cancel permanently   F10 stop',0
 keys56 db 'Restart pauses unfinished reviews. Local simulation only.',0
 halt56 db 'STOPPED  /  Restart required. All permissions cleared.',0
+%ifdef SHARED_LAB
+rtcerror56 db 'STOPPED  /  Invalid clock. All permissions cleared.',0
+%else
 rtcerror56 db 'STOPPED  /  Invalid clock. Both permissions cleared.',0
+%endif

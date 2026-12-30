@@ -4,6 +4,15 @@
 %define IO_BUF 0x117800
 %ifdef TWIN_LAB
 %define SECOND46 0x117a70
+%ifdef SHARED_LAB
+; Lane selection is not an ATA device selector. The pool has one
+; drive; SECOND46 remains zero for its entire lifetime.
+%define LANE56  0x11a190
+%define TAG56   'AX57SLOT'
+%else
+%define LANE56  SECOND46
+%define TAG56   'AX56LANE'
+%endif
 %define GATE46   0x117a71
 %define REASON46 0x117a72
 %define WORK46   0x117a78
@@ -85,6 +94,9 @@ ata_issue:
 %ifdef TWIN_LAB
     cmp byte [SECOND46],0
     je .role
+%ifdef SHARED_LAB
+    jmp .invalid
+%endif
     cmp byte [SECOND46],1
     jne .invalid
     mov al,0xf0
@@ -350,11 +362,39 @@ put_sector:
     jmp .bad
 .pair:
     call media_check
+%ifdef SHARED_LAB
+    jc mediafail57
+%else
     jc .bad
-    mov rax,'AX56LANE'
+%endif
+    mov rax,TAG56
     cmp [NEW49],rax
     jne .bad
-    mov al,[SECOND46]
+    mov al,[LANE56]
+%ifdef SHARED_LAB
+    ; Independent of the caller's read/write address calculation:
+    ; require the active row pointer, encoded identity and slot to
+    ; agree. Require exactly the next legal transition from RAM.
+    cmp al,3
+    ja .bad
+    movzx edx,al
+    shl edx,6
+    add edx,0x11a000
+    cmp edx,ebp
+    jne .bad
+    cmp byte [NEW49+9],1
+    jne .terminal57
+    cmp byte [rbp],0
+    jne .bad
+    jmp .identity57
+.terminal57:
+    cmp byte [rbp],1
+    jne .bad
+    mov rdx,[NEW49+12]
+    cmp rdx,[rbp+4]
+    jne .bad
+.identity57:
+%endif
     cmp al,[NEW49+8]
     jne .bad
     movzx eax,byte [NEW49+9]
@@ -364,6 +404,10 @@ put_sector:
     test eax,eax
     setnz al
     lea eax,[rax*2+1]
+%ifdef SHARED_LAB
+    movzx edx,byte [NEW49+8]
+    lea eax,[rax+rdx*4]      ; only LBAs 1..16, including the seals
+%endif
     mov edx,NEW49
     test r13b,1
     jnz .bound56

@@ -234,7 +234,7 @@ arrange49:
 ; one worker and its position-independent entry stub. No shared grant.
 choose48:
 %ifdef TEST_LANE56
-    cmp byte [0x117a70],TEST_LANE56
+    cmp byte [LANE56],TEST_LANE56
     jne .normal56
 %ifndef TEST_SHARED56
     cmp dword [INPUT],TEST_PHASE56

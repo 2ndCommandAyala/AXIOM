@@ -616,3 +616,10 @@ build/pair.img: build/idle.img x64/pair.inc x64/twin.inc x64/select_screen.inc
 .PHONY: pair
 pair: build/pair.img build/desk.img
 	python3 x64/pair_test.py
+
+# Four bounded jobs on one new, marked, disposable master.
+build/shared.img: build/pair.img
+	nasm $(LINK_FLAGS) -DIDLE_LAB=1 -DPAIR_LAB=1 -DSHARED_LAB=1 -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+.PHONY: shared
+shared: build/shared.img build/desk.img
+	python3 x64/shared_test.py
