@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Did F10 cancel the save?](workflows/triage/DEMO107.md)** · Build with make -sj1 ready107. A stop can follow the final write. Inspect before retrying. A controlled comparison passed, but separate ordinary runs hit a startup expiry and a missed repair position.
+**[Recover a stopped handoff](workflows/triage/DEMO108.md)** · Build with make -sj1 ready108. Inspect both sides. Finishing an interrupted receipt needs a new matching reply. Restoring all records together can still repeat an acceptance.
 
-[Schedule and failures](workflows/triage/TRIAL107.md) · [Five boots](evidence/rehearsal/chain107.jsonl) · [Rejected driver](evidence/rehearsal/rejected107.jsonl) · [Controlled comparison](evidence/rehearsal/sector107.jsonl)
+[Schedule](workflows/triage/TRIAL108.md) · [Recorded trial](evidence/rehearsal/handoff108.jsonl) · [Incident recovery](workflows/triage/DEMO107.md)
 
-## Seed 107 · stop before the next incident sector
+## Seed 108 · stop and resume both sides of a handoff
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 107 reference
+### Reproduce the Seed 108 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed107.sha256)
-    sha256sum -c reference/seed107.sha256
+    make -j1 $(awk '{print $2}' reference/seed108.sha256)
+    sha256sum -c reference/seed108.sha256
 
 ## Try the experiment
 

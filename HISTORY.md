@@ -109,3 +109,4 @@
 - Seed 105: inspect the ordinary boot disk before launching a task
 - Seed 106: stop between ordinary compiler tasks
 - Seed 107: stop before the next incident sector
+- Seed 108: stop and resume both sides of a handoff

@@ -1644,3 +1644,29 @@ build/cut107_%.img: build/save107.img workflows/triage/cut107.py
 	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
 	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ $(@:.img=.asm)
 ready107: $(foreach n,1 2 3 4,build/cut107_$(n).img)
+
+# Seed 108. Use size optimisation only for these two new supervisors.
+WEAVE108 = build/note108.c build/edit108.h build/compile108.h build/policy108.h build/mail108.h build/boot108.asm build/peer108.asm
+$(WEAVE108) &: workflows/triage/weave108.py $(WEAVE107) build/boot103.asm x64/peer103.h
+	python3 -I workflows/triage/weave108.py
+HAND108 = $(WS63_CFLAGS) -Oz $(SHIFT76_FLAGS) -Ix64
+build/peer108.bin: private ROLE108=-DPEER76
+build/send108.bin build/peer108.bin: build/save107.bin $(WEAVE108) x64/shift76.ld
+	$(CC) $(HAND108) $(ROLE108) -c build/note108.c -o $(@:.bin=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.bin=.elf) $(@:.bin=.o)
+	objcopy -O binary -j .text $(@:.bin=.elf) $@
+build/start108.img: private STALL108=-DTEST_CLOCK_SPIN=0
+build/source108.img: private STALL108=-DTEST_CLOCK_SPIN=3
+build/last108.img: private STALL108=-DTEST_70_CELL=31 -DTEST_70_SPIN
+SEND108 = build/send108.img build/start108.img build/source108.img build/last108.img
+$(SEND108): build/send108.bin build/boot108.asm build/task106.inc x64/stop106.inc build/save107.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(STALL108) -f bin -Werror -w-reloc-abs-word -o $@ build/boot108.asm
+build/peer108.img: build/peer108.bin build/peer108.asm build/peer103.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) -DPEER76 -DDIRECT75 -DARCHIVE75 -f bin -Werror -w-reloc-abs-word -o $@ build/peer108.asm
+build/cut108_%.img: build/send108.img build/peer108.img workflows/triage/cut108.py
+	$(CC) $(HAND108) $(if $(filter 3 4 5 6,$*),-DPEER76) -DCUT103=$* -c build/note108.c -o $(@:.img=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.img=.elf) $(@:.img=.o)
+	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
+	python3 -I workflows/triage/cut108.py $*
+.PHONY: ready108
+ready108: ready107 $(SEND108) build/peer108.img $(foreach n,1 2 3 4 5 6 7 8,build/cut108_$(n).img)
