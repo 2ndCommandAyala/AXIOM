@@ -1586,3 +1586,18 @@ build/event104_%.img: build/original104.img workflows/triage/event104.py
 	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
 	python3 -I workflows/triage/event104.py $*
 ready104: $(foreach n,1 2 3 4,build/event104_$(n).img)
+
+# Seed 105: inspect before dispatch, on the normal operating medium.
+WEAVE105 = build/note105.c build/edit105.h build/compile105.h build/policy105.h build/boot105.asm
+$(WEAVE105) &: workflows/triage/weave105.py x64/original104.h $(WEAVE103)
+	python3 -I workflows/triage/weave105.py
+build/entry105.bin: build/shift103.bin x64/entry105.h $(WEAVE105)
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -Ix64 -c build/note105.c -o build/entry105.o
+	$(LD) -T x64/shift76.ld -o build/entry105.elf build/entry105.o
+	objcopy -O binary -j .text build/entry105.elf $@
+build/spin105.img: FAULT105=-DTEST_CLOCK_SPIN=0
+build/reject105.img: FAULT105=-DTEST_70_CELL=31 -DTEST_70_SPIN
+build/entry105.img build/spin105.img build/reject105.img: build/entry105.bin build/boot105.asm build/shift103.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(FAULT105) -f bin -Werror -w-reloc-abs-word -o $@ build/boot105.asm
+.PHONY: ready105
+ready105: ready104 build/entry105.img build/spin105.img build/reject105.img
