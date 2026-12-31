@@ -100,3 +100,4 @@
 - Seed 96: leave a running shift without carrying approval across roles
 - Seed 97: two shifts on the same five disks
 - Seed 98: compare sealed histories without granting work
+- Seed 99: trace adviser history at each grant

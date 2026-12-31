@@ -1394,3 +1394,41 @@ regression98: ready98
 	python3 -I workflows/window/pairs98.py build/pairs98.jsonl
 	python3 -B x64/device98.py earlier > build/earlier98.jsonl
 	python3 -I workflows/window/earlier98.py build/earlier98.jsonl
+
+# Source history. No old disk is ever converted in place.
+build/origin99.c: build/area97.c x64/area97.h workflows/window/origin99.py
+	python3 -I workflows/window/origin99.py
+define area99
+build/$(1)99.bin: build/origin99.c build/prefix88.bin x64/origin99.h x64/journal82.ld
+	$$(CC) $$(WS63_CFLAGS) -Ix64 -DSET83=1 $(2) -c $$< -o $$@.o
+	$$(LD) -T x64/journal82.ld -o $$@.elf $$@.o build/prefix88.o
+	objcopy -O binary -j .text $$@.elf $$@
+	test "$$$$(wc -c < $$@)" -le 6144
+endef
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area99,first$(r),$($(r)97))))
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area99,next$(r),-DSECOND97=1 $($(r)97))))
+$(foreach n,1 2 3 4,$(eval $(call area99,workCut$(n),-DSECOND97=1 -DCUT97=$(n) $(WORK97))))
+$(foreach n,1 2 3 4 5,$(eval $(call area99,reviewCut$(n),-DSECOND97=1 -DCUT97=$(n) $(REVIEW97))))
+CORES99 = $(foreach p,first next,$(foreach r,WORK REVIEW REPAIR,build/$(p)$(r)99.bin))
+build/compare99.img: build/history98.img x64/boot.asm x64/recover82.inc x64/compare98.inc x64/sources99.inc
+	nasm $(RETURN86_FLAGS) -DREVIEWER83=1 -DBRAKE93=1 -DCRITICAL88=1 -DCOMPARE98=1 -DORIGIN99=1 -DJOURNAL88='"build/review93.bin"' -f bin -Werror -w-reloc-abs-word -o $@ x64/boot.asm
+PACK99 = workflows/window/pack99.py workflows/window/pack98.py
+build/source99.img: build/compare99.img $(CORES99) $(PACK99)
+	python3 -I workflows/window/pack99.py source
+$(foreach c,$(CUTS97),build/$(c)99.img): build/%99.img: build/%99.bin build/source99.img $(PACK99)
+	python3 -I workflows/window/pack99.py $*
+.PHONY: ready99
+ready99: ready98 build/source99.img $(foreach c,$(CUTS97),build/$(c)99.img)
+.PHONY: histories99 controls99
+histories99: ready99
+	python3 -B x64/sources99_test.py > build/histories99.jsonl
+	python3 -I workflows/window/sources_audit99.py build/histories99.jsonl
+controls99: ready99
+	python3 -B x64/cuts99_test.py > build/cuts99.jsonl
+	python3 -I workflows/window/cuts_audit99.py build/cuts99.jsonl
+	python3 -B x64/stops99_test.py > build/stops99.jsonl
+	python3 -I workflows/window/stops_audit99.py build/stops99.jsonl
+.PHONY: refresh99
+refresh99: ready99
+	python3 -B x64/refresh99.py > build/refresh99.jsonl
+	python3 -I workflows/window/refresh_audit99.py build/refresh99.jsonl

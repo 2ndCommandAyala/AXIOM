@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Compare sealed histories](workflows/window/DEMO98.md)** · Run `make -j1 history98 regression98`. Reopen second review and press C. The same total delay can mean one late notice or two. The guest checks for matching inputs before comparing and never promotes a policy from that result. The order alone cannot identify the proposer or prove freshness.
+**[Trace advice by grant](workflows/window/DEMO99.md)** · Run `make -j1 histories99 controls99 refresh99`. Reopen second review and press C. WWw and GWw have identical orders but different origins. No saved source can reactivate a policy. Use separate disposable sets for this format and the older image.
 
-[Protocol](workflows/window/TRIAL98.md) · [Comparisons](evidence/rehearsal/history98.jsonl) · [Keyboard pair](evidence/rehearsal/keyboard98.jsonl) · [Two-shift controls](evidence/rehearsal/pairs98.jsonl) · [Timing controls](evidence/rehearsal/earlier98.jsonl)
+[Trial and failed first candidate](workflows/window/TRIAL99.md) · [Guest pairs](evidence/rehearsal/histories99.jsonl) · [Interrupted writes](evidence/rehearsal/cuts99.jsonl) · [Operator stops](evidence/rehearsal/stops99.jsonl) · [Refresh](evidence/rehearsal/refresh99.jsonl)
 
-## Seed 98 · compare sealed histories without granting work
+## Seed 99 · trace adviser history at each grant
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 98 reference
+### Reproduce the Seed 99 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed98.sha256)
-    sha256sum -c reference/seed98.sha256
+    make -j1 $(awk '{print $2}' reference/seed99.sha256)
+    sha256sum -c reference/seed99.sha256
 
 ## Try the experiment
 

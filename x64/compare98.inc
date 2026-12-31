@@ -18,11 +18,26 @@ compare98:
     cmp byte [VIEW98],0
     je screen77.wait
 .inspect:
+%ifdef ORIGIN99
+    ; A second C verifies a visible snapshot. Keep that snapshot steady
+    ; while reading. It is immutable: a different source, predecessor
+    ; or state must refuse, never replace a live result.
+    cmp al,46
+    jne .hide99
+    cmp byte [VIEW98],46
+    jne .hide99
+    mov byte [0x100392],1
+    jmp .rescan99
+.hide99:
+%endif
     mov [VIEW98],al
     mov ax,0x0720
     mov edi,0xb8000
     mov ecx,2000
     rep stosw
+%ifdef ORIGIN99
+.rescan99:
+%endif
     call 0x13800
     mov esi,SEAL98
     mov edi,SAVED98
@@ -50,12 +65,27 @@ compare98:
     mov edi,SAVED98
     mov ecx,128
     rep stosq
+%ifdef ORIGIN99
+    cmp byte [0x100392],1
+    jne .ordinary99
+    ; Success after BOTH byte comparisons. No redraw or authority
+    ; transition. Let the idle keyboard path handle a queued Esc/F9/F10.
+    mov byte [0x100392],0
+    jmp screen77.wait
+.ordinary99:
+%endif
     call 0x13800
     cmp byte [VIEW98],1
     jne .compare
     mov byte [VIEW98],0
     jmp known83
 .bad:
+%ifdef ORIGIN99
+    mov ax,0x0720
+    mov edi,0xb8000
+    mov ecx,2000
+    rep stosw
+%endif
     mov byte [0x10023c],0
     xor eax,eax
     mov edi,0x114000
@@ -99,6 +129,9 @@ compare98:
     add edi,5
     dec edx
     jnz .items
+%ifdef ORIGIN99
+%include "x64/sources99.inc"
+%endif
     mov esi,legend98
     mov edi,0xb8000+160*17
     call paint77
@@ -230,3 +263,8 @@ unmatched98 db 'Different inputs. No comparison.',0
 tie98 db 'Shift 2: equal total lateness. Check late counts.',0
 less98 db 'Shift 2: lower total lateness.',0
 more98 db 'Shift 2: higher total lateness.',0
+%ifdef ORIGIN99
+who99 db 'W learned / G direct: fresh. w/g continued. O original. M manual.',0
+line99 db '          Source by grant: ',0
+letters99 db '?WGOMwg?'
+%endif
