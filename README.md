@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Inspect before choosing a policy](workflows/triage/DEMO105.md)** · Build with `make -sj1 ready105`. One ordinary boot image can resume original policy without launching a task or start the compiler for separate review. Both shifts recovered a lost reply. A joint restore still permitted a repeat.
+**[Stop between user tasks](workflows/triage/DEMO106.md)** · Run make -sj1 ready106 and the offline trial. F10 checks at dispatch cannot interrupt a running task or recall a write. The first candidate reported a contradictory stop reason.
 
-[Seed 105 trial](workflows/triage/TRIAL105.md) · [Trace](evidence/rehearsal/entry105.jsonl) · [Separate rescue medium](workflows/triage/DEMO104.md)
+[Trial](workflows/triage/TRIAL106.md) · [Rejected trace](evidence/rehearsal/rejected106.jsonl) · [Second candidate](evidence/rehearsal/stop106.jsonl) · [Operating guide](workflows/triage/DEMO105.md)
 
-## Seed 105 · inspect the ordinary boot disk before launching a task
+## Seed 106 · stop between ordinary compiler tasks
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 105 reference
+### Reproduce the Seed 106 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed105.sha256)
-    sha256sum -c reference/seed105.sha256
+    make -j1 $(awk '{print $2}' reference/seed106.sha256)
+    sha256sum -c reference/seed106.sha256
 
 ## Try the experiment
 

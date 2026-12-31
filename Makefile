@@ -1601,3 +1601,20 @@ build/entry105.img build/spin105.img build/reject105.img: build/entry105.bin bui
 	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(FAULT105) -f bin -Werror -w-reloc-abs-word -o $@ build/boot105.asm
 .PHONY: ready105
 ready105: ready104 build/entry105.img build/spin105.img build/reject105.img
+
+# Seed 106: stop between user tasks. Stall controls keep the ordinary PIT.
+WEAVE106 = build/note106.c build/edit106.h build/compile106.h build/policy106.h build/boot106.asm build/task106.inc
+$(WEAVE106) &: workflows/triage/weave106.py $(WEAVE105) x64/task.inc
+	python3 -I workflows/triage/weave106.py
+build/stop106.bin: build/entry105.bin $(WEAVE106)
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -Ix64 -c build/note106.c -o build/stop106.o
+	$(LD) -T x64/shift76.ld -o build/stop106.elf build/stop106.o
+	objcopy -O binary -j .text build/stop106.elf $@
+build/start106.img: FAULT106=-DTEST_CLOCK_SPIN=0
+build/source106.img: FAULT106=-DTEST_CLOCK_SPIN=3
+build/last106.img: FAULT106=-DTEST_70_CELL=31 -DTEST_70_SPIN
+STOP106 = build/stop106.img build/start106.img build/source106.img build/last106.img
+$(STOP106): build/stop106.bin build/boot106.asm build/task106.inc x64/stop106.inc build/entry105.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(FAULT106) -f bin -Werror -w-reloc-abs-word -o $@ build/boot106.asm
+.PHONY: ready106
+ready106: ready105 $(STOP106)

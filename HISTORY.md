@@ -107,3 +107,4 @@
 - Seed 103: recover a missing reply without a host byte relay
 - Seed 104: resume an interrupted shift without compiler startup
 - Seed 105: inspect the ordinary boot disk before launching a task
+- Seed 106: stop between ordinary compiler tasks
