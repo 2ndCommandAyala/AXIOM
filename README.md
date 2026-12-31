@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Compare the cost of advice](workflows/window/DEMO100.md)** · Run `make -j1 controls100 trial100` on fresh disposable media. Compare original dispatch, a learned proposal and a compact direct rule on the same committed inputs. Distinguish safety, cost and changes in when a notice can be seen. No policy activates automatically.
+**[Build and check a proposal inside AXIOM](workflows/window/DEMO101.md)** · Run `make -j1 trial101` on disposable media in emulation. A one-byte change compiles correctly but fails the independent safety check. Approval and recovery stay separate. The original order remains the default.
 
-[Protocol](workflows/window/TRIAL100.md) · [Fixed controls](evidence/rehearsal/fixed100.jsonl) · [Adviser refusals](evidence/rehearsal/controls100.jsonl) · [Draw](evidence/rehearsal/inputs100.json) · [Shifts](evidence/rehearsal/shifts100.jsonl)
+[Plan](workflows/window/TRIAL101.md) · [Lisp source](workflows/window/direct101.lisp) · [Operating evidence](evidence/rehearsal/operating101.jsonl) · [Cost comparison](workflows/window/DEMO100.md)
 
-## Seed 100 · measure advice against a compact direct rule
+## Seed 101 · build and check a Lisp proposal inside dispatch
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 100 reference
+### Reproduce the Seed 101 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed100.sha256)
-    sha256sum -c reference/seed100.sha256
+    make -j1 $(awk '{print $2}' reference/seed101.sha256)
+    sha256sum -c reference/seed101.sha256
 
 ## Try the experiment
 

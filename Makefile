@@ -1462,3 +1462,42 @@ controls100: ready100
 trial100: ready100
 	python3 -B x64/shifts100.py evidence/rehearsal/inputs100.json > build/shifts100.jsonl
 	python3 -I workflows/window/score100.py evidence/rehearsal/inputs100.json build/shifts100.jsonl
+
+# Local compiler rebuild, checked source and isolated policy evaluation.
+WEAVE101 = build/selector101.asm build/brake101.asm build/work101.asm build/task101.inc build/return101.inc build/constrain101.inc build/check101.c build/native101.c build/unsafe101.lisp
+$(WEAVE101) &: build/cost100.img build/selector97.asm build/compact100.c workflows/window/weave101.py workflows/window/direct101.lisp x64/compile68.h x64/task.inc x64/return86.inc x64/constrain77.inc x64/brake93.asm x64/boot.asm
+	python3 -I workflows/window/weave101.py
+build/check101.bin: build/check101.c x64/receipts.ld
+	$(CC) $(WS63_CFLAGS) -fpie -fno-jump-tables -fno-tree-switch-conversion -c $< -o $@.o
+	$(LD) -T x64/receipts.ld -o $@.elf $@.o
+	objcopy -O binary -j .text $@.elf $@
+build/brake101.bin: build/brake101.asm
+	nasm -DRUN95=1 -DMENU96=1 -f bin -Werror -o $@ $<
+define area101
+build/$(1)101.bin: build/native101.c build/prefix88.bin x64/origin99.h x64/journal82.ld
+	$$(CC) $$(WS63_CFLAGS) -Ix64 -DSET83=1 $(2) -c $$< -o $$@.o
+	$$(LD) -T x64/journal82.ld -o $$@.elf $$@.o build/prefix88.o
+	objcopy -O binary -j .text $$@.elf $$@
+	test "$$$$(wc -c < $$@)" -le 6144
+endef
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area101,first$(r),$($(r)97))))
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area101,next$(r),-DSECOND97=1 $($(r)97))))
+CORES101 = $(foreach p,first next,$(foreach r,WORK REVIEW REPAIR,build/$(p)$(r)101.bin))
+build/work101.img: $(WEAVE101) build/lisp.bin build/bootstrap.dat build/check101.bin x64/native101.inc build/work96.bin
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DBRAKE93=1 -DPAUSE94=1 -DRUN95=1 -DMENU96=1 -DCRITICAL88=1 -DJOURNAL88='"build/work96.bin"' -f bin -Werror -w-reloc-abs-word -o $@ build/work101.asm
+build/slots101.dat: build/work101.img $(CORES101) build/brake101.bin workflows/window/pack101.py
+	python3 -I workflows/window/pack101.py table
+build/menu101.bin: build/slots101.dat build/selector101.asm x64/check85.inc
+	nasm -f bin -Werror -o $@ build/selector101.asm
+build/native101.img: build/menu101.bin workflows/window/pack101.py
+	python3 -I workflows/window/pack101.py image
+.PHONY: ready101
+ready101: ready100 build/compile68.img build/native101.img
+
+.PHONY: trial101
+trial101: ready101
+	python3 -B x64/native101.py > build/native101.jsonl
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -shared -fPIC lisp/vm.c workflows/window/gate79.c -o build/local101.so
+	python3 -B workflows/window/local101.py build/local101.so build/native101.jsonl
+	python3 -B x64/operating101.py > build/operating101.jsonl
+	python3 -B workflows/window/operating_audit101.py build/operating101.jsonl

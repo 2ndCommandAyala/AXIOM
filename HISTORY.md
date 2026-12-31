@@ -102,3 +102,4 @@
 - Seed 98: compare sealed histories without granting work
 - Seed 99: trace adviser history at each grant
 - Seed 100: measure advice against a compact direct rule
+- Seed 101: build and check a Lisp proposal inside dispatch
