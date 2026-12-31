@@ -1432,3 +1432,33 @@ controls99: ready99
 refresh99: ready99
 	python3 -B x64/refresh99.py > build/refresh99.jsonl
 	python3 -I workflows/window/refresh_audit99.py build/refresh99.jsonl
+
+# A different untrusted G program, under the original enforced supervisor.
+build/compact100.bin: x64/compact100.asm
+	nasm -f bin -Werror -o $@ $<
+build/compact100.c: build/origin99.c x64/origin99.h workflows/window/compact100.py
+	python3 -I workflows/window/compact100.py
+define area100
+build/$(1)100.bin: build/compact100.c build/prefix88.bin x64/origin99.h x64/journal82.ld
+	$$(CC) $$(WS63_CFLAGS) -Ix64 -DSET83=1 $(2) -c $$< -o $$@.o
+	$$(LD) -T x64/journal82.ld -o $$@.elf $$@.o build/prefix88.o
+	objcopy -O binary -j .text $$@.elf $$@
+	test "$$$$(wc -c < $$@)" -le 6144
+endef
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area100,first$(r),$($(r)97))))
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area100,next$(r),-DSECOND97=1 $($(r)97))))
+CORES100 = $(foreach p,first next,$(foreach r,WORK REVIEW REPAIR,build/$(p)$(r)100.bin))
+build/cost100.img: build/source99.img build/compact100.bin $(CORES100) workflows/window/pack100.py workflows/window/pack98.py
+	python3 -I workflows/window/pack100.py
+.PHONY: ready100
+ready100: ready99 build/cost100.img
+
+.PHONY: controls100 trial100
+controls100: ready100
+	python3 -B x64/controls100.py > build/controls100.jsonl
+	python3 -I workflows/window/controls_audit100.py build/controls100.jsonl
+	python3 -B x64/shifts100.py fixed > build/fixed100.jsonl
+	python3 -I workflows/window/score100.py fixed build/fixed100.jsonl
+trial100: ready100
+	python3 -B x64/shifts100.py evidence/rehearsal/inputs100.json > build/shifts100.jsonl
+	python3 -I workflows/window/score100.py evidence/rehearsal/inputs100.json build/shifts100.jsonl

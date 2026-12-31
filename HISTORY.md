@@ -101,3 +101,4 @@
 - Seed 97: two shifts on the same five disks
 - Seed 98: compare sealed histories without granting work
 - Seed 99: trace adviser history at each grant
+- Seed 100: measure advice against a compact direct rule
