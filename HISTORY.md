@@ -108,3 +108,4 @@
 - Seed 104: resume an interrupted shift without compiler startup
 - Seed 105: inspect the ordinary boot disk before launching a task
 - Seed 106: stop between ordinary compiler tasks
+- Seed 107: stop before the next incident sector

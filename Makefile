@@ -1618,3 +1618,29 @@ $(STOP106): build/stop106.bin build/boot106.asm build/task106.inc x64/stop106.in
 	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(FAULT106) -f bin -Werror -w-reloc-abs-word -o $@ build/boot106.asm
 .PHONY: ready106
 ready106: ready105 $(STOP106)
+
+# Seed 107: stop before issuing another incident sector, not mid-command.
+WEAVE107 = build/note107.c build/edit107.h build/compile107.h build/policy107.h build/boot107.asm build/fresh107.h
+$(WEAVE107) &: workflows/triage/weave107.py $(WEAVE106) x64/fresh72.h
+	python3 -I workflows/triage/weave107.py
+build/save107.bin: build/stop106.bin $(WEAVE107) x64/shift76.ld
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -Ix64 -c build/note107.c -o build/save107.o
+	$(LD) -T x64/shift76.ld -o build/save107.elf build/save107.o
+	objcopy -O binary -j .text build/save107.elf $@
+build/start107.img: FAULT107=-DTEST_CLOCK_SPIN=0
+build/source107.img: FAULT107=-DTEST_CLOCK_SPIN=3
+build/last107.img: FAULT107=-DTEST_70_CELL=31 -DTEST_70_SPIN
+SAVE107 = build/save107.img build/start107.img build/source107.img build/last107.img
+$(SAVE107): build/save107.bin build/boot107.asm build/task106.inc x64/stop106.inc build/stop106.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(FAULT107) -f bin -Werror -w-reloc-abs-word -o $@ build/boot107.asm
+.PHONY: ready107
+ready107: ready106 $(SAVE107)
+
+# Fail after readback of one particular incident sector. No altered clock.
+build/cut107_%.img: build/save107.img workflows/triage/cut107.py
+	python3 -I workflows/triage/cut107.py $*
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -DTEST72_CUT=$* -Ix64 -c build/note107.c -o $(@:.img=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.img=.elf) $(@:.img=.o)
+	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) -f bin -Werror -w-reloc-abs-word -o $@ $(@:.img=.asm)
+ready107: $(foreach n,1 2 3 4,build/cut107_$(n).img)
