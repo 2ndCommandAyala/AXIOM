@@ -1536,3 +1536,32 @@ trial102: ready102
 compare102: ready102
 	python3 -B x64/clock102.py > build/clock102.jsonl
 	python3 -B workflows/window/clock_audit102.py build/clock102.jsonl
+
+# Seed 103: direct, one-request virtual UART; separate recipient journal.
+WEAVE103 = build/note103.c build/edit103.h build/compile103.h build/policy103.h build/boot103.asm
+$(WEAVE103) &: workflows/triage/weave103.py x64/note66.c x64/edit67.h x64/compile68.h x64/policy70.h x64/boot.asm
+	mkdir -p build
+	python3 -I $<
+build/peer103.bin: ROLE103=-DPEER76
+build/peer103.img: BOOT103=-DPEER76 -DDIRECT75 -DARCHIVE75
+build/peer103.bin build/shift103.bin: build/clean75.bin x64/peer103.h x64/shift76.ld $(WEAVE103)
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) $(ROLE103) -Ix64 -c build/note103.c -o $(@:.bin=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.bin=.elf) $(@:.bin=.o)
+	objcopy -O binary -j .text $(@:.bin=.elf) $@
+build/peer103.img build/shift103.img: build/%.img: build/%.bin build/clean75.img build/boot103.asm
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) $(BOOT103) -f bin -Werror -w-reloc-abs-word -o $@ build/boot103.asm
+.PHONY: ready103 link103
+ready103: ready102 build/peer103.img build/shift103.img build/triage.so
+link103: ready103
+	python3 -u x64/link103_test.py
+
+# Fault images stop after one flushed and read-back sector. Only the
+# ordinary images may be used to resume the resulting disk prefixes.
+CUT103 = 1 2 3 4 5 6 7 8
+CUT103_PEER = $(filter 3 4 5 6,$*)
+build/cut103_%.img: build/peer103.img build/shift103.img workflows/triage/cut103.py
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) $(if $(CUT103_PEER),-DPEER76) -DCUT103=$* -Ix64 -c build/note103.c -o $(@:.img=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.img=.elf) $(@:.img=.o)
+	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
+	python3 -I workflows/triage/cut103.py $*
+ready103: $(foreach n,$(CUT103),build/cut103_$(n).img) build/shift76.img build/peer76.img build/rescue76.img build/archive75.img build/direct75.img build/cycle74.img build/unique73.img build/fresh72.img build/history71.img build/policy70.img build/trial69.img build/edit67.img build/note66.img build/desk.img

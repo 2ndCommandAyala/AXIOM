@@ -104,3 +104,4 @@
 - Seed 100: measure advice against a compact direct rule
 - Seed 101: build and check a Lisp proposal inside dispatch
 - Seed 102: evaluate eight rows under one task deadline
+- Seed 103: recover a missing reply without a host byte relay

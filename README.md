@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Evaluate eight rows per launch](workflows/window/DEMO102.md)** · Run `make -j1 ready102`, then `make -j1 compare102` and `make -j1 trial102` on disposable virtual media. Inspect the grouped return, independent refusal, timer receipt and recovery. Earlier unexpected expiries remain unexplained.
+**[Follow a direct handoff](workflows/triage/DEMO103.md)** · Run `make -sj1 ready103` and the two Seed 103 trial commands in the walkthrough. Two offline QEMU guests exchange a request and reply without a host program forwarding the frame. Rewinding all acceptance evidence still permits a repeat.
 
-[Plan](workflows/window/TRIAL102.md) · [Measurements](evidence/rehearsal/clock102.jsonl) · [Operating evidence](evidence/rehearsal/operating102.jsonl) · [Prior compiler](workflows/window/DEMO101.md)
+[Seed 103 contract](workflows/triage/TRIAL103.md) · [Operating evidence](evidence/rehearsal/link103.jsonl) · [Interrupted development run](evidence/rehearsal/partial103.jsonl) · [Prior timing comparison](workflows/window/DEMO102.md)
 
-## Seed 102 · evaluate eight rows under one task deadline
+## Seed 103 · recover a missing reply without a host byte relay
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 102 reference
+### Reproduce the Seed 103 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed102.sha256)
-    sha256sum -c reference/seed102.sha256
+    make -j1 $(awk '{print $2}' reference/seed103.sha256)
+    sha256sum -c reference/seed103.sha256
 
 ## Try the experiment
 
