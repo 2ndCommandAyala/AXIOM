@@ -1565,3 +1565,24 @@ build/cut103_%.img: build/peer103.img build/shift103.img workflows/triage/cut103
 	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
 	python3 -I workflows/triage/cut103.py $*
 ready103: $(foreach n,$(CUT103),build/cut103_$(n).img) build/shift76.img build/peer76.img build/rescue76.img build/archive75.img build/direct75.img build/cycle74.img build/unique73.img build/fresh72.img build/history71.img build/policy70.img build/trial69.img build/edit67.img build/note66.img build/desk.img
+
+# Seed 104: cold, original-only inspection medium; no automatic fallback.
+WEAVE104 = build/note104.c build/edit104.h build/compile104.h build/boot104.asm
+$(WEAVE104) &: workflows/triage/weave104.py $(WEAVE103)
+	python3 -I $<
+build/original104.bin: build/shift103.bin x64/original104.h $(WEAVE104)
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -Ix64 -c build/note104.c -o build/original104.o
+	$(LD) -T x64/shift76.ld -o build/original104.elf build/original104.o
+	objcopy -O binary -j .text build/original104.elf $@
+build/original104.img: build/original104.bin build/boot104.asm build/shift103.img
+	nasm $(NOTE66_FLAGS) $(SHIFT76_FLAGS) -DARCHIVE75 -DDIRECT75 -f bin -Werror -w-reloc-abs-word -o $@ build/boot104.asm
+.PHONY: ready104
+ready104: ready103 build/original104.img
+
+# Test-only stops inside a four-sector incident save; never resume on a fixture.
+build/event104_%.img: build/original104.img workflows/triage/event104.py
+	$(CC) $(WS63_CFLAGS) $(SHIFT76_FLAGS) -DTEST72_CUT=$* -Ix64 -c build/note104.c -o $(@:.img=.o)
+	$(LD) -T x64/shift76.ld -o $(@:.img=.elf) $(@:.img=.o)
+	objcopy -O binary -j .text $(@:.img=.elf) $(@:.img=.bin)
+	python3 -I workflows/triage/event104.py $*
+ready104: $(foreach n,1 2 3 4,build/event104_$(n).img)

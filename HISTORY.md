@@ -105,3 +105,4 @@
 - Seed 101: build and check a Lisp proposal inside dispatch
 - Seed 102: evaluate eight rows under one task deadline
 - Seed 103: recover a missing reply without a host byte relay
+- Seed 104: resume an interrupted shift without compiler startup

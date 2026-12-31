@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Follow a direct handoff](workflows/triage/DEMO103.md)** · Run `make -sj1 ready103` and the two Seed 103 trial commands in the walkthrough. Two offline QEMU guests exchange a request and reply without a host program forwarding the frame. Rewinding all acceptance evidence still permits a repeat.
+**[Inspect a shift without starting the compiler](workflows/triage/DEMO104.md)** · Build with `make -sj1 ready104` and follow the Seed 104 walkthrough. Explicit selection can resume the original policy on retained synthetic files. The separate medium does not cure ordinary startup failures or joint rollback.
 
-[Seed 103 contract](workflows/triage/TRIAL103.md) · [Operating evidence](evidence/rehearsal/link103.jsonl) · [Interrupted development run](evidence/rehearsal/partial103.jsonl) · [Prior timing comparison](workflows/window/DEMO102.md)
+[Seed 104 plan](workflows/triage/TRIAL104.md) · [Inspection](evidence/rehearsal/inspect104.jsonl) · [Continuation](evidence/rehearsal/resume104.jsonl) · [Failed ordinary start](evidence/rehearsal/startup104.jsonl)
 
-## Seed 103 · recover a missing reply without a host byte relay
+## Seed 104 · resume an interrupted shift without compiler startup
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 103 reference
+### Reproduce the Seed 104 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed103.sha256)
-    sha256sum -c reference/seed103.sha256
+    make -j1 $(awk '{print $2}' reference/seed104.sha256)
+    sha256sum -c reference/seed104.sha256
 
 ## Try the experiment
 
