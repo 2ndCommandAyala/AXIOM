@@ -103,3 +103,4 @@
 - Seed 99: trace adviser history at each grant
 - Seed 100: measure advice against a compact direct rule
 - Seed 101: build and check a Lisp proposal inside dispatch
+- Seed 102: evaluate eight rows under one task deadline

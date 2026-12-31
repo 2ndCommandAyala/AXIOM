@@ -2,11 +2,11 @@
 
 An experimental operating system designed to let untrusted intelligence modify system behavior within independently enforced constraints.
 
-**[Build and check a proposal inside AXIOM](workflows/window/DEMO101.md)** · Run `make -j1 trial101` on disposable media in emulation. A one-byte change compiles correctly but fails the independent safety check. Approval and recovery stay separate. The original order remains the default.
+**[Evaluate eight rows per launch](workflows/window/DEMO102.md)** · Run `make -j1 ready102`, then `make -j1 compare102` and `make -j1 trial102` on disposable virtual media. Inspect the grouped return, independent refusal, timer receipt and recovery. Earlier unexpected expiries remain unexplained.
 
-[Plan](workflows/window/TRIAL101.md) · [Lisp source](workflows/window/direct101.lisp) · [Operating evidence](evidence/rehearsal/operating101.jsonl) · [Cost comparison](workflows/window/DEMO100.md)
+[Plan](workflows/window/TRIAL102.md) · [Measurements](evidence/rehearsal/clock102.jsonl) · [Operating evidence](evidence/rehearsal/operating102.jsonl) · [Prior compiler](workflows/window/DEMO101.md)
 
-## Seed 101 · build and check a Lisp proposal inside dispatch
+## Seed 102 · evaluate eight rows under one task deadline
 
 [Experiment history](HISTORY.md) · One source snapshot per seed. Use only disposable virtual media in emulation, never physical disks or real workloads. These experiments are not a production system. The console example below is the original Seed 1 image.
 
@@ -22,13 +22,13 @@ Two x86-64 guests share a temporary mailbox. Only the sender has the incident di
 
 The first command runs new trials. The audit reads saved synthetic observations. Keep Python assertions enabled. An operator approves each phase. The host relays simulated replies. A rolled-back mailbox allowed a repeated acceptance. No authenticated transport or physical durability is claimed.
 
-### Reproduce the Seed 101 reference
+### Reproduce the Seed 102 reference
 
 Use a fresh checkout on Linux (NASM 3.01, GCC 16.2, binutils 2.47, Clang/LLD 21). Other toolchains may produce different bytes.
 
     mkdir -p build
-    make -j1 $(awk '{print $2}' reference/seed101.sha256)
-    sha256sum -c reference/seed101.sha256
+    make -j1 $(awk '{print $2}' reference/seed102.sha256)
+    sha256sum -c reference/seed102.sha256
 
 ## Try the experiment
 

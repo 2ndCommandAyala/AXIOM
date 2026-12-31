@@ -1501,3 +1501,38 @@ trial101: ready101
 	python3 -B workflows/window/local101.py build/local101.so build/native101.jsonl
 	python3 -B x64/operating101.py > build/operating101.jsonl
 	python3 -B workflows/window/operating_audit101.py build/operating101.jsonl
+
+# Fixed-width evaluation under the unchanged PIT budget.
+WEAVE102 = build/work102.asm build/constrain102.inc build/task102.inc build/return102.inc build/brake102.asm build/selector102.asm build/group102.inc build/group102.c
+$(WEAVE102) &: build/native101.img $(WEAVE101) workflows/window/weave102.py x64/native101.inc
+	python3 -I workflows/window/weave102.py
+build/brake102.bin: build/brake102.asm
+	nasm -DRUN95=1 -DMENU96=1 -f bin -Werror -o $@ $<
+define area102
+build/$(1)102.bin: build/group102.c build/prefix88.bin x64/origin99.h x64/journal82.ld
+	$$(CC) $$(WS63_CFLAGS) -Ix64 -DSET83=1 $(2) -c $$< -o $$@.o
+	$$(LD) -T x64/journal82.ld -o $$@.elf $$@.o build/prefix88.o
+	objcopy -O binary -j .text $$@.elf $$@
+	test "$$$$(wc -c < $$@)" -le 6144
+endef
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area102,first$(r),$($(r)97))))
+$(foreach r,WORK REVIEW REPAIR,$(eval $(call area102,next$(r),-DSECOND97=1 $($(r)97))))
+CORES102 = $(foreach p,first next,$(foreach r,WORK REVIEW REPAIR,build/$(p)$(r)102.bin))
+build/work102.img: $(WEAVE102) build/lisp.bin build/bootstrap.dat build/check101.bin x64/group102.inc build/work96.bin
+	nasm $(RETURN86_FLAGS) -DPREVIEW90=1 -DADVICE89=1 -DBRAKE93=1 -DPAUSE94=1 -DRUN95=1 -DMENU96=1 -DCRITICAL88=1 -DJOURNAL88='"build/work96.bin"' -f bin -Werror -w-reloc-abs-word -o $@ build/work102.asm
+build/slots102.dat: build/work102.img $(CORES102) build/brake102.bin workflows/window/pack102.py
+	python3 -I workflows/window/pack102.py table
+build/menu102.bin: build/slots102.dat build/selector102.asm x64/check85.inc
+	nasm -f bin -Werror -o $@ build/selector102.asm
+build/group102.img: build/menu102.bin workflows/window/pack102.py
+	python3 -I workflows/window/pack102.py image
+.PHONY: ready102
+ready102: ready101 build/compile68.img build/group102.img
+
+.PHONY: trial102 compare102
+trial102: ready102
+	python3 -B x64/operating102.py > build/operating102.jsonl
+	python3 -B workflows/window/operating_audit102.py build/operating102.jsonl
+compare102: ready102
+	python3 -B x64/clock102.py > build/clock102.jsonl
+	python3 -B workflows/window/clock_audit102.py build/clock102.jsonl
